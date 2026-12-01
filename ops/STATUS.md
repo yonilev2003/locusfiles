@@ -44,7 +44,7 @@ Differences from CI that matter when comparing numbers: CI installs `.[dev,relay
 
 ## Step 2 result: B1 on public datasets
 
-**What exists** (branch `cloud/02-b1`): `bench/fetch.py` (downloads and verifies against `bench/public/pinned.json`), `bench/corpora.py` (one document per file), `bench/b1.py` (the benchmark), `bench/stats.py`, `bench/public/SOURCES.md` (source, licence and retrieval date per dataset), 16 offline tests (`tests/test_bench_b1.py`, `tests/test_bench_corpora.py`), `bench/results/b1-hash.json`. Questions and labels are the datasets' own; nothing was written, corrected or tuned.
+**What exists** (branch `cloud/02-b1`): `bench/fetch.py` (downloads and verifies against `bench/public/pinned.json`), `bench/corpora.py` (one document per file), `bench/b1.py` (the benchmark), `bench/stats.py`, `bench/public/SOURCES.md` (source, licence and retrieval date per dataset), 8 offline tests (`tests/test_bench_b1.py`, `tests/test_bench_corpora.py`), `bench/results/b1-hash.json`. Questions and labels are the datasets' own; nothing was written, corrected or tuned.
 
 **Datasets** (details and what could not be verified: `bench/public/SOURCES.md`):
 
@@ -64,12 +64,12 @@ Differences from CI that matter when comparing numbers: CI installs `.[dev,relay
 | parashoot, run A | he | 1025 | 493 / 493 | 162/1025 = 0.158 | 317/1025 = 0.309 (0.282 to 0.338) | 306 to 321 | 0.212 |
 | parashoot, run B | he | 1025 | 493 / 493 | 161/1025 = 0.157 | 318/1025 = 0.310 (0.283 to 0.339) | 314 to 323 | 0.212 |
 
-Runs A and B each started from a fresh clone state with `--fresh` (index rebuilt). `bench/results/b1-hash.json` holds run A (the first, not the better-looking one). Wall-clock: 474 s and 496 s for both datasets, 5 loads each, 4 CPUs. The low FinanceBench figure is what a 256-bucket bag of words gives over 85,182 chunks of near-identical filing text; read it as "the harness runs", nothing more.
+Runs A and B were two runs of the same command in one checkout, each with `--fresh` (the index deleted and rebuilt); they were not separate clones. `bench/results/b1-hash.json` holds run A (the first, not the better-looking one). Wall-clock: 474 s and 496 s for both datasets, 5 loads each, 4 CPUs. The low FinanceBench figure is what a 256-bucket bag of words gives over 85,182 chunks of near-identical filing text; read it as "the harness runs", nothing more.
 
 **Reproducibility finding (not diagnosed).** Running the benchmark twice does **not** give the same numbers, even offline with a deterministic embedder.
 - The index builds are identical in structure (files, chunks, errors, truncations).
 - Querying one saved index from separate fresh processes changes rankings: ParaShoot recall@5 was 306 to 323 of 1,025 across the 10 loads of the two builds, and 306 to 324 in eight earlier loads of a third build (1.7 to 1.8 points, as wide as the Wilson interval). FinanceBench was constant within a build (6 each time, then 5 each time) and differed by one question between the two builds.
-- Within one process, repeated queries gave the same answer, and two in-process runs on fresh builds differed by 1 question in 1,025.
+- Two earlier runs that queried in the same process that built the index, on two fresh builds, differed by 1 question in 1,025. Repeating queries inside one process was not tested.
 - Cause unknown. Consistent with approximate nearest-neighbour search whose result depends on how the index is loaded or built, and with near-tied scores from the weak embedder; neither is tested. Whether the real model shows the same spread is unknown.
 - Consequence: B5 must compare within a stated tolerance, and every published recall@5 needs its range over loads. The runner reports both.
 
