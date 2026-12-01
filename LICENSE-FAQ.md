@@ -1,6 +1,6 @@
 # Locus engine licence: questions and answers
 
-Copyright 2026 Yonathan Levy. The whole of this repository is licensed under the PolyForm Noncommercial License
+Copyright 2026 yonilev2003. The whole of this repository is licensed under the PolyForm Noncommercial License
 1.0.0 (`PolyForm-Noncommercial-1.0.0`); the binding text is [`LICENSE`](LICENSE).
 
 > This page explains the licence in plain words, as the licensor reads it. It is not legal advice and it does not
@@ -61,7 +61,7 @@ after some years.
 
 You must make sure that anyone who gets a copy of any part of Locus from you also gets a copy of the licence terms
 or the URL for them, and any plain-text lines that begin with `Required Notice:` that came with the software. The
-one in this repository is `Required Notice: Copyright 2026 Yonathan Levy (https://locusfiles.com)`. The licence does
+one in this repository is `Required Notice: Copyright 2026 yonilev2003 (https://locusfiles.com)`. The licence does
 not let you sublicense or transfer your licence to anyone else.
 
 ## Are there patent terms?

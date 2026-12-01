@@ -79,7 +79,7 @@ already held files from Downloads, Locus carries that over once and says so on s
   for 0.2.0 and later. Personal, educational, charitable and public-body use stays free; work for a company, paid
   client work, and use inside a product or service, including by one person, need a separate paid commercial licence,
   which cannot be bought yet (<https://locusfiles.com/commercial>). `LICENSE` is the official PolyForm text, unchanged,
-  with the line `Required Notice: Copyright 2026 Yonathan Levy (https://locusfiles.com)`. There is no later
+  with the line `Required Notice: Copyright 2026 yonilev2003 (https://locusfiles.com)`. There is no later
   open-source licence. Releases 0.1.0, 0.1.3 (yanked) and 0.1.4 on PyPI were released under FSL-1.1-ALv2 and stay
   under it.
 - **Soft notices, no lock:** `locus license` prints the licence in two sentences and the page; the first time

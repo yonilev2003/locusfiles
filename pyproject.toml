@@ -6,7 +6,7 @@ dynamic = ["version"]  # from src/locus/__init__.py (__version__), see [tool.hat
 description = "Local-first search over your own folders for MCP clients that can start a local server; search results name the file they came from."
 readme = "docs/package/README.md"  # public PyPI page; the repo README is internal (F8)
 requires-python = ">=3.11"
-# Licence changed to PolyForm Noncommercial 1.0.0 on 2026-11-14 (licensor Yonathan Levy; 0.1.x was FSL-1.1-ALv2).
+# Licence changed to PolyForm Noncommercial 1.0.0 on 2026-11-14 (licensor yonilev2003; 0.1.x was FSL-1.1-ALv2).
 # PEP 639 SPDX expression; the licence covers the engine only, so its text lives next to the engine and ships in
 # the wheel's dist-info/licenses/. There is no Trove classifier for it, and PEP 639 forbids a License:: classifier
 # next to a licence expression.

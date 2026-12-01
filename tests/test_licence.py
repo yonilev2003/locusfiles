@@ -17,7 +17,7 @@ import pytest
 from locus import cli, licence, mcp_server, support
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTICE_LINE = "Required Notice: Copyright 2026 Yonathan Levy (https://locusfiles.com)"
+NOTICE_LINE = "Required Notice: Copyright 2026 yonilev2003 (https://locusfiles.com)"
 # SHA-256 of the official text of the PolyForm Noncommercial License 1.0.0, file PolyForm-Noncommercial-1.0.0.md at tag
 # 1.0.0 of github.com/polyformproject/polyform-licenses (checked 2026-11-14; the SPDX data and spdx.org carry the same
 # 686 words, wrapped differently). LICENSE is this text, byte for byte, after the Required Notice line and a blank line.
