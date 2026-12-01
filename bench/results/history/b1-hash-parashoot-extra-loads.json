@@ -1,0 +1,59 @@
+{
+ "in_process_build_1": {
+  "mrr_at_5": 0.20909,
+  "questions": 1025,
+  "recall_at_1": 159,
+  "recall_at_5": 314
+ },
+ "note": "ParaShoot, test embedder hash-256. 'reload_a' to 'reload_h': eight fresh-process loads of one saved index (a third build). 'in_process_build_1': queries run in the process that built the index (first build). Logs of the second in-process build were not kept.",
+ "reloads_of_a_third_build": {
+  "reload_a": {
+   "mrr_at_5": 0.20919,
+   "questions": 1025,
+   "recall_at_1": 160,
+   "recall_at_5": 315
+  },
+  "reload_b": {
+   "mrr_at_5": 0.21169,
+   "questions": 1025,
+   "recall_at_1": 162,
+   "recall_at_5": 315
+  },
+  "reload_c": {
+   "mrr_at_5": 0.20868,
+   "questions": 1025,
+   "recall_at_1": 159,
+   "recall_at_5": 316
+  },
+  "reload_d": {
+   "mrr_at_5": 0.21289,
+   "questions": 1025,
+   "recall_at_1": 160,
+   "recall_at_5": 324
+  },
+  "reload_e": {
+   "mrr_at_5": 0.21276,
+   "questions": 1025,
+   "recall_at_1": 160,
+   "recall_at_5": 324
+  },
+  "reload_f": {
+   "mrr_at_5": 0.206,
+   "questions": 1025,
+   "recall_at_1": 156,
+   "recall_at_5": 312
+  },
+  "reload_g": {
+   "mrr_at_5": 0.20441,
+   "questions": 1025,
+   "recall_at_1": 154,
+   "recall_at_5": 309
+  },
+  "reload_h": {
+   "mrr_at_5": 0.20343,
+   "questions": 1025,
+   "recall_at_1": 155,
+   "recall_at_5": 306
+  }
+ }
+}

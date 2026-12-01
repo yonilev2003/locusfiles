@@ -1,0 +1,7 @@
+# Index and query summary lines printed by bench/b1.py (stderr), test embedder hash-256, run A then run B
+# A: wall_seconds=474 rc=0
+[financebench] index: seen=357 indexed=355 skipped=0 removed=0 chunks=85182 errors=2 pdf_truncated=14 in 362s; 5 loads x 150 queries in 16s
+[parashoot] index: seen=493 indexed=493 skipped=0 removed=0 chunks=509 errors=0 in 24s; 5 loads x 1025 queries in 56s
+# B: wall_seconds=496 rc=0
+[financebench] index: seen=357 indexed=355 skipped=0 removed=0 chunks=85182 errors=2 pdf_truncated=14 in 374s; 5 loads x 150 queries in 18s
+[parashoot] index: seen=493 indexed=493 skipped=0 removed=0 chunks=509 errors=0 in 24s; 5 loads x 1025 queries in 62s
