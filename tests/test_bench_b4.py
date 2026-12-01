@@ -8,6 +8,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 from pathlib import Path
 
@@ -61,9 +62,12 @@ def test_loopback_and_unix_sockets_are_not_recorded(tmp_path):
     port = server.getsockname()[1]
     threading.Thread(target=server.accept, daemon=True).start()
     log = tmp_path / "g.log"
+    # macOS limits a Unix socket path to 104 characters and pytest's temp folders there are longer.
+    short = tempfile.mkdtemp(prefix="g")
+    sock_path = os.path.join(short, "s.sock")
     code = (
         f"import socket\nsocket.create_connection(('127.0.0.1', {port}), 5).close()\n"
-        f"u = socket.socket(socket.AF_UNIX)\nu.bind({str(tmp_path / 's.sock')!r})\nu.close()\n"
+        f"u = socket.socket(socket.AF_UNIX)\nu.bind({sock_path!r})\nu.close()\n"
         "socket.getaddrinfo('localhost', 80)"
     )
     done = guarded(code, log)
