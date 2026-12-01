@@ -104,7 +104,7 @@ def test_the_generated_folder_and_commands_are_consistent(tmp_path):
     corpus = b4_no_egress.make_corpus(tmp_path / "c")
     files = sorted(corpus.iterdir())
     assert len(files) == 12 and {f.suffix for f in files} == {".md", ".txt"}
-    assert any("תקציב" in f.read_text("utf-8") for f in files)
+    assert any("бюджет" in f.read_text("utf-8") for f in files)
     cmds = dict(b4_no_egress.commands(corpus))
     assert cmds["read"][-1] == str(files[0])  # reads a file that exists, so a refusal means a real problem
     assert set(cmds) == {"index", "query", "query --json", "sources", "read", "stats"}

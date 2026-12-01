@@ -36,13 +36,13 @@ LOOPBACK = (
     "import socket\ntry:\n    socket.create_connection(('127.0.0.1', 9), 1)\nexcept ConnectionRefusedError:\n    pass"
 )
 EN = ["The quarterly budget review is on Tuesday.", "Revenue grew twelve percent over the previous year."]
-HE = ["תקציב הרבעון אושר בישיבת ההנהלה.", "ההכנסות עלו בשיעור ניכר לעומת השנה הקודמת."]
+OTHER = ["Квартальный бюджет утверждён на заседании правления.", "Выручка выросла по сравнению с прошлым годом."]
 
 
 def make_corpus(root: Path) -> Path:
     root.mkdir(parents=True)
     for i in range(12):
-        lines = [f"Generated test document {i}."] + (EN if i % 2 == 0 else HE) + [f"Item number {i}."]
+        lines = [f"Generated test document {i}."] + (EN if i % 2 == 0 else OTHER) + [f"Item number {i}."]
         (root / f"doc{i:02d}.{'md' if i % 3 else 'txt'}").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return root
 
@@ -80,7 +80,7 @@ def commands(corpus: Path) -> list[tuple[str, list[str]]]:
     return [
         ("index", [*CLI, "index", str(corpus), "-y"]),
         ("query", [*CLI, "query", "quarterly budget review", "-k", "3"]),
-        ("query --json", [*CLI, "query", "תקציב הרבעון", "--json", "-k", "3"]),
+        ("query --json", [*CLI, "query", "квартальный бюджет", "--json", "-k", "3"]),
         ("sources", [*CLI, "sources"]),
         ("read", [*CLI, "read", first]),
         ("stats", [*CLI, "stats"]),

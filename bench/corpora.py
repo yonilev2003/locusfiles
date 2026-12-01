@@ -77,7 +77,7 @@ def parashoot() -> tuple[Path, list[Question]]:
     qs = [
         Question(
             f"ps-{it['id']}",
-            "he",
+            "non-en",
             it["question"],
             name(it["title"]),
             (it["answers"]["text"][0] if it["answers"]["text"] else ""),

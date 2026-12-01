@@ -4,10 +4,10 @@
     python bench/b3_scale.py --embedder hash --sizes 1000 10000
     python bench/b3_scale.py --embedder local --sizes 1000 10000     # the product's model (needs huggingface.co)
 
-The corpus is GENERATED and deterministic (seed 20261201): documents of 600 to 1,200 words of invented English-like and
-Hebrew-like words, a third of them Hebrew, each with three unique marker words in its first line. Nothing is real text,
-so the numbers measure volume, not retrieval quality; the known-item check (a query made of one document's markers)
-is only a sanity signal.
+The corpus is GENERATED and deterministic (seed 20261201): documents of 600 to 1,200 words of invented English-like
+and non-Latin-script words, a third of the documents in that script, each with three unique marker words in its first
+line. Nothing is real text, so the numbers measure volume, not retrieval quality; the known-item check (a query made
+of one document's markers) is only a sanity signal.
 
 Measured: wall-clock time of `locus index` in its own process, that process's peak resident memory (Linux and macOS
 only: it uses wait4), the data directory's size on disk, and for 200 queries (after 5 warm-up) the time of
@@ -62,13 +62,13 @@ def generate(n: int, root: Path) -> tuple[list[dict], int]:
     """n deterministic files under root (100 per folder). Returns known-item queries and the corpus size in bytes."""
     rng = random.Random(SEED)
     en = words(rng, list("abdeghiklmnoprstuvz"), 4000, 3, 8)
-    he = words(rng, [chr(c) for c in range(0x05D0, 0x05EB)], 4000, 2, 6)
+    alt = words(rng, [chr(c) for c in range(0x05D0, 0x05EB)], 4000, 2, 6)
     weights = [1 / (i + 1) for i in range(4000)]
     total, picks = 0, []
     for i in range(n):
         folder = root / f"d{i // 100:03d}"
         folder.mkdir(parents=True, exist_ok=True)
-        vocab = he if i % 3 == 0 else en
+        vocab = alt if i % 3 == 0 else en
         body = rng.choices(vocab, weights, k=rng.randint(600, 1200))
         marks = [f"mk{i:05d}{c}" for c in "xyz"]
         text = " ".join(marks) + "\n\n" + " ".join(body[: len(body) // 2]) + "\n\n" + " ".join(body[len(body) // 2 :])

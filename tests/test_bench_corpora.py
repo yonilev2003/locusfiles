@@ -44,7 +44,7 @@ def test_parashoot_makes_one_file_per_article_and_asks_only_the_test_questions(r
     body = (root / alpha.expected).read_text("utf-8")
     assert body.startswith("# Alpha") and "alpha one" in body and "alpha two" in body
     assert body.count("alpha one") == 1  # a paragraph shared by two items appears once
-    assert all(q.language == "he" for q in qs)
+    assert all(q.language == "non-en" for q in qs)
 
 
 def test_parashoot_rebuild_is_stable_and_removes_stale_files(raw):

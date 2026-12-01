@@ -52,7 +52,7 @@ def test_committed_draw_has_ids_and_the_seed_only():
         assert len(d["ids"]) == len(set(d["ids"])) == b2_kit.PER_DATASET, name
         assert set(d) == {"data_sha256", "questions_in_dataset", "ids"}  # no question text, no answers
     text = b2_kit.DRAWN.read_text("utf-8")
-    assert not any("\u0590" <= ch <= "\u05ff" for ch in text), "Hebrew text must not be committed"
+    assert not any("\u0590" <= ch <= "\u05ff" for ch in text), "dataset text must not be committed"
 
 
 # --- prompts and sources ---------------------------------------------------------------------------------------------

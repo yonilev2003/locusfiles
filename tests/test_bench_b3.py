@@ -32,18 +32,18 @@ def test_the_corpus_is_deterministic_and_laid_out_100_files_per_folder(tmp_path)
     assert sum(1 for k in files if k.startswith("d000/")) == 100
 
 
-def test_a_third_of_the_documents_are_hebrew_like_and_every_document_has_its_own_markers(tmp_path):
+def test_a_third_of_the_documents_use_a_non_latin_script_and_every_document_has_its_own_markers(tmp_path):
     root = tmp_path / "c"
     root.mkdir()
     b3_scale.generate(60, root)
-    firsts, hebrew = set(), 0
+    firsts, non_latin = set(), 0
     for path in sorted(root.rglob("*.*")):
         text = path.read_text("utf-8")
         firsts.add(text.splitlines()[0])
-        hebrew += any("א" <= ch <= "ת" for ch in text)
+        non_latin += any("\u05d0" <= ch <= "\u05ea" for ch in text)
         assert 600 <= len(text.split()) <= 1203  # the three markers are extra
     assert len(firsts) == 60  # the marker line is unique per document
-    assert hebrew == 20
+    assert non_latin == 20
 
 
 def test_each_known_item_query_names_a_real_file_and_the_documents_own_markers(tmp_path):
