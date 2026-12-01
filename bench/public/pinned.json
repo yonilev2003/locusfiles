@@ -1,0 +1,12 @@
+{
+ "financebench": {
+  "bytes": 700864412,
+  "files": 362,
+  "sha256": "56f454bd9cfc58930e9f47b3b5b2971e58f8668b345d96462346d784de2fe04b"
+ },
+ "parashoot": {
+  "bytes": 12825731,
+  "files": 3,
+  "sha256": "6807e8cc91d9908e90a70bd617620ddb03fffa52cb0642548d5dc04915c8531b"
+ }
+}
