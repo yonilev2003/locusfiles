@@ -163,6 +163,16 @@ The tolerances are constants at the top of `bench/reproduce.py` (B1 recall 2 poi
 
 **Not verified (step 4):** everything with the real model (including `--embedder local` in `reproduce.py`, which never ran); macOS and Windows (CI jobs for them did not run); B3 on other hardware and on PDF-heavy folders; B5 on a machine other than this sandbox.
 
+## After step 4: decisions, network, and proposals (2026-12-01, evening)
+
+- **Real model, maintainer's machine.** B1 with `--embedder local` ran there for ParaShoot; the numbers stay with the maintainer by decision and are not recorded in this repository. FinanceBench with the real model is running overnight there.
+- **Real model, this environment.** The environment now allows `huggingface.co`, its download host `us.aws.cdn.hf.co`, `spdx.org` and `creativecommons.org` (set by the maintainer's approval). Checked: `LocalEmbedder("intfloat/multilingual-e5-small")` loads here (dimension 384, 5.5 s). Not checked: downloading the HeQ dataset, which may need another host.
+- **FinanceBench licence, verified.** Hub card `cc-by-nc-4.0`, SPDX `CC-BY-NC-4.0`, legal code read (details in `bench/public/SOURCES.md`). Decision: internal measurement only; no score is published or used in marketing, named or not.
+- **Published headline numbers** come from datasets under MIT or CC BY (planned: FinQA, TAT-QA, QASPER, HeQ). Languages to publish: English; other languages only as an indicative, biased estimate.
+- **B2 with Claude Code** (`cloud/05-b2-claude-code`): the kit now reads the CLI's `stream-json` output, logs each answer's tool calls, runs the assistant inside the dataset's folder with its own environment, writes the MCP configuration for arm A, has a one-question `check` command, and flags any run that breaks its arm (C called a tool, A a non-Locus tool, B an MCP tool). 64 offline tests, and the recipe's commands ran end to end against a stub. **Not verified:** the real CLI's output shape (the parser is tolerant, `check` confirms it), that `CLAUDE_CONFIG_DIR` isolates the profile as intended, and the flag names on the maintainer's version (read from `claude --help` of 2.1.333). `--bare` is deliberately not used: it reads only `ANTHROPIC_API_KEY`.
+- **Proposals, not merged:** `cloud/06-notice-alias` (the copyright notice text; licence tests and the packaging check pass, wheel and sdist rebuilt) and `cloud/07-readme-second-language` (language labels in the README; full suite passes on Python 3.11 with CI's install).
+- **Next session (night):** HeQ, FinQA, QASPER adapters and a combined-folder B1, then steps 5 to 7. The assistant keeps a checkpoint file so a stop costs little.
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.
