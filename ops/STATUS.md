@@ -1,13 +1,13 @@
 # Status
 
-Updated: 2026-12-01, after step 1. Base: `main` at `79c69e6` (tag `v0.2.0rc3`). Step 1 is on branch `cloud/01-baseline`.
+Updated: 2026-12-01, after step 2. Base: `main` at `79c69e6` (tag `v0.2.0rc3`). Step 1 is on `cloud/01-baseline`, step 2 on `cloud/02-b1`.
 
 ## Steps
 
 | # | Step | State | Result |
 |---|------|-------|--------|
 | 1 | Baseline from a clean Linux checkout (`scripts/baseline.sh`) | done, one open finding | 2104 passed, 0 failed, 7 skipped in 3 of 4 clean runs; 1 run had 1 flaky failure (below). Coverage 84.24% lines, 77.41% branches. Default model cannot be downloaded here. |
-| 2 | B1 retrieval benchmark on public datasets (primary measure) | not started | |
+| 2 | B1 retrieval benchmark on public datasets (primary measure) | harness done and run; **real-model numbers not obtainable here** | FinanceBench (en, 150 questions, 360 PDFs) and ParaShoot (he, 1,025 questions, 493 articles) fetched from GitHub and pinned; run with the deterministic test embedder only. Maintainer runs `--embedder local` locally. |
 | 3 | B2 kit on the same datasets (30 questions per dataset, arm C) | not started | |
 | 4 | B4 no-egress test, B3 scale table, B5 one-command reproduce | not started | |
 | 5 | Engineering bar H1, H2, H3, H8, H9, H10, H13, H15, H17 | not started | |
@@ -42,6 +42,49 @@ Found and fixed while building the script: a first version put the venv at `.bas
 
 Differences from CI that matter when comparing numbers: CI installs `.[dev,relay]` on Python 3.11 with `ruff==0.16.7`; this baseline installs `.[dev,local]` on Python 3.13 with ruff 0.17.6.
 
+## Step 2 result: B1 on public datasets
+
+**What exists** (branch `cloud/02-b1`): `bench/fetch.py` (downloads and verifies against `bench/public/pinned.json`), `bench/corpora.py` (one document per file), `bench/b1.py` (the benchmark), `bench/stats.py`, `bench/public/SOURCES.md` (source, licence and retrieval date per dataset), 16 offline tests (`tests/test_bench_b1.py`, `tests/test_bench_corpora.py`), `bench/results/b1-hash.json`. Questions and labels are the datasets' own; nothing was written, corrected or tuned.
+
+**Datasets** (details and what could not be verified: `bench/public/SOURCES.md`):
+
+| Dataset | Used | Licence | In the repository |
+|---|---|---|---|
+| FinanceBench open sample (en) | 150 questions, 360 PDFs (700.9 MB), one expected PDF per question | none in the repo; a CC BY-NC 4.0 tag on the Hugging Face page is the maintainer's note, not verified here | nothing; fetched by script |
+| ParaShoot (he) | 1,025 test questions; corpus = 493 Wikipedia articles from all three splits (train and dev articles are distractors) | unclear (no licence file, none in the README) | nothing; fetched by script |
+| HeQ | not used: the data is not in its GitHub repository (CC BY 4.0 licence file there); presumably Hugging Face only, which is blocked here | | |
+| BEIR FiQA / SciFact | not used: hosts blocked (UKP server, Hugging Face), SciFact S3 returns 403 | | |
+
+**Results. Embedder: hash-256, the deterministic TEST embedder (hashed bag of words). This checks the harness. It is NOT a measurement of the product's model, because `huggingface.co` is blocked here.** File-level, first 5 distinct files, through `embedder.embed_query` then `store.query`, from freshly started processes, headline = median of 5 loads:
+
+| dataset | lang | questions | files indexed / in corpus | recall@1 | recall@5 (Wilson 95%) | recall@5 over the 5 loads | MRR@5 |
+|---|---|---|---|---|---|---|---|
+| financebench, run A | en | 150 | 355 / 360 | 2/150 = 0.013 | 6/150 = 0.040 (0.018 to 0.085) | 6 to 6 | 0.022 |
+| financebench, run B | en | 150 | 355 / 360 | 3/150 = 0.020 | 5/150 = 0.033 (0.014 to 0.076) | 5 to 5 | 0.024 |
+| parashoot, run A | he | 1025 | 493 / 493 | 162/1025 = 0.158 | 317/1025 = 0.309 (0.282 to 0.338) | 306 to 321 | 0.212 |
+| parashoot, run B | he | 1025 | 493 / 493 | 161/1025 = 0.157 | 318/1025 = 0.310 (0.283 to 0.339) | 314 to 323 | 0.212 |
+
+Runs A and B each started from a fresh clone state with `--fresh` (index rebuilt). `bench/results/b1-hash.json` holds run A (the first, not the better-looking one). Wall-clock: 474 s and 496 s for both datasets, 5 loads each, 4 CPUs. The low FinanceBench figure is what a 256-bucket bag of words gives over 85,182 chunks of near-identical filing text; read it as "the harness runs", nothing more.
+
+**Reproducibility finding (not diagnosed).** Running the benchmark twice does **not** give the same numbers, even offline with a deterministic embedder.
+- The index builds are identical in structure (files, chunks, errors, truncations).
+- Querying one saved index from separate fresh processes changes rankings: ParaShoot recall@5 was 306 to 323 of 1,025 across the 10 loads of the two builds, and 306 to 324 in eight earlier loads of a third build (1.7 to 1.8 points, as wide as the Wilson interval). FinanceBench was constant within a build (6 each time, then 5 each time) and differed by one question between the two builds.
+- Within one process, repeated queries gave the same answer, and two in-process runs on fresh builds differed by 1 question in 1,025.
+- Cause unknown. Consistent with approximate nearest-neighbour search whose result depends on how the index is loaded or built, and with near-tied scores from the weak embedder; neither is tested. Whether the real model shows the same spread is unknown.
+- Consequence: B5 must compare within a stated tolerance, and every published recall@5 needs its range over loads. The runner reports both.
+
+**Coverage ceiling on FinanceBench** (one-off diagnosis, reading Chroma metadata directly; not reproduced by committed code): with default settings 355 of 360 PDFs are indexed. The 5 not indexed (3 Intel 10-Ks of 28 to 36 MB over the 25 MB default cap, 2 Intel 8-Ks, the 2 index errors) are the expected file of 0 of the 150 questions. 14 PDFs are truncated at the page cap; 0 of 150 questions have their evidence on a page beyond the last indexed page. So the product's defaults cost no question here. The PDF parser also has a 20 s time cap per file, so truncation can differ on a slower machine.
+
+**Maintainer: the real-model run** (needs `huggingface.co`; measured nothing yet):
+
+```bash
+pip install -e ".[dev,local]"
+python bench/fetch.py
+python bench/b1.py --embedder local --fresh
+```
+
+The hash run indexes the 85,182 FinanceBench chunks in about 6 minutes; the real model will be slower (not measured).
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.
@@ -49,3 +92,4 @@ Differences from CI that matter when comparing numbers: CI installs `.[dev,relay
 - Whether `scripts/baseline.sh` works when the network is fully off (the fallback path for a failed install was written but not exercised).
 - The flaky watcher test: its cause, and its rate on other machines.
 - Coverage was measured over `src/locus` with `coverage run --branch`. The `coverage` package is not in the `dev` extra, so the script installs it only with `BASELINE_COVERAGE=1` or when it is already present.
+- Step 2: any number with the product's real embedding model; FinanceBench's licence (only the maintainer's note says CC BY-NC); ParaShoot's licence; HeQ and BEIR data; the cause of the run-to-run variation in query results; behaviour of `bench/b1.py` on macOS and Windows; that `--embedder local` runs end to end (it was never started here).
