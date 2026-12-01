@@ -8,7 +8,7 @@ Updated: 2026-12-01, after step 3. Base: `main` at `79c69e6` (tag `v0.2.0rc3`). 
 |---|------|-------|--------|
 | 1 | Baseline from a clean Linux checkout (`scripts/baseline.sh`) | done, one open finding | 2104 passed, 0 failed, 7 skipped in 3 of 4 clean runs; 1 run had 1 flaky failure (below). Coverage 84.24% lines, 77.41% branches. Default model cannot be downloaded here. |
 | 2 | B1 retrieval benchmark on public datasets (primary measure) | harness done and run; **real-model numbers not obtainable here** | FinanceBench (en, 150 questions, 360 PDFs) and ParaShoot (he, 1,025 questions, 493 articles) fetched from GitHub and pinned; run with the deterministic test embedder only. Maintainer runs `--embedder local` locally. |
-| 3 | B2 kit on the same datasets (30 questions per dataset, arm C) | kit done and tested on canned data; **no assistant arm has run** (the maintainer runs them) | 30 + 30 questions drawn with seed 20261201; runner, blind-judge preparation and scorer; 37 offline tests. |
+| 3 | B2 kit on the same datasets (30 questions per dataset, arm C) | kit done and tested on canned data; **no assistant arm has run** (the maintainer runs them) | 30 + 30 questions drawn with seed 20261201; runner, blind-judge preparation and scorer; 34 offline tests for the whole `bench/` code (26 of them for the kit and statistics). |
 | 4 | B4 no-egress test, B3 scale table, B5 one-command reproduce | not started | |
 | 5 | Engineering bar H1, H2, H3, H8, H9, H10, H13, H15, H17 | not started | |
 | 6 | Security pack | not started | |
@@ -87,7 +87,7 @@ The hash run indexes the 85,182 FinanceBench chunks in about 6 minutes; the real
 
 ## Step 3 result: B2 kit on FinanceBench and ParaShoot
 
-**What exists** (branch `cloud/03-b2-public`): `bench/b2_kit.py` (draw, prompts, runner), `bench/b2_score.py` (blind judge items, scorer), `bench/b2-drawn.json` (seed and ids only, no question text), `bench/stats.py`, and 37 offline tests (`tests/test_bench_b2_kit.py` 12, `tests/test_bench_b2_score.py` 11, `tests/test_bench_stats.py` 4, plus the step 2 ones). No assistant was run: the arms are for the maintainer's machine.
+**What exists** (branch `cloud/03-b2-public`): `bench/b2_kit.py` (draw, prompts, runner), `bench/b2_score.py` (blind judge items, scorer), `bench/b2-drawn.json` (seed and ids only, no question text), `bench/stats.py`, and offline tests (`tests/test_bench_b2_kit.py` 12, `tests/test_bench_b2_score.py` 11, `tests/test_bench_stats.py` 3; with the 8 from step 2, 34 in all). No assistant was run: the arms are for the maintainer's machine.
 
 **Draw.** 30 questions per dataset, the 30 ids with the smallest `sha256("20261201:<id>")` over all 150 FinanceBench and all 1,025 ParaShoot test questions. No filtering, so no cherry-picking; the seed is the date the kit was written and is recorded in the file. Only ids are committed (FinanceBench is non-commercial, ParaShoot's licence is unclear); question text is re-derived from the pinned data by `fetch.py` and `corpora.py`.
 
