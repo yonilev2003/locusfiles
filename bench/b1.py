@@ -30,7 +30,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
 sys.path.insert(0, str(HERE))
-from corpora import DATA, DATASETS, write_questions_csv  # noqa: E402
+from corpora import DATA, DATASETS, FETCH_DEPENDENCIES, GROUPS, write_questions_csv  # noqa: E402
 from stats import wilson  # noqa: E402
 
 TOP_FILES = 5
@@ -78,9 +78,9 @@ def score(ranks: dict[str, int]) -> dict:
     return {"recall_at_1": h1, "recall_at_5": h5, "mrr_at_5": sum(1 / r for r in ranks.values() if r) / n}
 
 
-def rank_all(name: str, embedder: str) -> dict[str, int]:
+def rank_all(name: str, embedder: str, split: str = "test") -> dict[str, int]:
     """Rank every question against the saved index (1..5, or 0 when the expected file is not in the first 5)."""
-    root, qs = DATASETS[name]()
+    root, qs = DATASETS[name](split)
     root = root.resolve()
     _, emb, store = open_engine(name, embedder, False)
     ranks = {}
@@ -90,24 +90,25 @@ def rank_all(name: str, embedder: str) -> dict[str, int]:
     return ranks
 
 
-def ranks_in_new_process(name: str, embedder: str) -> dict[str, int]:
+def ranks_in_new_process(name: str, embedder: str, split: str = "test") -> dict[str, int]:
     """Query from a freshly started process, which is what `locus serve` does after `locus index`. The same saved index
     gives slightly different rankings from one process to the next (see STATUS.md), so one load is not enough."""
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "ranks.json"
-        cmd = [sys.executable, __file__, "--worker", name, "--embedder", embedder, "--out", str(out)]
+        cmd = [sys.executable, __file__, "--worker", name, "--embedder", embedder, "--split", split, "--out", str(out)]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
         return json.loads(out.read_text("utf-8"))
 
 
-def run_dataset(name: str, embedder: str, fresh: bool, verify: bool, loads: int) -> dict:
+def run_dataset(name: str, embedder: str, fresh: bool, verify: bool, loads: int, split: str = "test") -> dict:
     import fetch
 
-    if not fetch.fetch(name, pin=False) and verify:
+    fetched = [fetch.fetch(dep, pin=False) for dep in FETCH_DEPENDENCIES.get(name, (name,))]
+    if not all(fetched) and verify:
         raise SystemExit(f"{name}: data does not match bench/public/pinned.json; refusing to report (use --no-verify)")
-    root, qs = DATASETS[name]()
+    root, qs = DATASETS[name](split)
     root = root.resolve()
-    write_questions_csv(name, qs)
+    write_questions_csv(name, qs, split)
     settings, emb, store = open_engine(name, embedder, fresh)
     from locus.ingest.indexer import index_folder
 
@@ -117,7 +118,7 @@ def run_dataset(name: str, embedder: str, fresh: bool, verify: bool, loads: int)
     indexed = {os.path.relpath(p, root) for p in store.list_paths()}
     embedder_name = emb.name
     t0 = time.monotonic()
-    runs = [ranks_in_new_process(name, embedder) for _ in range(loads)]
+    runs = [ranks_in_new_process(name, embedder, split) for _ in range(loads)]
     query_s = time.monotonic() - t0
     n = len(qs)
     scores = [score(r) for r in runs]
@@ -131,6 +132,7 @@ def run_dataset(name: str, embedder: str, fresh: bool, verify: bool, loads: int)
     )
     return {
         "dataset": name,
+        "split": split,
         "language": qs[0].language,
         "embedder": embedder_name,
         "n_questions": n,
@@ -183,7 +185,8 @@ def markdown(results: list[dict], embedder_note: str) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--embedder", required=True, choices=["hash", "local"], help="hash = deterministic TEST embedder")
-    ap.add_argument("--dataset", choices=[*DATASETS, "all"], default="all")
+    ap.add_argument("--dataset", choices=[*DATASETS, *GROUPS], default="all")
+    ap.add_argument("--split", choices=["test", "dev"], default="test", help="dev is for tuning only")
     ap.add_argument("--fresh", action="store_true", help="delete and rebuild the index first")
     ap.add_argument("--no-verify", action="store_true", help="report even if the data does not match the pin")
     ap.add_argument("--loads", type=int, default=5, help="fresh processes that query the saved index (default 5)")
@@ -192,10 +195,10 @@ def main() -> int:
     ap.add_argument("--out", help=argparse.SUPPRESS)
     args = ap.parse_args()
     if args.worker:
-        Path(args.out).write_text(json.dumps(rank_all(args.worker, args.embedder)), encoding="utf-8")
+        Path(args.out).write_text(json.dumps(rank_all(args.worker, args.embedder, args.split)), encoding="utf-8")
         return 0
-    names = list(DATASETS) if args.dataset == "all" else [args.dataset]
-    results = [run_dataset(n, args.embedder, args.fresh, not args.no_verify, args.loads) for n in names]
+    names = GROUPS.get(args.dataset, (args.dataset,))
+    results = [run_dataset(n, args.embedder, args.fresh, not args.no_verify, args.loads, args.split) for n in names]
     note = (
         "**Embedder: hash-256, the deterministic test embedder (hashed bag of words). This checks the harness. It is "
         "NOT a measurement of the product's embedding model.**"
@@ -204,7 +207,8 @@ def main() -> int:
     )
     print(markdown(results, note))
     Path(args.results_dir).mkdir(parents=True, exist_ok=True)
-    out = Path(args.results_dir) / f"b1-{args.embedder}.json"
+    suffix = "" if args.split == "test" else f"-{args.split}"
+    out = Path(args.results_dir) / f"b1-{args.embedder}{suffix}.json"
     payload = json.loads(out.read_text("utf-8")) if out.exists() else {}
     payload.update({r["dataset"]: r for r in results})  # a one-dataset run keeps the other dataset's numbers
     out.write_text(dump_results(payload), encoding="utf-8")

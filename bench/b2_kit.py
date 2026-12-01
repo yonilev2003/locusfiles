@@ -32,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 SEED = 20261201  # fixed and recorded: the date the kit was written
 PER_DATASET = 30
+DRAWN_DATASETS = ("financebench", "parashoot")  # the committed draw; new datasets need their own draw
 ARMS = ("A", "B", "C")
 DRAWN = HERE / "b2-drawn.json"
 RUNS = HERE / "data" / "b2" / "runs.jsonl"
@@ -177,7 +178,7 @@ def cmd_draw() -> int:
 
     pinned = json.loads((HERE / "public" / "pinned.json").read_text("utf-8"))
     datasets = {}
-    for name in corpora.DATASETS:
+    for name in DRAWN_DATASETS:
         if not fetch.fetch(name, pin=False):
             raise SystemExit(f"{name}: data does not match bench/public/pinned.json")
         _, qs = corpora.DATASETS[name]()

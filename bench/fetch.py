@@ -27,6 +27,8 @@ PINNED = HERE / "public" / "pinned.json"
 
 FB = "https://raw.githubusercontent.com/patronus-ai/financebench/main"
 PS = "https://raw.githubusercontent.com/omrikeren/ParaShoot/master/data"
+FQ = "https://raw.githubusercontent.com/czyssrs/FinQA/main/dataset"
+QS = "https://qasper-dataset.s3.us-west-2.amazonaws.com"
 
 
 def _financebench_files(raw: Path) -> list[tuple[str, str]]:
@@ -44,7 +46,21 @@ def _parashoot_files(raw: Path) -> list[tuple[str, str]]:
     return [(f"{PS}/{n}.json", f"{n}.json") for n in ("train", "dev", "test")]
 
 
-DATASETS = {"financebench": _financebench_files, "parashoot": _parashoot_files}
+def _finqa_files(raw: Path) -> list[tuple[str, str]]:
+    return [(f"{FQ}/{n}.json", f"{n}.json") for n in ("train", "dev", "test")]
+
+
+def _qasper_files(raw: Path) -> list[tuple[str, str]]:
+    names = ("qasper-train-dev-v0.3.tgz", "qasper-test-and-evaluator-v0.3.tgz")
+    return [(f"{QS}/{n}", n) for n in names]
+
+
+DATASETS = {
+    "financebench": _financebench_files,
+    "parashoot": _parashoot_files,
+    "finqa": _finqa_files,
+    "qasper": _qasper_files,
+}
 
 
 def _get(url: str, dest: Path, tries: int = 4) -> None:

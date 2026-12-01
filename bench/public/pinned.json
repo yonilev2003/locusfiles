@@ -4,9 +4,19 @@
   "files": 362,
   "sha256": "56f454bd9cfc58930e9f47b3b5b2971e58f8668b345d96462346d784de2fe04b"
  },
+ "finqa": {
+  "bytes": 103566417,
+  "files": 3,
+  "sha256": "0f86cc96a32bc32a9e91684d9125b2f46130fc3963a66a13bf6cd5ca18d4c761"
+ },
  "parashoot": {
   "bytes": 12825731,
   "files": 3,
   "sha256": "6807e8cc91d9908e90a70bd617620ddb03fffa52cb0642548d5dc04915c8531b"
+ },
+ "qasper": {
+  "bytes": 14700917,
+  "files": 2,
+  "sha256": "92370697b9ea0ae75964a8a5b7e8c29dd6f3a57fc5bfcf2cbfff7d14741de40c"
  }
 }
