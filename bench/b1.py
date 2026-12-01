@@ -185,6 +185,7 @@ def main() -> int:
     ap.add_argument("--fresh", action="store_true", help="delete and rebuild the index first")
     ap.add_argument("--no-verify", action="store_true", help="report even if the data does not match the pin")
     ap.add_argument("--loads", type=int, default=5, help="fresh processes that query the saved index (default 5)")
+    ap.add_argument("--results-dir", default=str(RESULTS), help="where b1-<embedder>.json is written")
     ap.add_argument("--worker", choices=list(DATASETS), help=argparse.SUPPRESS)  # internal: query in this process
     ap.add_argument("--out", help=argparse.SUPPRESS)
     args = ap.parse_args()
@@ -200,8 +201,8 @@ def main() -> int:
         else f"Embedder: {results[0]['embedder']}."
     )
     print(markdown(results, note))
-    RESULTS.mkdir(exist_ok=True)
-    out = RESULTS / f"b1-{args.embedder}.json"
+    Path(args.results_dir).mkdir(parents=True, exist_ok=True)
+    out = Path(args.results_dir) / f"b1-{args.embedder}.json"
     payload = json.loads(out.read_text("utf-8")) if out.exists() else {}
     payload.update({r["dataset"]: r for r in results})  # a one-dataset run keeps the other dataset's numbers
     out.write_text(dump_results(payload), encoding="utf-8")

@@ -18,6 +18,7 @@ The local embedder with its model present could not be run here: the model host 
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -143,6 +144,9 @@ def local_model_probe(work: Path) -> dict:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--out", default=str(OUT), help="where the JSON report is written")
+    out_path = Path(ap.parse_args().out)
     reason = netns_available()
     with tempfile.TemporaryDirectory(prefix="locus-b4-") as tmp:
         work = Path(tmp)
@@ -151,8 +155,8 @@ def main() -> int:
         report["python_guard"] = check_mode("pyguard", False, work)
         report["network_namespace"] = check_mode("netns", True, work) if reason is None else {"skipped": reason}
         report["local_embedder_without_its_model"] = local_model_probe(work)
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps(report, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(report, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
     for key in ("python_guard", "network_namespace"):
         part = report[key]
         verdict = "SKIPPED: " + part["skipped"] if "skipped" in part else ("PASS" if part["passed"] else "FAIL")
@@ -162,7 +166,7 @@ def main() -> int:
         print(f"local embedder, {label}: exit {v['exit_code']}, tried: {v['attempted_targets'] or 'nothing'}")
     ok = report["canaries"]["caught_as_expected"] and report["python_guard"]["passed"]
     ok = ok and report["network_namespace"].get("passed", True)
-    print(f"wrote {OUT.relative_to(HERE.parent)}", file=sys.stderr)
+    print(f"wrote {out_path}", file=sys.stderr)
     return 0 if ok else 1
 
 
