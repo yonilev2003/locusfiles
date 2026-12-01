@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Baseline of a clean checkout: environment, install, model download, tests, coverage, lint, wall-clock.
 #
-#   scripts/baseline.sh                 # creates .baseline/venv, installs ".[dev,local]", runs everything
+#   scripts/baseline.sh                 # creates .venv, installs ".[dev,local]", runs everything
 #
 # Idempotent: a second run reuses the venv and the model cache; pip finds nothing to do. Ends with one
 # summary block (look for "BASELINE SUMMARY"). The exit code is 0 only if the tests and `ruff check` pass.
 #
 # Environment variables (all optional):
 #   PYTHON                 interpreter used to create the venv (default: python3)
-#   BASELINE_DIR           where the venv and the logs go (default: <repo>/.baseline, which ignores itself)
+#   BASELINE_VENV          the virtual environment (default: <repo>/.venv; keep that name if you keep it in the repo)
+#   BASELINE_DIR           where the logs go (default: <repo>/.baseline, which ignores itself)
 #   BASELINE_EXTRAS        pip extras to install (default: dev,local)
 #   BASELINE_MODEL_CHECK   1 (default): try to load the default local embedding model, 0: skip the check
 #   BASELINE_COVERAGE      auto (default): measure when the `coverage` module is importable in the venv;
@@ -28,7 +29,7 @@ OUT="${BASELINE_DIR:-$ROOT/.baseline}"
 EXTRAS="${BASELINE_EXTRAS:-dev,local}"
 MODEL_CHECK="${BASELINE_MODEL_CHECK:-1}"
 COVERAGE_MODE="${BASELINE_COVERAGE:-auto}"
-VENV="$OUT/venv"
+VENV="${BASELINE_VENV:-$ROOT/.venv}"  # must be named .venv inside the repo: tests/test_licence.py skips only that name
 mkdir -p "$OUT"
 [ -e "$OUT/.gitignore" ] || printf '*\n' >"$OUT/.gitignore"  # the output directory ignores itself
 START=$SECONDS
