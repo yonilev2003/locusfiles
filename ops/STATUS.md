@@ -173,6 +173,16 @@ The tolerances are constants at the top of `bench/reproduce.py` (B1 recall 2 poi
 - **Proposals, not merged:** `cloud/06-notice-alias` (the copyright notice text; licence tests and the packaging check pass, wheel and sdist rebuilt) and `cloud/07-readme-second-language` (language labels in the README; full suite passes on Python 3.11 with CI's install).
 - **Next session (night):** HeQ, FinQA, QASPER adapters and a combined-folder B1, then steps 5 to 7. The assistant keeps a checkpoint file so a stop costs little.
 
+## Watcher defect: the size cap was only checked at the first event (night run, branch `cloud/12-watcher`, from `cloud/10-lift`)
+
+Hypothesis from step 1 (a size check made while the file is still empty) **held, in a slightly different form**, found by reading `src/locus/ingest/watcher.py`: `wanted()` (extension, deny-list, size cap) runs when a filesystem event arrives; if it passes, a debounce timer starts. A later event that finds the file over the cap does not cancel the timer, and the timer's `run()` called `index_file` without checking again (`index_file` has no size check; only `index_folder`'s walk has one). So a file that is small at its first event and over the cap when the timer fires was indexed.
+
+Characterisation test (controlled slow write, `tests/test_watcher.py`): a 104-byte cap, a 50-byte file written, 0.4 s later grown to about 450 bytes, debounce 1 s. Before the fix it failed 3 of 3 runs as a strict xfail (`assert 2 == 0`: two chunks of an over-cap file were in the index, checked with `--runxfail`). The fix is 2 lines in `run()`: `if not wanted(path): return`, after the "gone or replaced by a link" check and before the pause queue. It also re-applies the deny-list and file-type rules at indexing time. A second test shows a file that grows but stays under the cap is still indexed with its final text. Full `tests/test_watcher.py`: 14 passed, three times in a row.
+
+The earlier flaky test `test_watch_respects_max_file_mb` (it writes with `write_text`, which can produce its create event before the content is written): 1 failure in 20 runs with the original watcher, 0 in 20 with the fix, on this machine while another job used the CPU. Twenty runs cannot prove a rate of one in twenty has gone; the mechanism is the evidence, the counts only agree with it.
+
+**Limits:** a file that was indexed small and later grows over the cap keeps its old chunks (no removal was added; `locus index --prune` behaves the same way for it); the second time-dependent test noted earlier (`test_A4_watch_keeps_indexing_new_files_and_a_file_moved_in_later` in `tests/test_downloads_opt_in_keeps_working.py`, failing 3 of 4 runs under load) was not investigated and not changed. Not run: the full suite on Python 3.11, macOS and Windows watchers (different event timing).
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.

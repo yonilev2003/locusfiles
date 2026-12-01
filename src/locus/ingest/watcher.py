@@ -257,6 +257,8 @@ def watch_folder(
             if not path.exists() or path.is_symlink():  # gone, or replaced by a link (never indexed)
                 remove_path(path, store, log=_log)
                 return
+            if not wanted(path):  # the size cap, the deny-list and the file type, as they are now, not as at the event
+                return  # (a file still being copied can pass at its first event and be over the cap when this runs)
             if pending.defer(str(path)):
                 return  # paused: queue it, send nothing
             try:

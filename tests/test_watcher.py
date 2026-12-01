@@ -415,3 +415,60 @@ def test_stopping_the_watcher_does_not_wait_out_a_retry_backoff(tmp_path: Path):
     assert returned.wait(5), "the watcher waited out the retry backoff before stopping"
     assert time.monotonic() - started < 5
     assert embedder.calls == 1  # no retry was sent after the stop
+
+
+# --- the size cap is checked when the file is indexed, not only when its first event arrives --------------------
+
+# --- the size cap is checked when the file is indexed, not only when its first event arrives ---------------------------
+
+
+def _watching(tmp_path: Path, max_file_mb: float, debounce: float = 1.0):
+    """Start the watcher on a new folder, stoppable; returns (root, store, stop, thread)."""
+    root = tmp_path / "notes"
+    root.mkdir()
+    settings = _settings(tmp_path, max_file_mb=max_file_mb)
+    embedder = HashEmbedder()
+    store = ChromaStore(settings.data_dir, settings.collection, embedder.name)
+    stop = threading.Event()
+    thread = threading.Thread(
+        target=lambda: watch_folder(
+            root, embedder, store, settings, debounce_seconds=debounce, poll_seconds=0.1, stop=stop
+        ),
+        daemon=True,
+    )
+    thread.start()
+    time.sleep(0.4)  # let the observer start
+    return root, store, stop, thread
+
+
+def test_a_file_that_grows_past_the_cap_during_the_debounce_is_not_indexed(tmp_path: Path):
+    """A slow copy: the first event finds a small file (allowed, a timer starts), the file then grows past the cap
+    before the timer fires. The later events see it is too big, but the timer already running still indexes it."""
+    root, store, stop, thread = _watching(tmp_path, max_file_mb=0.0001)  # a cap of 104 bytes
+    try:
+        target = root / "slow.md"
+        target.write_text("small start of a file that is still being written")  # under the cap
+        time.sleep(0.4)
+        with target.open("a", encoding="utf-8") as handle:
+            handle.write(" more text" * 40)  # now about 450 bytes: over the cap, inside the debounce
+        time.sleep(2.5)  # past the 1 s debounce, with margin
+        assert store.count() == 0, "a file over the size cap was indexed by the watcher"
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
+def test_a_file_that_grows_but_stays_under_the_cap_is_indexed_with_its_final_text(tmp_path: Path):
+    root, store, stop, thread = _watching(tmp_path, max_file_mb=1)
+    try:
+        target = root / "slow.md"
+        target.write_text("first part of the note ")
+        time.sleep(0.4)
+        with target.open("a", encoding="utf-8") as handle:
+            handle.write("and the last part of the note")
+        assert _wait_until(lambda: store.count() > 0, timeout=6.0)
+        stored = store._col.get(include=["documents"])["documents"]
+        assert any("last part of the note" in text for text in stored)
+    finally:
+        stop.set()
+        thread.join(timeout=10)
