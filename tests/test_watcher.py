@@ -419,7 +419,7 @@ def test_stopping_the_watcher_does_not_wait_out_a_retry_backoff(tmp_path: Path):
 
 # --- the size cap is checked when the file is indexed, not only when its first event arrives --------------------
 
-# --- the size cap is checked when the file is indexed, not only when its first event arrives ---------------------------
+# --- the size cap is checked when the file is indexed, not only when its first event arrives ----------
 
 
 def _watching(tmp_path: Path, max_file_mb: float, debounce: float = 1.0):
