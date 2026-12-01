@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-01, after step 3. Base: `main` at `79c69e6` (tag `v0.2.0rc3`). Step 1 is on `cloud/01-baseline`, step 2 on `cloud/02-b1`, step 3 on `cloud/03-b2-public` (built on step 2).
+Updated: 2026-12-01, after step 4. Base: `main` at `79c69e6` (tag `v0.2.0rc3`). Step 1 is on `cloud/01-baseline`, step 2 on `cloud/02-b1`, step 3 on `cloud/03-b2-public` (built on step 2), step 4 on `cloud/04-bench` (built on step 3).
 
 ## Steps
 
@@ -9,7 +9,7 @@ Updated: 2026-12-01, after step 3. Base: `main` at `79c69e6` (tag `v0.2.0rc3`). 
 | 1 | Baseline from a clean Linux checkout (`scripts/baseline.sh`) | done, one open finding | 2104 passed, 0 failed, 7 skipped in 3 of 4 clean runs; 1 run had 1 flaky failure (below). Coverage 84.24% lines, 77.41% branches. Default model cannot be downloaded here. |
 | 2 | B1 retrieval benchmark on public datasets (primary measure) | harness done and run; **real-model numbers not obtainable here** | FinanceBench (en, 150 questions, 360 PDFs) and ParaShoot (he, 1,025 questions, 493 articles) fetched from GitHub and pinned; run with the deterministic test embedder only. Maintainer runs `--embedder local` locally. |
 | 3 | B2 kit on the same datasets (30 questions per dataset, arm C) | kit done and tested on canned data; **no assistant arm has run** (the maintainer runs them) | 30 + 30 questions drawn with seed 20261201; runner, blind-judge preparation and scorer; 34 offline tests for the whole `bench/` code (26 of them for the kit and statistics). |
-| 4 | B4 no-egress test, B3 scale table, B5 one-command reproduce | not started | |
+| 4 | B4 no-egress test, B3 scale table, B5 one-command reproduce | done with the test embedder (real model unavailable) | B4: 0 attempts in both guards, canaries caught. B3: 1,000 and 10,000 files, 4 runs each. B5: clean clone, run twice, 41 of 41 checks within tolerance both times (21 min each). |
 | 5 | Engineering bar H1, H2, H3, H8, H9, H10, H13, H15, H17 | not started | |
 | 6 | Security pack | not started | |
 
@@ -121,6 +121,46 @@ Before Locus can be arm A the folder must be indexed with the real model: `pytho
 
 **Interpretation of the size limit.** For the benchmark steps (2 to 4) I applied "at most 300 changed lines and 8 files" per commit, not per branch: the B1 and B2 code and tests cannot fit in 300 lines in total. Every commit on `cloud/02-b1` and `cloud/03-b2-public` is within it (check with `git show --shortstat`). For the engineering-bar items, where the rule names one branch per item, it will apply per branch.
 
+## Step 4 result: B4 no egress, B3 scale, B5 reproduce
+
+All with the deterministic TEST embedder (hash-256), because the real model cannot be downloaded here. Branch `cloud/04-bench`, built on step 3.
+
+### B4: no outbound connection (`python bench/b4_no_egress.py`, result in `bench/results/b4-no-egress.json`)
+
+Checked: the engine's own command line (`index`, `query`, `query --json`, `sources`, `read`, `stats`) on a generated 12-file English and Hebrew folder, under two guards.
+- Python guard (`bench/egress_guard/`): records and refuses every non-local connection or name lookup made by Python code in the commands, a connection to the configured proxy counting as non-local even though it is on loopback. **0 attempts; all 6 commands succeed.**
+- Network namespace (`unshare -n`, Linux): the same commands with no network at all. **All 6 succeed; 0 attempts.** This also covers native code, but only as "it still works without a network"; a silent native attempt would not be seen.
+- The check can fail: 4 canaries (a connection to a documentation address, a name lookup, the configured proxy, and a loopback connection that must not be flagged) all behave as expected, and mutating the guard (log without refusing, treat the proxy as local, skip recording lookups) makes its tests fail.
+- The real local embedder when its model is missing: with `HF_HUB_OFFLINE` unset it tries the network (here only the configured proxy is visible, at `127.0.0.1:<port>`, so the destination host is not shown; step 1 showed it is `huggingface.co`); with `HF_HUB_OFFLINE=1` it tries nothing and exits 2.
+
+**Not checked:** the local embedder with its model present (the model host is blocked), so ONNX Runtime and fastembed runtime behaviour is untested here; PDF and DOCX parsing (the folder is md and txt); `locus serve` (MCP over stdio), `watch`, `sync-notion`, the hosted and managed embedders (which send text by design); any egress from native code in the Python-guard mode; macOS and Windows (the namespace check is Linux only; the Python guard is portable but was not run there); a larger folder.
+
+### B3: scale (`python bench/b3_scale.py`, result in `bench/results/b3-hash.json` = run A)
+
+Generated corpus (invented words, a third Hebrew-like, 600 to 1,200 words per document, seed 20261201), so it measures volume, not quality. Machine: Intel Xeon 2.30 GHz, 4 vCPUs, 16 GB RAM, Linux 6.18 virtual machine, Python 3.13.18, locusfiles 0.2.0rc3, chromadb 1.5.9, onnxruntime 1.32.0, fastembed 0.9.1.
+
+| files | corpus | chunks | index time (4 runs) | files/s | peak memory of `locus index` (4 runs) | data directory | query p50 / p95 (run A) | first query | known-item found in top 5 (4 runs) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1,000 | 6.6 MB | 3,247 | 59.7, 61.9, 57.2, 58.4 s | 16.8 | 146, 152, 169, 161 MB | 59.8 MB | 9.2 / 12.6 ms | 52.8 ms | 90, 86, 87, 87 of 200 |
+| 10,000 | 65.7 MB | 32,386 | 668.1, 635.6, 631.7, 636.3 s | 15.0 | 201, 213, 224, 223 MB | 574.7 MB | 11.2 / 15.5 ms | 111 ms | 61, 62, 56, 58 of 200 |
+
+Runs: A and B were the first two (same checkout); the third and fourth are inside the two clean-clone B5 runs. Chunk counts and corpus sizes were identical in all four, index size varied by 0.3 MB; index time varies by up to 8% (57.2 to 61.9 s at 1,000 files) and peak memory by up to 16% (146 to 169 MB). The index on disk is about 9 times the size of the text (8.7 at 10,000 files), with 256-dimension test vectors; a real model's vectors are larger (not measured). The query timing is embed-query plus store-query in one process (200 queries after 5 warm-up); with the real model the query embedding will add to it (not measured). The same query's JSON answer was 1,553 characters in run A and 1,550 in B at 1,000 files, and 3,243 versus 1,556 at 10,000: the top-5 differ between builds, the same effect as in B1. Tokens per answer: not measured (no assistant in the loop). The known-item rate falls from about 44% to about 30% as the folder grows tenfold, which is a property of the hashed-bag-of-words test embedder, not of the product.
+
+### B5: one command from a clean checkout (`python bench/reproduce.py`)
+
+Clean clone of `cloud/04-bench` at `ecca07b` from GitHub, new virtual environment (`pip install -e ".[dev,local]"`), datasets downloaded by the script, then the command run twice in a row, indexes rebuilt each time:
+
+| run | wall-clock | checks within tolerance | exit code |
+|---|---|---|---|
+| 1 | 1,279 s | 41 of 41 | 0 |
+| 2 | 1,264 s | 41 of 41 | 0 |
+
+The two runs did not give identical numbers (they never could, see B1): ParaShoot recall@5 0.3102 and 0.3034 against 0.3093 committed, MRR@5 0.2114 and 0.2057 against 0.2116, the 10,000-file known-item rate 0.280 and 0.290 against 0.305; every count, size and verdict (files indexed, errors, truncations, the 5 un-indexed PDFs, B4 results, the redrawn B2 ids) was identical. The 55 offline tests of `tests/test_bench_*.py` passed inside each run.
+
+The tolerances are constants at the top of `bench/reproduce.py` (B1 recall 2 points, MRR 0.01; B3 known-item 5 points, disk 10%; counts exact; timings shown, not compared). They were set from the spread I measured, so they detect drift from these runs, not a statistical bound, and `ops/STATUS.md` does not claim more. The comparison logic is tested on canned data at and beyond each edge; whether the full run would flag a real regression in the product was not tested.
+
+**Not verified (step 4):** everything with the real model (including `--embedder local` in `reproduce.py`, which never ran); Python 3.11, macOS, Windows; B3 on other hardware and on PDF-heavy folders; B5 on a machine other than this sandbox.
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.
@@ -130,3 +170,4 @@ Before Locus can be arm A the folder must be indexed with the real model: `pytho
 - Coverage was measured over `src/locus` with `coverage run --branch`. The `coverage` package is not in the `dev` extra, so the script installs it only with `BASELINE_COVERAGE=1` or when it is already present.
 - Step 2: any number with the product's real embedding model; FinanceBench's licence (only the maintainer's note says CC BY-NC); ParaShoot's licence; HeQ and BEIR data; the cause of the run-to-run variation in query results; behaviour of `bench/b1.py` on macOS and Windows; that `--embedder local` runs end to end (it was never started here).
 - Step 3: any run of the kit against a real assistant (the command templates, the output format of any assistant CLI, whether tool results appear in stdout); the blind judge as a process (the reviewer's output format is taken from its brief, never produced by it); the kit on macOS and Windows; whether arm C really has no tools in the maintainer's setup.
+- Step 4: see the "Not verified (step 4)" line in its section.

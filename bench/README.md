@@ -39,10 +39,16 @@ As implemented: 30 questions per dataset, drawn by `b2_kit.py draw` with the rec
 
 Index time, disk, memory and query latency (p50, p95) at 1,000 and 10,000 files with the real model; tokens per answer where measurable. Publish what you measure; the only requirement is a complete table with the machine described.
 
+As implemented (`python bench/b3_scale.py --embedder local|hash --sizes 1000 10000`): a generated, deterministic corpus (invented words, a third Hebrew-like, three unique marker words per document), so the table measures volume and not retrieval quality. It reports index time, peak memory of the indexing process, size of the data directory, query latency (p50, p95, the first query) in a fresh process, and the characters one answer carries. Tokens per answer are not measured (no assistant in the loop). Counts and sizes are deterministic; timings vary by about 5% between runs.
+
 ## B4: no egress
 
 Run indexing and searching with the local embedder under a check that fails on any outbound connection. Report what was checked and what was not.
 
+As implemented (`python bench/b4_no_egress.py`): the engine's command line (index, query, query --json, sources, read, stats) on a small generated folder, under (1) a Python-level guard that records and refuses every non-local connection or lookup, a connection to the configured proxy included, and (2) on Linux a network namespace with no network at all. Canaries show the guard can fail. Where the local model cannot be downloaded the run uses the test embedder and says so.
+
 ## B5: reproduce
 
 A single documented command that rebuilds every number above from a clean checkout and compares it with the committed table, within a stated tolerance.
+
+As implemented: `python bench/reproduce.py` (`--quick` for a short run). The tolerances are constants at the top of the script, derived from the spread that was measured, and are listed in its docstring. Timings are shown and never compared. The assistant arms of B2 cannot be rebuilt by a script; for B2 the command checks that the drawn questions are unchanged and runs the kit's offline tests.

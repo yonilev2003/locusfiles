@@ -17,7 +17,8 @@ come from what was measured, they are not a statistical bound):
   B1 recall@1 and recall@5: 2.0 percentage points   (ParaShoot spread over 18 loads of 3 builds: 1.8; FinanceBench: 0.7)
   B1 MRR@5: 0.01                                    (ParaShoot MRR@5 over the same 18 loads: 0.2022 to 0.2145)
   B1 file counts, errors, truncations, questions: exact
-  B3 file and chunk counts, corpus size: exact;  B3 index size on disk: 10%;  B3 known-item found: 5 percentage points
+  B3 file and chunk counts, corpus size: exact;  B3 index size on disk: 10%  (4 runs: 574.5 to 574.8 MB at 10,000 files)
+  B3 known-item found: 5 percentage points          (4 runs: 86 to 90 of 200 at 1,000 files, 56 to 62 at 10,000)
   B4 pass/fail verdicts and the canaries: exact
   B2 drawn question ids: byte-identical
 """
