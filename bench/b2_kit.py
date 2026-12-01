@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -67,26 +68,58 @@ def parse_sources(answer: str) -> list[str]:
     return []
 
 
-def run_one(template: str, prompt: str, root: str, timeout: int) -> dict:
+def extract_stream(stdout: str) -> tuple[str, list[str] | None]:
+    """(answer, names of the tools called) from `--output-format stream-json` lines; (stdout, None) for anything else.
+    The answer is the final "result" message, else the last assistant text. Lines that are not JSON are ignored."""
+    answer, last_text, tools, seen = None, "", [], False
+    for line in stdout.splitlines():
+        try:
+            msg = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(msg, dict):
+            continue
+        seen = seen or msg.get("type") in ("system", "assistant", "user", "result")
+        if msg.get("type") == "result" and isinstance(msg.get("result"), str):
+            answer = msg["result"]
+        content = (msg.get("message") or {}).get("content") if msg.get("type") == "assistant" else None
+        for block in content if isinstance(content, list) else []:
+            if block.get("type") == "tool_use":
+                tools.append(str(block.get("name")))
+            elif block.get("type") == "text":
+                last_text = block.get("text", "")
+    if not seen:
+        return stdout.strip(), None
+    return (answer if answer is not None else last_text).strip(), tools
+
+
+def run_one(template: str, prompt: str, root: str, timeout: int, env: dict | None = None, mcp: str = "") -> dict:
     if "{prompt}" not in template:
         raise SystemExit("--cmd must contain {prompt}")
-    values = {"{prompt}": prompt, "{root}": root}
+    values = {"{prompt}": prompt, "{root}": root, "{mcp}": mcp}
     # One pass over each argument, so text inside a question that looks like a placeholder is never substituted.
-    argv = [re.sub(r"\{prompt\}|\{root\}", lambda m: values[m.group(0)], part) for part in shlex.split(template)]
+    pattern = r"\{prompt\}|\{root\}|\{mcp\}"
+    argv = [re.sub(pattern, lambda m: values[m.group(0)], part) for part in shlex.split(template)]
     start = time.monotonic()
+    cwd = root if root and Path(root).is_dir() else None  # the assistant works inside the dataset's folder
     try:
-        proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+        proc = subprocess.run(
+            argv, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL, cwd=cwd,
+            env={**os.environ, **(env or {})},
+        )  # fmt: skip
         code, out, err = proc.returncode, proc.stdout, proc.stderr
     except subprocess.TimeoutExpired as exc:
         partial = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
         code, out, err = -1, partial, "timeout"
+    answer, tools = extract_stream(out)
     return {
         "returncode": code,
         "seconds": round(time.monotonic() - start, 1),
         "stdout": out,
         "stderr": err[-4000:],
-        "answer": out.strip(),
-        "sources": parse_sources(out),
+        "answer": answer,
+        "sources": parse_sources(answer),
+        "tool_calls": tools,
     }
 
 
@@ -94,7 +127,17 @@ def load_runs(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text("utf-8").splitlines()] if path.exists() else []
 
 
-def run_arm(name: str, qs: list, arm: str, template: str, root: str, out: Path, timeout: int) -> int:
+def run_arm(
+    name: str,
+    qs: list,
+    arm: str,
+    template: str,
+    root: str,
+    out: Path,
+    timeout: int,
+    env: dict | None = None,
+    mcp: str = "",
+) -> int:
     """Run every drawn question of one dataset in one arm; skip those already in `out` (a run can be resumed)."""
     done = {(r["dataset"], r["id"], r["arm"]) for r in load_runs(out)}
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -102,7 +145,8 @@ def run_arm(name: str, qs: list, arm: str, template: str, root: str, out: Path, 
     for q in qs:
         if (name, q.id, arm) in done:
             continue
-        rec = {"dataset": name, "id": q.id, "arm": arm, **run_one(template, build_prompt(arm, q.text), root, timeout)}
+        result = run_one(template, build_prompt(arm, q.text), root, timeout, env, mcp)
+        rec = {"dataset": name, "id": q.id, "arm": arm, **result}
         with out.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
         ran += 1
@@ -153,11 +197,46 @@ def cmd_draw() -> int:
     return 0
 
 
+B2_DIR = HERE / "data" / "b2"
+
+
+def mcp_path(name: str) -> str:
+    return str(B2_DIR / f"mcp-{name}.json")
+
+
+def cmd_mcp_config(args: argparse.Namespace) -> int:
+    """Write one MCP configuration per dataset that starts Locus on the index `b1.py --embedder E` built."""
+    B2_DIR.mkdir(parents=True, exist_ok=True)
+    for name in json.loads(DRAWN.read_text("utf-8"))["datasets"]:
+        data_dir = HERE / "data" / "index" / f"{name}-{args.embedder}"
+        env = {"LOCUS_DATA_DIR": str(data_dir), "LOCUS_COLLECTION": "bench_b1", "LOCUS_EMBEDDER": args.embedder}
+        config = {"mcpServers": {"locus": {"command": args.python, "args": ["-m", "locus.mcp_server"], "env": env}}}
+        Path(mcp_path(name)).write_text(json.dumps(config, indent=1) + "\n", encoding="utf-8")
+        print(f"wrote {mcp_path(name)} (index: {data_dir}{'' if data_dir.is_dir() else ' - NOT BUILT YET'})")
+    return 0
+
+
+def parse_env(items: list[str] | None) -> dict:
+    pairs = [i.split("=", 1) for i in items or []]
+    if any(len(p) != 2 for p in pairs):
+        raise SystemExit("--env needs KEY=VALUE")
+    return dict(pairs)
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     drawn = json.loads(DRAWN.read_text("utf-8"))
+    env = parse_env(args.env)
     for name in drawn["datasets"] if args.dataset == "all" else [args.dataset]:
         root, qs = drawn_questions(name, drawn)
-        n = run_arm(name, qs, args.arm, args.cmd, root, Path(args.out), args.timeout)
+        if args.command == "check":  # one question, nothing saved: is the arm wired as intended?
+            rec = run_one(args.cmd, build_prompt(args.arm, qs[0].text), root, args.timeout, env, mcp_path(name))
+            head = f"[{name} arm {args.arm}] exit {rec['returncode']}, {rec['seconds']} s"
+            print(f"{head}, tools called: {rec['tool_calls']}")
+            print(f"  answer (first 300 characters): {rec['answer'][:300]!r}")
+            print(f"  sources parsed: {rec['sources']}")
+            print(f"  stderr tail: {rec['stderr'][-300:]!r}")
+            continue
+        n = run_arm(name, qs, args.arm, args.cmd, root, Path(args.out), args.timeout, env, mcp_path(name))
         print(f"{name} arm {args.arm}: ran {n} of {len(qs)} questions (the rest were already in {args.out})")
     return 0
 
@@ -166,14 +245,21 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="command", required=True)
     sub.add_parser("draw", help="draw the questions with the recorded seed")
-    run = sub.add_parser("run", help="run one arm")
-    run.add_argument("--arm", required=True, choices=ARMS)
-    run.add_argument("--cmd", required=True, help="assistant command with {prompt} (and optionally {root})")
-    run.add_argument("--dataset", default="all")
-    run.add_argument("--timeout", type=int, default=600)
-    run.add_argument("--out", default=str(RUNS))
+    mc = sub.add_parser("mcp-config", help="write the MCP configuration that starts Locus on a built index")
+    mc.add_argument("--embedder", default="local", choices=["local", "hash"])
+    mc.add_argument("--python", default=sys.executable, help="interpreter that has Locus installed")
+    for name, text in (("run", "run one arm"), ("check", "run the first drawn question of one arm, save nothing")):
+        run = sub.add_parser(name, help=text)
+        run.add_argument("--arm", required=True, choices=ARMS)
+        run.add_argument("--cmd", required=True, help="assistant command with {prompt}; also {root} and {mcp}")
+        run.add_argument("--env", action="append", help="KEY=VALUE for the assistant process (repeatable)")
+        run.add_argument("--dataset", default="all")
+        run.add_argument("--timeout", type=int, default=600)
+        run.add_argument("--out", default=str(RUNS))
     args = ap.parse_args()
-    return cmd_draw() if args.command == "draw" else cmd_run(args)
+    if args.command == "draw":
+        return cmd_draw()
+    return cmd_mcp_config(args) if args.command == "mcp-config" else cmd_run(args)
 
 
 if __name__ == "__main__":

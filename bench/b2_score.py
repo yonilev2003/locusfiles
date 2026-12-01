@@ -55,6 +55,23 @@ def cites_expected(sources: list[str], expected: str) -> bool:
     return any(s.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1] == name for s in sources)
 
 
+def isolation(runs: list[dict]) -> dict:
+    """Runs whose own tool-call log breaks the arm's definition: C called any tool, A called a tool that is not
+    Locus's, B called an MCP tool. Runs with no tool log (not stream-json output) cannot be checked and are counted."""
+    bad, unchecked = {"A": 0, "B": 0, "C": 0}, 0
+    for r in runs:
+        calls = r.get("tool_calls")
+        if calls is None:
+            unchecked += 1
+        elif r["arm"] == "C" and calls:
+            bad["C"] += 1
+        elif r["arm"] == "A" and any(not c.startswith("mcp__locus__") for c in calls):
+            bad["A"] += 1
+        elif r["arm"] == "B" and any(c.startswith("mcp__") for c in calls):
+            bad["B"] += 1
+    return {"runs_breaking_their_arm": bad, "runs_without_tool_log": unchecked}
+
+
 def rate(k: int, n: int) -> dict:
     lo, hi = wilson(k, n)
     return {"k": k, "n": n, "rate": k / n if n else 0.0, "ci_low": lo, "ci_high": hi}
@@ -86,7 +103,12 @@ def score(
     ]
     if missing and not allow_incomplete:
         raise ValueError(f"{len(missing)} drawn question/arm pairs have no run or no judgment, first: {missing[:3]}")
-    result: dict = {"seed": SEED, "missing_counted_as_failures": len(missing), "datasets": {}}
+    result: dict = {
+        "seed": SEED,
+        "missing_counted_as_failures": len(missing),
+        "isolation": isolation(runs),
+        "datasets": {},
+    }
     pooled_a: list[bool] = []
     pooled_b: list[bool] = []
     for name, ids in drawn.items():
@@ -98,7 +120,8 @@ def score(
         for arm, outcomes in (("A", a), ("B", b)):
             for i, ok in zip(rest, outcomes, strict=True):
                 if not ok:
-                    cause = (judged.get((name, i, arm)) or {}).get("cause") or "unclassified"
+                    calls = (by_key.get((name, i, arm)) or {}).get("tool_calls")
+                    cause = (judged.get((name, i, arm)) or {}).get("cause") or ("a" if calls == [] else "unclassified")
                     causes[arm][cause] = causes[arm].get(cause, 0) + 1
         result["datasets"][name] = {
             "drawn": len(ids),
@@ -136,6 +159,9 @@ def markdown(result: dict) -> str:
         )
     p = result["pooled_a_minus_b"]
     lines += ["", f"Pooled A minus B over {p['n']} compared questions: {_diff_text(p)}; {p['method']}."]
+    iso = result["isolation"]
+    if any(iso["runs_breaking_their_arm"].values()) or iso["runs_without_tool_log"]:
+        lines.append(f"WARNING: arm isolation check: {iso}. Results are not trustworthy until this is clean.")
     if result["missing_counted_as_failures"]:
         n = result["missing_counted_as_failures"]
         lines.append(f"WARNING: {n} missing run or judgment pairs were counted as failures.")
