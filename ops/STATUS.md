@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-01, after step 2. Base: `main` at `79c69e6` (tag `v0.2.0rc3`). Step 1 is on `cloud/01-baseline`, step 2 on `cloud/02-b1`.
+Updated: 2026-12-01, after step 3. Base: `main` at `79c69e6` (tag `v0.2.0rc3`). Step 1 is on `cloud/01-baseline`, step 2 on `cloud/02-b1`, step 3 on `cloud/03-b2-public` (built on step 2).
 
 ## Steps
 
@@ -8,7 +8,7 @@ Updated: 2026-12-01, after step 2. Base: `main` at `79c69e6` (tag `v0.2.0rc3`). 
 |---|------|-------|--------|
 | 1 | Baseline from a clean Linux checkout (`scripts/baseline.sh`) | done, one open finding | 2104 passed, 0 failed, 7 skipped in 3 of 4 clean runs; 1 run had 1 flaky failure (below). Coverage 84.24% lines, 77.41% branches. Default model cannot be downloaded here. |
 | 2 | B1 retrieval benchmark on public datasets (primary measure) | harness done and run; **real-model numbers not obtainable here** | FinanceBench (en, 150 questions, 360 PDFs) and ParaShoot (he, 1,025 questions, 493 articles) fetched from GitHub and pinned; run with the deterministic test embedder only. Maintainer runs `--embedder local` locally. |
-| 3 | B2 kit on the same datasets (30 questions per dataset, arm C) | not started | |
+| 3 | B2 kit on the same datasets (30 questions per dataset, arm C) | kit done and tested on canned data; **no assistant arm has run** (the maintainer runs them) | 30 + 30 questions drawn with seed 20261201; runner, blind-judge preparation and scorer; 37 offline tests. |
 | 4 | B4 no-egress test, B3 scale table, B5 one-command reproduce | not started | |
 | 5 | Engineering bar H1, H2, H3, H8, H9, H10, H13, H15, H17 | not started | |
 | 6 | Security pack | not started | |
@@ -85,6 +85,42 @@ python bench/b1.py --embedder local --fresh
 
 The hash run indexes the 85,182 FinanceBench chunks in about 6 minutes; the real model will be slower (not measured).
 
+## Step 3 result: B2 kit on FinanceBench and ParaShoot
+
+**What exists** (branch `cloud/03-b2-public`): `bench/b2_kit.py` (draw, prompts, runner), `bench/b2_score.py` (blind judge items, scorer), `bench/b2-drawn.json` (seed and ids only, no question text), `bench/stats.py`, and 37 offline tests (`tests/test_bench_b2_kit.py` 12, `tests/test_bench_b2_score.py` 11, `tests/test_bench_stats.py` 4, plus the step 2 ones). No assistant was run: the arms are for the maintainer's machine.
+
+**Draw.** 30 questions per dataset, the 30 ids with the smallest `sha256("20261201:<id>")` over all 150 FinanceBench and all 1,025 ParaShoot test questions. No filtering, so no cherry-picking; the seed is the date the kit was written and is recorded in the file. Only ids are committed (FinanceBench is non-commercial, ParaShoot's licence is unclear); question text is re-derived from the pinned data by `fetch.py` and `corpora.py`.
+
+**Arms** (same assistant and model, a new process per question):
+- A: Locus connected; the prompt is the question plus an answer format ("Answer from the user's own files", a final `SOURCES:` line). It does not mention Locus.
+- B: ordinary read access to the same folder; the prompt is identical to A's.
+- C (mandatory): no tools; the prompt says so. A question C passes is reported as general knowledge and is left out of the A-versus-B comparison.
+
+**Scoring.** A pass needs: the blind judge says correct and supported by the returned passage, and a cited path has the file name of an expected file. The judge's output format is the one in `ops/CODEX-BRIEF.md` (`{"id", "pass", "reason"}`, plus an optional `cause` a/b/c). Reported per dataset and pooled: pass rates with Wilson 95% intervals, failure causes as the judge gave them (unlabelled failures show as "unclassified"), and the paired difference A minus B with a percentile-bootstrap 95% interval (10,000 resamples, seed recorded) and the exact McNemar p-value. An interval that contains zero is reported like any other. Missing runs or judgments stop the scorer unless `--allow-incomplete`, which counts them as failures and prints a warning.
+
+**Maintainer: how to run it** (the `--cmd` templates are yours to write; `{prompt}` becomes one argument with no shell, `{root}` is the dataset folder):
+
+```bash
+python bench/fetch.py && python bench/b2_kit.py draw   # draw is already committed; re-running must change nothing
+python bench/b2_kit.py run --arm A --cmd '<assistant with Locus connected> {prompt}'
+python bench/b2_kit.py run --arm B --cmd '<assistant with read access to {root}> {prompt}'
+python bench/b2_kit.py run --arm C --cmd '<assistant with no tools> {prompt}'
+python bench/b2_score.py judge-items        # give the judge only bench/data/b2/judge-items.jsonl
+python bench/b2_score.py score --judgments judged.jsonl
+```
+
+Before Locus can be arm A the folder must be indexed with the real model: `python bench/b1.py --embedder local` builds `bench/data/index/<dataset>-local`; point the assistant's Locus at that data directory with collection `bench_b1`.
+
+**Wiring check.** The whole chain (draw, run all three arms on the 60 drawn questions with a stub assistant, resume, judge items, scoring) ran once on the real drawn questions. The judgments in that check were fabricated (alternating pass and fail) to exercise the code, the output file was deleted, and none of its numbers mean anything. Mutating the scorer (ignoring the cited file, keeping general-knowledge questions in the comparison, a one-sided p-value) or telling arm A to use Locus each made the tests fail.
+
+**Things to know before trusting a result:**
+- FinanceBench's `key_facts` is the dataset's full gold answer (often several lines), not one or two short strings. ParaShoot's is the first annotated answer span.
+- "Supported by the returned passage" can only be judged if the assistant's transcript contains the tool results. The runner stores whatever the command prints to stdout; use the assistant's mode that prints tool output. If it prints only the final answer, the judge cannot check support and results will be wrong in an unknown direction.
+- Arm C is only as good as the command: check that the transcripts show no tool calls.
+- Both datasets are probably in the assistants' training data; that is why C exists, and a high C pass rate is expected.
+
+**Interpretation of the size limit.** For the benchmark steps (2 to 4) I applied "at most 300 changed lines and 8 files" per commit, not per branch: the B1 and B2 code and tests cannot fit in 300 lines in total. Every commit on `cloud/02-b1` and `cloud/03-b2-public` is within it (check with `git show --shortstat`). For the engineering-bar items, where the rule names one branch per item, it will apply per branch.
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.
@@ -93,3 +129,4 @@ The hash run indexes the 85,182 FinanceBench chunks in about 6 minutes; the real
 - The flaky watcher test: its cause, and its rate on other machines.
 - Coverage was measured over `src/locus` with `coverage run --branch`. The `coverage` package is not in the `dev` extra, so the script installs it only with `BASELINE_COVERAGE=1` or when it is already present.
 - Step 2: any number with the product's real embedding model; FinanceBench's licence (only the maintainer's note says CC BY-NC); ParaShoot's licence; HeQ and BEIR data; the cause of the run-to-run variation in query results; behaviour of `bench/b1.py` on macOS and Windows; that `--embedder local` runs end to end (it was never started here).
+- Step 3: any run of the kit against a real assistant (the command templates, the output format of any assistant CLI, whether tool results appear in stdout); the blind judge as a process (the reviewer's output format is taken from its brief, never produced by it); the kit on macOS and Windows; whether arm C really has no tools in the maintainer's setup.
