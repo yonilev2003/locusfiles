@@ -1,6 +1,6 @@
 # Benchmarks
 
-Definitions, and the code that implements them: `fetch.py` (datasets), `b1.py` (B1), `b2_kit.py` and `b2_score.py` (the B2 kit), `stats.py`. What each script has and has not been run on is in `ops/STATUS.md`; data sources and licences are in `public/SOURCES.md`.
+Definitions, and the code that implements them: `fetch.py` (datasets), `b1.py` (B1), `lift_kit.py` and `lift_score.py` (the Lift kit), `stats.py`. What each script has and has not been run on is in `ops/STATUS.md`; data sources and licences are in `public/SOURCES.md`.
 
 ## Question files
 
@@ -13,7 +13,7 @@ CSV with header `id,language,question,expected_files,key_facts,split,origin`.
 
 ## Datasets
 
-The primary measures use public datasets with their own questions and relevance labels (finance documents, non-English Wikipedia question answering, optionally one BEIR set), converted to one document per file. Nobody edits their questions or labels, and nothing is tuned on them. Because such sets are probably in model training data, every B2 question also runs with no tools (arm C); questions that C answers correctly are reported as general knowledge, outside the A-versus-B comparison. A maintainer's private questions are a local demonstration only and are not part of any published number.
+The primary measures use public datasets with their own questions and relevance labels (finance documents, non-English Wikipedia question answering, optionally one BEIR set), converted to one document per file. Nobody edits their questions or labels, and nothing is tuned on them. Because such sets are probably in model training data, every Lift question also runs with no tools; questions that the bare assistant answers correctly are reported as general knowledge, in a row of their own. A maintainer's private questions are a local demonstration only and are not part of any published number.
 
 ## How to read the published numbers
 
@@ -31,7 +31,7 @@ Index the corpus, run every question through the same search path as `locus quer
 - One command reproduces the table from a clean checkout. Running it twice must give the same numbers.
 - As implemented (`python bench/b1.py --embedder local|hash`): MRR is taken over the same first 5 files (MRR@5). Queries run in freshly started processes against the saved index, like `locus serve` after `locus index`, because the same saved index gives slightly different rankings from one process to the next. The headline is the median of 5 such loads and the table also shows the range; "the same numbers" therefore means within that range. `--embedder hash` is the deterministic test embedder: it checks the harness and says nothing about the product's model.
 
-## B2: end to end (the corpus kit; the maintainer also runs it locally on private files)
+## Lift: an assistant with Locus against the same assistant without it (formerly B2; the maintainer also runs it locally on private files)
 
 Two arms, same assistant and same model, each question in a new conversation:
 - A: the assistant with Locus connected, no instruction to use it.
@@ -41,9 +41,9 @@ An answer passes only if all three hold: it is correct by the key facts; the pas
 For each failed answer record one cause: (a) the assistant did not search, (b) the search missed the source, (c) the source was found but the answer is wrong.
 Compare A and B with the paired difference in pass rate and a 95% interval; say which method (exact paired or bootstrap). Always report the result, including an interval that contains zero.
 
-As implemented: 30 questions per dataset, drawn by `b2_kit.py draw` with the recorded seed (the 30 ids with the smallest sha256 of `seed:id`; only ids are committed). Pass = the blind judge says correct and supported, and a cited path has the file name of an expected file. Method: percentile bootstrap over questions (seed recorded) plus the exact McNemar p-value. Nobody chooses or writes these questions, neither the maintainer nor an assistant: `b2_kit.py draw` selects them from the datasets by the recorded seed, the ids are committed, and `reproduce.py` fails if drawing again changes them. The maintainer's only inputs are the assistant commands for the three arms. Questions that arm C passes are listed as general knowledge and left out of the A-versus-B comparison. The kit is tested on canned data and a stub assistant; it has not been run against a real assistant.
+As implemented: 30 questions per dataset, drawn by `lift_kit.py draw` with the recorded seed (the 30 ids with the smallest sha256 of `seed:id`; only ids are committed). Pass = the blind judge says correct and supported, and a cited path has the file name of an expected file. Method: percentile bootstrap over questions (seed recorded) plus the exact McNemar p-value. Nobody chooses or writes these questions, neither the maintainer nor an assistant: `lift_kit.py draw` selects them from the datasets by the recorded seed, the ids are committed, and `reproduce.py` fails if drawing again changes them. The maintainer's only inputs are the assistant commands for the three arms. Questions that arm C passes are listed as general knowledge and left out of the A-versus-B comparison. The kit is tested on canned data and a stub assistant; it has not been run against a real assistant.
 
-### Running B2 with Claude Code
+### Running Lift with Claude Code
 
 The runner starts one `claude -p` process per question and arm. Three things keep the arms honest. A separate profile
 (`CLAUDE_CONFIG_DIR`) so your own settings, memory and MCP servers are not loaded; `--strict-mcp-config` so only the
@@ -57,7 +57,7 @@ from `claude --help` of version 2.1.333; the output format was not available to 
 CLAUDE_CONFIG_DIR="$HOME/.claude-bench" claude
 
 python bench/b1.py --embedder local --fresh          # builds the indexes arm A searches
-python bench/b2_kit.py mcp-config --embedder local --python "$PWD/.venv/bin/python"
+python bench/lift_kit.py mcp-config --embedder local --python "$PWD/.venv/bin/python"
 
 P="CLAUDE_CONFIG_DIR=$HOME/.claude-bench"
 BASE='claude -p {prompt} --output-format stream-json --verbose --no-session-persistence --disable-slash-commands --strict-mcp-config'
@@ -65,13 +65,13 @@ A="$BASE --mcp-config {mcp} --tools '' --allowedTools mcp__locus__locus_search,m
 B="$BASE --tools Read,Glob,Grep --allowedTools Read,Glob,Grep --add-dir {root}"
 C="$BASE --tools ''"
 
-python bench/b2_kit.py check --arm A --dataset parashoot --env "$P" --cmd "$A"   # one question, nothing saved
-python bench/b2_kit.py check --arm B --dataset parashoot --env "$P" --cmd "$B"
-python bench/b2_kit.py check --arm C --dataset parashoot --env "$P" --cmd "$C"
+python bench/lift_kit.py check --arm A --dataset parashoot --env "$P" --cmd "$A"   # one question, nothing saved
+python bench/lift_kit.py check --arm B --dataset parashoot --env "$P" --cmd "$B"
+python bench/lift_kit.py check --arm C --dataset parashoot --env "$P" --cmd "$C"
 # when "tools called" is right for each arm, run all three
-python bench/b2_kit.py run --arm A --env "$P" --cmd "$A"
-python bench/b2_kit.py run --arm B --env "$P" --cmd "$B"
-python bench/b2_kit.py run --arm C --env "$P" --cmd "$C"
+python bench/lift_kit.py run --arm A --env "$P" --cmd "$A"
+python bench/lift_kit.py run --arm B --env "$P" --cmd "$B"
+python bench/lift_kit.py run --arm C --env "$P" --cmd "$C"
 ```
 
 Use the same `--model` in the three commands if you choose one. The assistant runs inside the dataset's folder.
@@ -92,4 +92,4 @@ As implemented (`python bench/b4_no_egress.py`): the engine's command line (inde
 
 A single documented command that rebuilds every number above from a clean checkout and compares it with the committed table, within a stated tolerance.
 
-As implemented: `python bench/reproduce.py` (`--quick` for a short run). The tolerances are constants at the top of the script, derived from the spread that was measured, and are listed in its docstring. Timings are shown and never compared. The assistant arms of B2 cannot be rebuilt by a script; for B2 the command checks that the drawn questions are unchanged and runs the kit's offline tests.
+As implemented: `python bench/reproduce.py` (`--quick` for a short run). The tolerances are constants at the top of the script, derived from the spread that was measured, and are listed in its docstring. Timings are shown and never compared. The assistant arms of Lift cannot be rebuilt by a script; for Lift the command checks that the drawn questions are unchanged and runs the kit's offline tests.
