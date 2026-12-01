@@ -1,0 +1,16 @@
+{
+ "seed": 20261201,
+ "method": "the 30 ids with the smallest sha256('<seed>:<id>'); ids only, text is re-derived",
+ "datasets": {
+  "financebench": {
+   "data_sha256": "56f454bd9cfc58930e9f47b3b5b2971e58f8668b345d96462346d784de2fe04b",
+   "questions_in_dataset": 150,
+   "ids": ["fb-01346", "fb-04080", "fb-00521", "fb-07507", "fb-00917", "fb-00591", "fb-00222", "fb-01226", "fb-00790", "fb-02024", "fb-00605", "fb-00494", "fb-01484", "fb-01902", "fb-01474", "fb-01487", "fb-04672", "fb-00702", "fb-04481", "fb-00299", "fb-00382", "fb-01964", "fb-01163", "fb-00464", "fb-01009", "fb-04302", "fb-00288", "fb-01198", "fb-02981", "fb-03031"]
+  },
+  "parashoot": {
+   "data_sha256": "6807e8cc91d9908e90a70bd617620ddb03fffa52cb0642548d5dc04915c8531b",
+   "questions_in_dataset": 1025,
+   "ids": ["ps-81b9cdb8-ba36-47e7-aaf5-3d56d144b58d", "ps-578cd6e1-c65f-4953-8215-51ec9bafa459", "ps-30bb425b-25e4-4b8e-92f0-fbeab9e194d8", "ps-0be8ad51-52a4-499c-93b5-28314b69d20a", "ps-78905745-a365-4cbe-8201-54f5c0b1fdb4", "ps-a03be195-0129-4ec7-aab5-618fff44c97d", "ps-0fbc9a56-c871-4f83-9f92-27e8e1787925", "ps-0dc7c909-2c67-4f95-b4ea-ca2774933ddd", "ps-b7fe120b-7b4c-4b37-adbf-a9a2208510d3", "ps-a3d5bb96-859f-4e5e-9e19-52b0010532d7", "ps-fe0a330f-d791-4aa8-9653-a093cc1bf23a", "ps-4faf126b-bd8e-4420-aba6-d9c130dd299e", "ps-3be38ab9-bcde-493a-a2cc-8a61ac163f34", "ps-b3b55bab-4d7a-4776-ada8-a2788d7c2eba", "ps-2e4fa09b-5467-4112-b097-57fd47390d92", "ps-32b7f1af-6508-4d32-b022-440fb22eda75", "ps-da9d3ebd-9333-44d9-a5cb-ff9cf0c9ecce", "ps-ce626a55-1165-4aaa-b013-fdfee00f10c2", "ps-28445075-93db-4e98-9f1d-efa2c5a23202", "ps-8a2fb262-afbb-4a10-ac90-34a7c2f166b8", "ps-89f8431c-05bf-46e1-a458-c4a18cb44883", "ps-bba73544-84ff-4fd0-99fd-7f3f0e7c4793", "ps-40e78502-5e25-4ac9-9ed5-1592eca70a93", "ps-412792af-d91e-45f2-8b2f-9a72842cc1b3", "ps-ba05c756-2e02-42c7-82cd-f2f198dcec5f", "ps-83714d8a-e5a8-4db0-b447-bb22f0597842", "ps-ab8967c6-49aa-45b3-ae34-51244bc0fbb0", "ps-1870f250-1f70-49db-9bbf-3aa713a439f5", "ps-0c246139-8b8b-42e6-a5d4-e9e8ffcdd401", "ps-d2b49ada-7f92-408e-90ed-0c378a2647fe"]
+  }
+ }
+}
