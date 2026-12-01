@@ -1,4 +1,4 @@
-"""The B2 kit, part 2 (bench/b2_score.py): blind judge items and scoring on canned data; every expected number was
+"""The Lift kit, part 2 (bench/lift_score.py): blind judge items and scoring on canned data; every expected number was
 worked out by hand."""
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import pytest
 BENCH = Path(__file__).resolve().parents[1] / "bench"
 sys.path.insert(0, str(BENCH))
 
-import b2_score  # noqa: E402
+import lift_score  # noqa: E402
 
 # --- blind items -----------------------------------------------------------------------------------------------------
 
@@ -30,8 +30,8 @@ def _run(dataset, qid, arm, sources=(), answer="an answer"):
 def test_judge_items_carry_no_arm_and_are_shuffled_the_same_way_every_time():
     runs = [_run("ds", f"q{i}", arm) for i in range(4) for arm in "ABC"]
     texts = {("ds", f"q{i}"): (f"text {i}", f"fact {i}") for i in range(4)}
-    items, mapping = b2_score.build_items(runs, texts)
-    again, _ = b2_score.build_items(list(reversed(runs)), texts)
+    items, mapping = lift_score.build_items(runs, texts)
+    again, _ = lift_score.build_items(list(reversed(runs)), texts)
     assert [i["id"] for i in items] == [f"j{n:03d}" for n in range(1, 13)]
     assert [i["question"] for i in items] == [i["question"] for i in again]
     for item in items:
@@ -58,7 +58,7 @@ def test_judge_items_carry_no_arm_and_are_shuffled_the_same_way_every_time():
     ],
 )
 def test_cites_expected(sources, expected, ok):
-    assert b2_score.cites_expected(sources, expected) is ok
+    assert lift_score.cites_expected(sources, expected) is ok
 
 
 def _canned():
@@ -83,7 +83,7 @@ def _canned():
 
 def test_score_on_canned_data_matches_the_hand_computation():
     drawn, expected, runs, judged = _canned()
-    res = b2_score.score(drawn, expected, runs, judged)
+    res = lift_score.score(drawn, expected, runs, judged)
     d = res["datasets"]["ds"]
     assert d["general_knowledge_c_passes"]["k"] == 1 and d["general_knowledge_c_passes"]["ids"] == ["q1"]
     assert d["compared"] == 5
@@ -96,18 +96,18 @@ def test_score_on_canned_data_matches_the_hand_computation():
     assert diff["p_exact"] == pytest.approx(0.5)
     assert diff["ci_low"] <= 0.4 <= diff["ci_high"]
     assert res["pooled_a_minus_b"]["n"] == 5
-    assert "+0.400" in b2_score.markdown(res)
+    assert "+0.400" in lift_score.markdown(res)
 
 
 def test_an_incomplete_set_is_refused_unless_asked_for_and_then_counts_as_failures():
     drawn, expected, runs, judged = _canned()
     judged = {k: v for k, v in judged.items() if k != ("ds", "q2", "A")}
     with pytest.raises(ValueError, match="no run or no judgment"):
-        b2_score.score(drawn, expected, runs, judged)
-    res = b2_score.score(drawn, expected, runs, judged, allow_incomplete=True)
+        lift_score.score(drawn, expected, runs, judged)
+    res = lift_score.score(drawn, expected, runs, judged, allow_incomplete=True)
     assert res["missing_counted_as_failures"] == 1
     assert res["datasets"]["ds"]["arm_a"]["k"] == 2
-    assert "WARNING" in b2_score.markdown(res)
+    assert "WARNING" in lift_score.markdown(res)
 
 
 def test_a_result_that_contains_zero_is_still_reported():
@@ -118,5 +118,5 @@ def test_a_result_that_contains_zero_is_still_reported():
         for qid, ok in zip(("q1", "q2"), passes, strict=True):
             runs.append(_run("ds", qid, arm, sources=[f"{qid[1]}.pdf"]))
             judged[("ds", qid, arm)] = {"pass": ok}
-    d = b2_score.score(drawn, expected, runs, judged)["datasets"]["ds"]["a_minus_b"]
+    d = lift_score.score(drawn, expected, runs, judged)["datasets"]["ds"]["a_minus_b"]
     assert d["difference"] == 0.0 and d["p_exact"] == 1.0 and d["ci_low"] <= 0.0 <= d["ci_high"]

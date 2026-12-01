@@ -1,4 +1,4 @@
-"""B2 kit with a Claude-Code-style assistant: reading stream-json output, the tool-call log, the working directory,
+"""Lift kit with a Claude-Code-style assistant: reading stream-json output, the tool-call log, the working directory,
 per-arm environment, the MCP configuration and the arm-isolation check. A stub script plays the assistant; the real
 CLI's output format was NOT available when these were written, so they pin what the parser does with the expected
 shape (the `check` command confirms it against the real thing)."""
@@ -15,8 +15,8 @@ import pytest
 BENCH = Path(__file__).resolve().parents[1] / "bench"
 sys.path.insert(0, str(BENCH))
 
-import b2_kit  # noqa: E402
-import b2_score  # noqa: E402
+import lift_kit  # noqa: E402
+import lift_score  # noqa: E402
 
 needs_posix = pytest.mark.skipif(sys.platform == "win32", reason="the kit splits --cmd with POSIX quoting")
 
@@ -34,29 +34,29 @@ def stream(*, tools=("mcp__locus__locus_search",), final="It is 42.\nSOURCES: a.
 
 
 def test_the_final_result_is_the_answer_and_tool_names_are_collected():
-    answer, tools = b2_kit.extract_stream(stream(tools=("mcp__locus__locus_search", "Read")))
+    answer, tools = lift_kit.extract_stream(stream(tools=("mcp__locus__locus_search", "Read")))
     assert answer == "It is 42.\nSOURCES: a.pdf" and tools == ["mcp__locus__locus_search", "Read"]
-    assert b2_kit.parse_sources(answer) == ["a.pdf"]
+    assert lift_kit.parse_sources(answer) == ["a.pdf"]
 
 
 def test_without_a_result_message_the_last_assistant_text_is_used():
-    assert b2_kit.extract_stream(stream(final=None, text="partial answer")) == (
+    assert lift_kit.extract_stream(stream(final=None, text="partial answer")) == (
         "partial answer",
         ["mcp__locus__locus_search"],
     )
 
 
 def test_an_answer_with_no_tool_calls_has_an_empty_log_not_an_unknown_one():
-    assert b2_kit.extract_stream(stream(tools=()))[1] == []
+    assert lift_kit.extract_stream(stream(tools=()))[1] == []
 
 
 def test_plain_text_and_noise_are_not_mistaken_for_a_stream():
-    assert b2_kit.extract_stream("The answer.\nSOURCES: none\n") == ("The answer.\nSOURCES: none", None)
-    assert b2_kit.extract_stream('[1, 2]\n{"type": "other"}\nnot json\n') == (
+    assert lift_kit.extract_stream("The answer.\nSOURCES: none\n") == ("The answer.\nSOURCES: none", None)
+    assert lift_kit.extract_stream('[1, 2]\n{"type": "other"}\nnot json\n') == (
         '[1, 2]\n{"type": "other"}\nnot json',
         None,
     )
-    assert b2_kit.extract_stream("") == ("", None)
+    assert lift_kit.extract_stream("") == ("", None)
 
 
 STUB = """\
@@ -75,22 +75,22 @@ def test_the_assistant_runs_in_the_dataset_folder_with_its_env_and_mcp_path(tmp_
     root = tmp_path / "docs"
     root.mkdir()
     cmd = f"{shlex.quote(sys.executable)} {shlex.quote(str(stub))} {{prompt}} {{mcp}} {{root}}"
-    rec = b2_kit.run_one(cmd, "question", str(root), 60, env={"BENCH_X": "isolated"}, mcp="/m/cfg.json")
+    rec = lift_kit.run_one(cmd, "question", str(root), 60, env={"BENCH_X": "isolated"}, mcp="/m/cfg.json")
     assert f"cwd={root.resolve()}" in rec["answer"] or f"cwd={root}" in rec["answer"]
     assert "env=isolated" in rec["answer"] and "mcp=/m/cfg.json" in rec["answer"]
     assert rec["sources"] == ["x/b.pdf"] and rec["tool_calls"] == ["Read"]
 
 
 def test_env_items_need_a_key_and_a_value():
-    assert b2_kit.parse_env(["A=1", "B=x=y"]) == {"A": "1", "B": "x=y"} and b2_kit.parse_env(None) == {}
+    assert lift_kit.parse_env(["A=1", "B=x=y"]) == {"A": "1", "B": "x=y"} and lift_kit.parse_env(None) == {}
     with pytest.raises(SystemExit):
-        b2_kit.parse_env(["NOPE"])
+        lift_kit.parse_env(["NOPE"])
 
 
 def test_the_mcp_configuration_starts_locus_on_the_index_the_benchmark_built(tmp_path, monkeypatch):
-    monkeypatch.setattr(b2_kit, "B2_DIR", tmp_path)
+    monkeypatch.setattr(lift_kit, "LIFT_DIR", tmp_path)
     args = type("A", (), {"embedder": "local", "python": "/venv/bin/python"})()
-    assert b2_kit.cmd_mcp_config(args) == 0
+    assert lift_kit.cmd_mcp_config(args) == 0
     cfg = json.loads((tmp_path / "mcp-parashoot.json").read_text("utf-8"))["mcpServers"]["locus"]
     assert cfg["command"] == "/venv/bin/python" and cfg["args"] == ["-m", "locus.mcp_server"]
     assert cfg["env"]["LOCUS_COLLECTION"] == "bench_b1" and cfg["env"]["LOCUS_EMBEDDER"] == "local"
@@ -111,7 +111,8 @@ def test_isolation_flags_runs_that_break_their_arm():
         run("C", ["Read"]),
         run("C", None),
     ]
-    assert b2_score.isolation(runs) == {"runs_breaking_their_arm": {"A": 1, "B": 1, "C": 1}, "runs_without_tool_log": 1}
+    expected = {"runs_breaking_their_arm": {"A": 1, "B": 1, "C": 1}, "runs_without_tool_log": 1}
+    assert lift_score.isolation(runs) == expected
 
 
 def test_a_failed_answer_with_no_tool_calls_is_labelled_did_not_search():
@@ -122,5 +123,5 @@ def test_a_failed_answer_with_no_tool_calls_is_labelled_did_not_search():
         for q, calls in (("q1", []), ("q2", ["mcp__locus__locus_search"])):
             runs.append({"dataset": "d", "id": q, "arm": arm, "answer": "x", "sources": [], "tool_calls": calls})
             judged[("d", q, arm)] = {"pass": False}
-    causes = b2_score.score(drawn, expected, runs, judged)["datasets"]["d"]["failure_causes"]
+    causes = lift_score.score(drawn, expected, runs, judged)["datasets"]["d"]["failure_causes"]
     assert causes["A"] == {"a": 1, "unclassified": 1} and causes["B"] == {"a": 1, "unclassified": 1}

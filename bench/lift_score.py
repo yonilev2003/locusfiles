@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""B2 kit, part 2: blind judging items and scoring (definitions: bench/README.md; part 1: bench/b2_kit.py).
+"""Lift kit, part 2: blind judging items and scoring (definitions: bench/README.md; part 1: bench/lift_kit.py).
 
-    python bench/b2_score.py judge-items            # runs.jsonl -> judge-items.jsonl (no arm labels) + judge-map.json
-    python bench/b2_score.py score --judgments judged.jsonl
+    python bench/lift_score.py judge-items            # runs.jsonl -> judge-items.jsonl (no arm labels) + judge-map.json
+    python bench/lift_score.py score --judgments judged.jsonl
 
 The judge gets only judge-items.jsonl (question, key facts, answer, raw transcript; order shuffled by a fixed seed) and
 returns one line per item: {"id": "j007", "pass": true, "reason": "...", "cause": "a"|"b"|"c" (optional)}. "pass" means
@@ -23,13 +23,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from b2_kit import ARMS, DRAWN, RUNS, SEED, load_runs  # noqa: E402
+from lift_kit import ARMS, DRAWN, RUNS, SEED, load_runs  # noqa: E402
 from stats import paired_difference, wilson  # noqa: E402
 
-B2_DIR = HERE / "data" / "b2"
-ITEMS = B2_DIR / "judge-items.jsonl"
-MAP = B2_DIR / "judge-map.json"
-OUT = HERE / "results" / "b2-score.json"
+LIFT_DIR = HERE / "data" / "lift"
+ITEMS = LIFT_DIR / "judge-items.jsonl"
+MAP = LIFT_DIR / "judge-map.json"
+OUT = HERE / "results" / "lift-score.json"
 
 
 def build_items(runs: list[dict], questions: dict[tuple[str, str], tuple[str, str]], seed: int = SEED):
@@ -193,7 +193,7 @@ def main() -> int:
     texts, expected = _questions()
     if args.command == "judge-items":
         items, mapping = build_items(load_runs(RUNS), texts)
-        B2_DIR.mkdir(parents=True, exist_ok=True)
+        LIFT_DIR.mkdir(parents=True, exist_ok=True)
         ITEMS.write_text("".join(json.dumps(i, ensure_ascii=False) + "\n" for i in items), encoding="utf-8")
         MAP.write_text(json.dumps(mapping, indent=1) + "\n", encoding="utf-8")
         print(f"wrote {len(items)} items to {ITEMS} (give the judge only that file) and the map to {MAP}")
