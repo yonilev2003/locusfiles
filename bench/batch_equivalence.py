@@ -99,9 +99,30 @@ def main() -> int:
             "largest_vector_difference": worst,
         }
 
-    def recall(label: str) -> list:
-        k = sum(Path(q.expected).name in [Path(f).name for f in t] for q, t in zip(chosen, runs[label][0], strict=True))
-        return [k, len(chosen), [round(x, 3) for x in wilson(k, len(chosen))]]
+    def ranks(label: str) -> list[int]:
+        """1..5 for the expected file's place in the top 5 (by file name), 0 when it is not there."""
+        out = []
+        for q, files in zip(chosen, runs[label][0], strict=True):
+            found = [Path(f).name for f in files]
+            out.append(found.index(Path(q.expected).name) + 1 if Path(q.expected).name in found else 0)
+        return out
+
+    def recall(label: str) -> dict:
+        r = ranks(label)
+        k = sum(1 for x in r if x)
+        return {
+            "hits_at_5": k,
+            "of": len(r),
+            "wilson95": [round(x, 3) for x in wilson(k, len(r))],
+            "mrr_at_5": round(sum(1 / x for x in r if x) / len(r), 4),
+        }
+
+    rb, ro = ranks("batched"), ranks("one_by_one")
+    paired = {
+        "hit_only_batched": sum(1 for x, y in zip(rb, ro, strict=True) if x and not y),
+        "hit_only_one_by_one": sum(1 for x, y in zip(rb, ro, strict=True) if y and not x),
+        "same_rank": sum(1 for x, y in zip(rb, ro, strict=True) if x == y),
+    }
 
     out = {
         "embedder": args.embedder,
@@ -113,6 +134,7 @@ def main() -> int:
             "one_by_one", "one_by_one_again"
         ),
         "recall_at_5": {label: recall(label) for label in runs},
+        "paired_batched_vs_one_by_one": paired,
         "seed": SEED,
     }
     print(json.dumps(out, indent=1))
