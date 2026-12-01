@@ -21,6 +21,9 @@ class FakeStore:
     def __init__(self, root: Path, order: list[str]):
         self.order, self.root, self.calls = order, root, []
 
+    def count(self):
+        return len(self.order)
+
     def query(self, vector, k=5, **_):
         self.calls.append(k)
         return [SimpleNamespace(path=str(self.root / f)) for f in self.order[:k]]
@@ -41,13 +44,25 @@ def test_first_files_asks_for_more_chunks_when_one_file_fills_the_first_page(tmp
     order = ["big"] * 100 + ["b", "c", "d", "e", "f"]  # the first 64 chunks are all one file
     store = FakeStore(tmp_path, order)
     assert b1.first_files(FakeEmbedder(), store, tmp_path, "q") == ["big", "b", "c", "d", "e"]
-    assert store.calls == [64, 256]
+    assert store.calls == [64, 105]  # the second request is capped at the 105 chunks the index holds
+
+
+def test_a_file_with_thousands_of_chunks_does_not_hide_the_others(tmp_path):
+    # Reviewer's case: 4,096 chunks of one file ahead of four other files (a fixed cap used to return only ["a"]).
+    store = FakeStore(tmp_path, ["a"] * 4096 + ["b", "c", "d", "e"])
+    assert b1.first_files(FakeEmbedder(), store, tmp_path, "q") == ["a", "b", "c", "d", "e"]
+
+
+def test_when_fewer_than_five_files_exist_everything_is_returned_once(tmp_path):
+    store = FakeStore(tmp_path, ["a"] * 300 + ["b"] * 10)
+    assert b1.first_files(FakeEmbedder(), store, tmp_path, "q") == ["a", "b"]
+    assert store.calls[-1] == 310 and len(store.calls) <= 4  # it stops once the whole index has been asked for
 
 
 def test_first_files_returns_what_exists_when_the_index_is_small(tmp_path):
     store = FakeStore(tmp_path, ["x", "y"])
     assert b1.first_files(FakeEmbedder(), store, tmp_path, "q") == ["x", "y"]
-    assert store.calls == [64]  # a short page means there is nothing more to fetch
+    assert store.calls == [2]  # never more than the index holds, and no second request
 
 
 def test_score_counts_recall_and_reciprocal_rank():

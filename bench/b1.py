@@ -54,9 +54,11 @@ def open_engine(name: str, embedder: str, fresh: bool):
 
 
 def first_files(emb, store, root: Path, text: str) -> list[str]:
-    """The first TOP_FILES distinct files for a query, as paths relative to the corpus root."""
+    """The first TOP_FILES distinct files for a query, as paths relative to the corpus root. The number of chunks asked
+    for grows (64, 256, ...) until five files appear or every chunk in the index has been asked for."""
     vector = emb.embed_query(text)
-    k = 64
+    total = store.count()
+    k = min(64, total)
     while True:
         hits = store.query(vector, k=k)
         files: list[str] = []
@@ -64,9 +66,9 @@ def first_files(emb, store, root: Path, text: str) -> list[str]:
             rel = os.path.relpath(h.path, root)
             if rel not in files:
                 files.append(rel)
-        if len(files) >= TOP_FILES or len(hits) < k or k >= 4096:
+        if len(files) >= TOP_FILES or len(hits) < k or k >= total:
             return files[:TOP_FILES]
-        k *= 4
+        k = min(k * 4, total)
 
 
 def score(ranks: dict[str, int]) -> dict:
