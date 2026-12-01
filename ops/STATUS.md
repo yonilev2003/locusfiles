@@ -173,6 +173,14 @@ The tolerances are constants at the top of `bench/reproduce.py` (B1 recall 2 poi
 - **Proposals, not merged:** `cloud/06-notice-alias` (the copyright notice text; licence tests and the packaging check pass, wheel and sdist rebuilt) and `cloud/07-readme-second-language` (language labels in the README; full suite passes on Python 3.11 with CI's install).
 - **Next session (night):** HeQ, FinQA, QASPER adapters and a combined-folder B1, then steps 5 to 7. The assistant keeps a checkpoint file so a stop costs little.
 
+## Private evaluation script (night run, branch `cloud/11-private-eval`, from `cloud/10-lift`)
+
+`bench/private_eval.py` and `tests/test_bench_private_eval.py` (10 tests): the maintainer runs `python bench/private_eval.py --folder <folder> --questions <questions.csv|.jsonl> --embedder local` on his own folder and his own questions (columns `question`, `expected`; several acceptable files separated by `|`). It indexes the folder with the engine's own indexer into a temporary data directory, sends each question through the path B1 uses (`b1.first_files`) and prints one table row: files indexed, questions, recall@1, recall@5 with the Wilson 95% interval, MRR@5, and how many expected files are not in the index. `--misses` prints only row numbers.
+
+What the tests show (all offline, test embedder): a tiny folder gives the right counts (3 of 4 questions hit, 1 expected file not indexed); the output holds no question text, no file name and no folder path; the repository tree has exactly the same files before and after a run (bytecode writing is switched off); a folder, a questions file or a work directory inside this repository is refused; the temporary index is deleted unless `--keep`; JSONL works; a malformed row is reported by row number only. A smoke run from the command line on a throwaway folder printed the table and left `git status` clean.
+
+**Not verified:** a run with the real model (`--embedder local`) on a real folder; a run on macOS or Windows; very large folders or questions files; Hebrew or other non-English input (the CSV is read as UTF-8 with an optional BOM, nothing more). One test-only wrinkle: Chroma caches its client per path inside one process, so reusing a deleted work directory in the same process fails; the script runs once per process, and the test uses two different directories.
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.
