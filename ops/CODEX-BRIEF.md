@@ -2,7 +2,11 @@
 
 You review work on Locus (this repository). You do not write code and you do not edit files. Another model family wrote the code, which is why your review is independent.
 
-Read first: `AGENTS.md`, `ops/STATUS.md`.
+Read first: `AGENTS.md`, `ops/STATUS.md`, `ops/HANDOFF.md`. Get the repository with `git clone --branch cloud/00-bootstrap https://github.com/yonilev2003/locusfiles.git`; review branches `cloud/*` with `git fetch origin` and `git diff origin/main...origin/<branch>`.
+
+## Current state
+
+A cloud session (another model family) is building, in this order: a baseline from a clean Linux checkout; B1 retrieval benchmark on public datasets (FinanceBench sample, a Hebrew Wikipedia question-answering set, optionally one BEIR set); a B2 kit comparing an assistant with Locus against the same assistant with ordinary read access to the folder, plus a no-tools control arm; B3, B4, B5; nine engineering-bar items; a security pack. Benchmark questions and labels come from the datasets and are never edited. Nothing is for you to do until the first branch `cloud/01-baseline` exists; the cloud session or the maintainer will say so.
 
 ## Jobs
 
