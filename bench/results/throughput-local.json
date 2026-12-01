@@ -1,0 +1,76 @@
+{
+ "embedder": "local:intfloat/multilingual-e5-small",
+ "embedder_alone": {
+  "1": {
+   "passages_per_second": 50.1,
+   "seconds": 5.11
+  },
+  "128": {
+   "passages_per_second": 87.6,
+   "seconds": 2.92
+  },
+  "16": {
+   "passages_per_second": 86.6,
+   "seconds": 2.96
+  },
+  "2": {
+   "passages_per_second": 60.5,
+   "seconds": 4.23
+  },
+  "256": {
+   "passages_per_second": 82.2,
+   "seconds": 3.11
+  },
+  "32": {
+   "passages_per_second": 83.9,
+   "seconds": 3.05
+  },
+  "4": {
+   "passages_per_second": 75.1,
+   "seconds": 3.41
+  },
+  "64": {
+   "passages_per_second": 86.5,
+   "seconds": 2.96
+  },
+  "8": {
+   "passages_per_second": 84.1,
+   "seconds": 3.04
+  }
+ },
+ "few_large_files": {
+  "embedder_calls": 3,
+  "files": 3,
+  "passages": 860,
+  "passages_per_second": 20.6,
+  "seconds": 41.78,
+  "seconds_everything_else": 0.16,
+  "seconds_in_embedder": 40.34,
+  "seconds_in_store_upsert": 1.27,
+  "store_upsert_calls": 3
+ },
+ "machine": {
+  "chromadb": "1.5.9",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpus": 4,
+  "fastembed": "0.9.1",
+  "locusfiles": "0.2.0rc3",
+  "onnxruntime": "1.32.0",
+  "os": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+  "pypdfium2": "5.15.2",
+  "python": "3.13.18",
+  "ram_mb": 16087
+ },
+ "many_small_files": {
+  "embedder_calls": 200,
+  "files": 200,
+  "passages": 200,
+  "passages_per_second": 22.3,
+  "seconds": 8.96,
+  "seconds_everything_else": 0.76,
+  "seconds_in_embedder": 4.27,
+  "seconds_in_store_upsert": 3.93,
+  "store_upsert_calls": 200
+ },
+ "text": "generated from Python's own documentation"
+}
