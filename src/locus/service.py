@@ -409,6 +409,12 @@ class Engine:
                     f"The file is in the index but can no longer be read ({type(exc).__name__}). It was probably "
                     "moved or deleted after indexing.",
                 ) from exc
+            except Exception as exc:  # noqa: BLE001  # damaged after indexing (a bad zip, broken JSON or PDF)
+                raise ServiceError(
+                    "file_unreadable",
+                    f"The file is in the index but is damaged or in an unexpected format now ({type(exc).__name__}). "
+                    "Restore or re-save it, then run `locus index <folder>` to refresh the index.",
+                ) from exc
             # The checks above ran before the read and the path can change in between (swapped for a link to somewhere
             # the index never saw): check again now that the bytes are read, and drop the text if it no longer passes.
             if refusal := mcp._confinement_refusal(path, indexed_nfc):

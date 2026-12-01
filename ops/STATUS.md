@@ -220,6 +220,14 @@ Acceptance: `pytest tests/test_service.py tests/test_secret_content.py tests/tes
 
 **Limits:** the MCP tool also records the refusal in its per-session restriction counters (`_restr.mark_refused("secret_content")`); the service path records none for any of its refusals, and I did not add that. "The parity suite" named in the bar was taken to be the service-versus-MCP tests in `tests/test_service.py` (the file's existing read tests pass); there is no file of that name. Not run: the full suite on Python 3.11.
 
+## Engineering bar H9: a file damaged after indexing gives a refusal, not a traceback (night run, branch `cloud/05-h9`, from `cloud/05-h8`)
+
+Reproduced first (tests added to `tests/test_service.py`, run before any fix): three files are indexed (a DOCX made with `python-docx`, an `.ipynb`, a PDF made with `tests/pdf_helpers.py`) and then overwritten with junk bytes; each is read through `locus_read_file` and through `Engine.read_file`. Before the fix: **6 of 6 failed** with raw exceptions (`BadZipFile`, `JSONDecodeError`, `PdfiumError`) leaving both doors. The fix adds one `except Exception` after the existing `OSError` branch in each door (6 lines each): the MCP tool returns `Error: <path> is in the index but can no longer be read: it is damaged or in an unexpected format now (<ExceptionType>), so nothing was read...`; `Engine.read_file` raises `ServiceError("file_unreadable", ...)` with the same advice. Only the exception's type name is put in the message, never its text, so no file content can reach it (the tests assert that the junk bytes are not in the message and that there is no "Traceback"). No new error code, no schema change (the H2 snapshot is unchanged).
+
+Acceptance: `pytest tests/test_service.py tests/test_mcp_server.py tests/test_secret_content.py tests/test_api.py tests/hardening tests/test_public_claims.py tests/test_gates.py` gives 328 passed (72 in `test_service.py`; the 6 new cases pass); `ruff check src tests` and `ruff format --check src tests` pass; `python scripts/gates.py check` passes.
+
+**Limits:** the broad `except Exception` also catches a genuine bug in a parser and reports it as "damaged"; the exception type is in the message so it can be told apart, but it is not logged (no logging was added). Only a DOCX, an `.ipynb` and a PDF were tried; other readers in `_DOCUMENT_READERS` (and spreadsheet/presentation formats) go through the same `try` but were not each exercised. A file that is damaged *while* being indexed is a separate path (the indexer records an error per file) and was not changed. Not run: the full suite on Python 3.11.
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.

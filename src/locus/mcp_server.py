@@ -1230,6 +1230,12 @@ async def locus_read_file(
             f"({type(exc).__name__}: {exc.strerror or exc}). It was probably moved or deleted "
             f"after indexing — run `locus index <folder> --prune` to refresh the index."
         )
+    except Exception as exc:  # noqa: BLE001  # a file damaged after indexing (a bad zip, broken JSON or PDF): a refusal, not a traceback
+        return (
+            f"Error: {path!r} is in the index but can no longer be read: it is damaged or in an unexpected format "
+            f"now ({type(exc).__name__}), so nothing was read. Re-save or restore the file, then run "
+            "`locus index <folder>` to refresh the index."
+        )
     # The checks above ran before the read, and the path can change in between (a file or folder swapped for a link
     # to somewhere the index never saw). Check again now that the bytes are read: if the path no longer passes, the
     # text is dropped, never returned (S-05). This narrows the race to a swap that is undone before this line.
