@@ -60,7 +60,7 @@ def test_committed_draw_has_ids_and_the_seed_only():
 
 def test_arms_a_and_b_get_the_same_prompt_and_c_is_told_it_has_no_tools():
     q = "What was the revenue?"
-    a, b, c = (lift_kit.build_prompt(arm, q) for arm in "ABC")
+    a, b, c = (lift_kit.build_prompt(arm, q) for arm in ("locus", "files", "bare"))
     assert a == b and a.startswith(q) and "SOURCES:" in a
     assert "locus" not in a.lower()  # arm A is not told to use Locus
     assert c.startswith(q) and "no tools" in c and c != a
@@ -119,8 +119,8 @@ class Q:
 def test_a_run_can_be_resumed_and_adds_nothing_twice(stub, tmp_path):
     out = tmp_path / "runs.jsonl"
     qs = [Q("q1"), Q("q2")]
-    assert lift_kit.run_arm("ds", qs, "A", stub, "/r", out, 60) == 2
-    assert lift_kit.run_arm("ds", qs, "A", stub, "/r", out, 60) == 0
-    assert lift_kit.run_arm("ds", qs + [Q("q3")], "A", stub, "/r", out, 60) == 1
-    assert lift_kit.run_arm("ds", qs, "B", stub, "/r", out, 60) == 2  # another arm is another run
+    assert lift_kit.run_arm("ds", qs, "locus", stub, "/r", out, 60) == 2
+    assert lift_kit.run_arm("ds", qs, "locus", stub, "/r", out, 60) == 0
+    assert lift_kit.run_arm("ds", qs + [Q("q3")], "locus", stub, "/r", out, 60) == 1
+    assert lift_kit.run_arm("ds", qs, "files", stub, "/r", out, 60) == 2  # another arm is another run
     assert len(lift_kit.load_runs(out)) == 5

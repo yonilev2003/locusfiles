@@ -89,7 +89,7 @@ def test_env_items_need_a_key_and_a_value():
 
 def test_the_mcp_configuration_starts_locus_on_the_index_the_benchmark_built(tmp_path, monkeypatch):
     monkeypatch.setattr(lift_kit, "LIFT_DIR", tmp_path)
-    args = type("A", (), {"embedder": "local", "python": "/venv/bin/python"})()
+    args = type("locus", (), {"embedder": "local", "python": "/venv/bin/python"})()
     assert lift_kit.cmd_mcp_config(args) == 0
     cfg = json.loads((tmp_path / "mcp-parashoot.json").read_text("utf-8"))["mcpServers"]["locus"]
     assert cfg["command"] == "/venv/bin/python" and cfg["args"] == ["-m", "locus.mcp_server"]
@@ -103,15 +103,15 @@ def run(arm, calls):
 
 def test_isolation_flags_runs_that_break_their_arm():
     runs = [
-        run("A", ["mcp__locus__locus_search"]),
-        run("A", ["Read"]),
-        run("B", ["Read", "Grep"]),
-        run("B", ["mcp__x__y"]),
-        run("C", []),
-        run("C", ["Read"]),
-        run("C", None),
+        run("locus", ["mcp__locus__locus_search"]),
+        run("locus", ["Read"]),
+        run("files", ["Read", "Grep"]),
+        run("files", ["mcp__x__y"]),
+        run("bare", []),
+        run("bare", ["Read"]),
+        run("bare", None),
     ]
-    expected = {"runs_breaking_their_arm": {"A": 1, "B": 1, "C": 1}, "runs_without_tool_log": 1}
+    expected = {"runs_breaking_their_arm": {"locus": 1, "files": 1, "bare": 1}, "runs_without_tool_log": 1}
     assert lift_score.isolation(runs) == expected
 
 
@@ -119,9 +119,9 @@ def test_a_failed_answer_with_no_tool_calls_is_labelled_did_not_search():
     drawn = {"d": ["q1", "q2"]}
     expected = {("d", "q1"): "1.pdf", ("d", "q2"): "2.pdf"}
     runs, judged = [], {}
-    for arm in ("A", "B", "C"):
+    for arm in ("locus", "files", "bare"):
         for q, calls in (("q1", []), ("q2", ["mcp__locus__locus_search"])):
             runs.append({"dataset": "d", "id": q, "arm": arm, "answer": "x", "sources": [], "tool_calls": calls})
             judged[("d", q, arm)] = {"pass": False}
-    causes = lift_score.score(drawn, expected, runs, judged)["datasets"]["d"]["failure_causes"]
-    assert causes["A"] == {"a": 1, "unclassified": 1} and causes["B"] == {"a": 1, "unclassified": 1}
+    causes = lift_score.score(drawn, expected, runs, judged)["datasets"]["d"]["failure_causes_where_bare_failed"]
+    assert causes["locus"] == {"a": 1, "unclassified": 1} and causes["files"] == {"a": 1, "unclassified": 1}

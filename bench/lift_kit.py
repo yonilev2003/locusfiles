@@ -3,14 +3,14 @@
 Part 2 (blind judging items and scoring) is bench/lift_score.py. The definitions are in bench/README.md.
 
     python bench/lift_kit.py draw                     # writes bench/lift-drawn.json (ids and seed only)
-    python bench/lift_kit.py run --arm A --cmd 'my-assistant --mcp-config locus.json -p {prompt}'
-    python bench/lift_kit.py run --arm B --cmd 'my-assistant --add-dir {root} -p {prompt}'
-    python bench/lift_kit.py run --arm C --cmd 'my-assistant --no-tools -p {prompt}'
+    python bench/lift_kit.py run --arm locus --cmd 'my-assistant --mcp-config locus.json -p {prompt}'
+    python bench/lift_kit.py run --arm files --cmd 'my-assistant --add-dir {root} -p {prompt}'
+    python bench/lift_kit.py run --arm bare --cmd 'my-assistant --no-tools -p {prompt}'
 
-Same assistant and model in all arms, a new process (a new conversation) per question. A: Locus connected, no
-instruction to use it. B: ordinary read access to the same folder. C: no tools.
+Same assistant and model in all arms, a new process (a new conversation) per question. locus: Locus connected, no
+instruction to use it. files: ordinary read access to the same folder. bare: no tools.
 `--cmd` is split into arguments without a shell. `{prompt}` becomes one argument whatever the question contains;
-`{root}` is the folder holding the dataset's documents (what Locus indexes in arm A, what arm B may read).
+`{root}` is the folder holding the dataset's documents (what Locus indexes for `locus`, what `files` may read).
 The assistant's flags (connect Locus, folder access, no tools) are the maintainer's to set; only a stub has run against
 this kit. Raw outputs go to bench/data/lift/runs.jsonl (git-ignored: they hold the datasets' question text).
 """
@@ -33,7 +33,7 @@ sys.path.insert(0, str(HERE))
 SEED = 20261201  # fixed and recorded: the date the kit was written
 PER_DATASET = 30
 DRAWN_DATASETS = ("financebench", "parashoot")  # the committed draw; new datasets need their own draw
-ARMS = ("A", "B", "C")
+ARMS = ("locus", "files", "bare")  # Locus connected / ordinary read access / no tools
 DRAWN = HERE / "lift-drawn.json"
 RUNS = HERE / "data" / "lift" / "runs.jsonl"
 SOURCES_FORMAT = (
@@ -49,10 +49,10 @@ def draw_ids(ids: list[str], seed: int = SEED, n: int = PER_DATASET) -> list[str
 
 
 def build_prompt(arm: str, question: str) -> str:
-    """The same question text and answer format in every arm. A and B are identical; C is told it has nothing."""
-    if arm in ("A", "B"):
+    """Same question and format for every arm; `locus` and `files` are identical, `bare` is told it has no tools."""
+    if arm in ("locus", "files"):
         return f"{question}\n\nAnswer from the user's own files. {SOURCES_FORMAT}"
-    if arm == "C":
+    if arm == "bare":
         return (
             f"{question}\n\nAnswer from your own knowledge only: you have no tools and no files. "
             "End with the line SOURCES: none"
