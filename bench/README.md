@@ -33,22 +33,23 @@ Index the corpus, run every question through the same search path as `locus quer
 
 ## Lift: an assistant with Locus against the same assistant without it (formerly B2; the maintainer also runs it locally on private files)
 
-Two arms, same assistant and same model, each question in a new conversation:
-- A: the assistant with Locus connected, no instruction to use it.
-- B: the same assistant with ordinary read access to the same folder.
+Three arms, same assistant and same model, each question in a new conversation:
+- `bare`: no tools. What the model answers from its own knowledge; the public datasets here are probably in its training data, so this arm is mandatory.
+- `files`: ordinary read access to the same folder.
+- `locus`: Locus connected, no instruction to use it.
 
-An answer passes only if all three hold: it is correct by the key facts; the passage it was given supports it; the file it cites is among `expected_files`.
-For each failed answer record one cause: (a) the assistant did not search, (b) the search missed the source, (c) the source was found but the answer is wrong.
-Compare A and B with the paired difference in pass rate and a 95% interval; say which method (exact paired or bootstrap). Always report the result, including an interval that contains zero.
+An answer passes only if all three hold: it is correct by the key facts; the passage it was given supports it (for `bare`: correct by the key facts alone); the file it cites is among `expected_files` (not applicable to `bare`).
+For each failed `locus` or `files` answer on a question `bare` failed, record one cause: (a) the assistant did not search, (b) the search missed the source, (c) the source was found but the answer is wrong.
+**Locus lift** = pass rate with Locus minus pass rate `bare`, on the same questions, as a paired difference with a 95% interval. Three rows are always reported, whatever they show, including an interval that contains zero: lift on all questions; lift on the questions `bare` failed (the ones where the answer is not general knowledge); and `locus` minus `files` on those.
 
-As implemented: 30 questions per dataset, drawn by `lift_kit.py draw` with the recorded seed (the 30 ids with the smallest sha256 of `seed:id`; only ids are committed). Pass = the blind judge says correct and supported, and a cited path has the file name of an expected file. Method: percentile bootstrap over questions (seed recorded) plus the exact McNemar p-value. Nobody chooses or writes these questions, neither the maintainer nor an assistant: `lift_kit.py draw` selects them from the datasets by the recorded seed, the ids are committed, and `reproduce.py` fails if drawing again changes them. The maintainer's only inputs are the assistant commands for the three arms. Questions that arm C passes are listed as general knowledge and left out of the A-versus-B comparison. The kit is tested on canned data and a stub assistant; it has not been run against a real assistant.
+As implemented: 30 questions per dataset, drawn by `lift_kit.py draw` with the recorded seed (the 30 ids with the smallest sha256 of `seed:id`; only ids are committed). Pass = the blind judge says correct and supported, and a cited path has the file name of an expected file. Method: percentile bootstrap over questions (seed recorded) plus the exact McNemar p-value. Nobody chooses or writes these questions, neither the maintainer nor an assistant: `lift_kit.py draw` selects them from the datasets by the recorded seed, the ids are committed, and `reproduce.py` fails if drawing again changes them. The maintainer's only inputs are the assistant commands for the three arms. Questions that `bare` passes are listed as general knowledge; they stay in the all-questions row and are left out of the other two. The kit is tested on canned data and a stub assistant; it has not been run against a real assistant.
 
 ### Running Lift with Claude Code
 
 The runner starts one `claude -p` process per question and arm. Three things keep the arms honest. A separate profile
 (`CLAUDE_CONFIG_DIR`) so your own settings, memory and MCP servers are not loaded; `--strict-mcp-config` so only the
 MCP servers named in the command exist; and a tool log in the output (`--output-format stream-json --verbose`) that the
-scorer uses to check each arm (C called no tool, A only Locus's, B no MCP tool) and to label "did not search". Do not use
+scorer uses to check each arm (`bare` called no tool, `locus` only Locus's, `files` no MCP tool) and to label "did not search". Do not use
 `--bare` with a logged-in account: it reads only `ANTHROPIC_API_KEY`, so it would bill the API. These flags were read
 from `claude --help` of version 2.1.333; the output format was not available to the author, so run `check` first.
 
@@ -56,22 +57,22 @@ from `claude --help` of version 2.1.333; the output format was not available to 
 # once: a profile for the benchmark, then /login inside it and /exit
 CLAUDE_CONFIG_DIR="$HOME/.claude-bench" claude
 
-python bench/b1.py --embedder local --fresh          # builds the indexes arm A searches
+python bench/b1.py --embedder local --fresh          # builds the indexes the `locus` arm searches
 python bench/lift_kit.py mcp-config --embedder local --python "$PWD/.venv/bin/python"
 
 P="CLAUDE_CONFIG_DIR=$HOME/.claude-bench"
 BASE='claude -p {prompt} --output-format stream-json --verbose --no-session-persistence --disable-slash-commands --strict-mcp-config'
-A="$BASE --mcp-config {mcp} --tools '' --allowedTools mcp__locus__locus_search,mcp__locus__locus_list_sources,mcp__locus__locus_read_file"
-B="$BASE --tools Read,Glob,Grep --allowedTools Read,Glob,Grep --add-dir {root}"
-C="$BASE --tools ''"
+CMD_LOCUS="$BASE --mcp-config {mcp} --tools '' --allowedTools mcp__locus__locus_search,mcp__locus__locus_list_sources,mcp__locus__locus_read_file"
+CMD_FILES="$BASE --tools Read,Glob,Grep --allowedTools Read,Glob,Grep --add-dir {root}"
+CMD_BARE="$BASE --tools ''"
 
-python bench/lift_kit.py check --arm A --dataset parashoot --env "$P" --cmd "$A"   # one question, nothing saved
-python bench/lift_kit.py check --arm B --dataset parashoot --env "$P" --cmd "$B"
-python bench/lift_kit.py check --arm C --dataset parashoot --env "$P" --cmd "$C"
+python bench/lift_kit.py check --arm locus --dataset parashoot --env "$P" --cmd "$CMD_LOCUS"   # one question, nothing saved
+python bench/lift_kit.py check --arm files --dataset parashoot --env "$P" --cmd "$CMD_FILES"
+python bench/lift_kit.py check --arm bare --dataset parashoot --env "$P" --cmd "$CMD_BARE"
 # when "tools called" is right for each arm, run all three
-python bench/lift_kit.py run --arm A --env "$P" --cmd "$A"
-python bench/lift_kit.py run --arm B --env "$P" --cmd "$B"
-python bench/lift_kit.py run --arm C --env "$P" --cmd "$C"
+python bench/lift_kit.py run --arm locus --env "$P" --cmd "$CMD_LOCUS"
+python bench/lift_kit.py run --arm files --env "$P" --cmd "$CMD_FILES"
+python bench/lift_kit.py run --arm bare --env "$P" --cmd "$CMD_BARE"
 ```
 
 Use the same `--model` in the three commands if you choose one. The assistant runs inside the dataset's folder.
