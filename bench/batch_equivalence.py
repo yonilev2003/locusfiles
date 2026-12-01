@@ -8,7 +8,9 @@ cross-file batching (the default) and once with `LOCUS_INDEX_BATCH=0` (one file 
 development questions whose expected file is in the sample through both. Prints, and writes to
 bench/results/batch-equivalence-<embedder>.json (no question text): how many questions got the identical top-5 list,
 how many the same five files in another order, how many a different set, recall@5 of each index with its Wilson
-interval, and the largest difference between the stored vectors of the two indexes. A model run in a padded batch may
+interval, and the largest difference between the stored vectors of the two indexes. A third index, built one file at a
+time again, shows how much two builds of the same files differ with no batching involved (approximate search is not
+exactly repeatable). A model run in a padded batch may
 differ from the same text run alone in the last decimals; this measures whether that ever matters for retrieval.
 """
 
@@ -53,9 +55,13 @@ def build(files: list[Path], root: Path, embedder: str, batching: bool):
     return settings, emb, store, data, sample
 
 
-def vectors(store) -> dict[str, list[float]]:
-    got = store._col.get(include=["embeddings"])
-    return {i: [float(x) for x in v] for i, v in zip(got["ids"], got["embeddings"], strict=True)}
+def vectors(store, folder: Path) -> dict[str, list[float]]:
+    """Every stored vector keyed by (file relative to the sample folder, chunk index): ids differ between builds."""
+    got = store._col.get(include=["embeddings", "metadatas"])
+    out = {}
+    for meta, vec in zip(got["metadatas"], got["embeddings"], strict=True):
+        out[f"{os.path.relpath(meta['path'], folder)}#{meta['chunk_index']}"] = [float(x) for x in vec]
+    return out
 
 
 def main() -> int:
@@ -71,34 +77,42 @@ def main() -> int:
     chosen = [q for q in qs if Path(q.expected).name in names]
     import b1
 
-    tops: dict[bool, list[list[str]]] = {}
-    vecs: dict[bool, dict[str, list[float]]] = {}
-    for batching in (True, False):
+    runs: dict[str, tuple[list[list[str]], dict[str, list[float]]]] = {}
+    for label, batching in (("batched", True), ("one_by_one", False), ("one_by_one_again", False)):
         _settings, emb, store, data, folder = build(sample, root, args.embedder, batching)
-        tops[batching] = [b1.first_files(emb, store, folder.resolve(), q.text) for q in chosen]
-        vecs[batching] = {k.replace(str(data), ""): v for k, v in vectors(store).items()}
+        top = [b1.first_files(emb, store, folder.resolve(), q.text) for q in chosen]
+        runs[label] = (top, vectors(store, folder.resolve()))
         shutil.rmtree(data, ignore_errors=True)
-    same_list = sum(a == b for a, b in zip(tops[True], tops[False], strict=True))
-    same_set = sum(a != b and sorted(a) == sorted(b) for a, b in zip(tops[True], tops[False], strict=True))
-    other = len(chosen) - same_list - same_set
-    hits = {
-        m: sum(Path(q.expected).name in [Path(f).name for f in t] for q, t in zip(chosen, tops[m], strict=True))
-        for m in tops
-    }
-    keys = set(vecs[True]) & set(vecs[False])
-    worst = max((abs(x - y) for k in keys for x, y in zip(vecs[True][k], vecs[False][k], strict=True)), default=0.0)
+
+    def compare(a: str, b: str) -> dict:
+        ta, tb = runs[a][0], runs[b][0]
+        same = sum(x == y for x, y in zip(ta, tb, strict=True))
+        reordered = sum(x != y and sorted(x) == sorted(y) for x, y in zip(ta, tb, strict=True))
+        va, vb = runs[a][1], runs[b][1]
+        keys = set(va) & set(vb)
+        worst = max((abs(x - y) for k in keys for x, y in zip(va[k], vb[k], strict=True)), default=None)
+        return {
+            "identical_top5": same,
+            "same_five_files_other_order": reordered,
+            "different_files": len(chosen) - same - reordered,
+            "passages_compared": len(keys),
+            "largest_vector_difference": worst,
+        }
+
+    def recall(label: str) -> list:
+        k = sum(Path(q.expected).name in [Path(f).name for f in t] for q, t in zip(chosen, runs[label][0], strict=True))
+        return [k, len(chosen), [round(x, 3) for x in wilson(k, len(chosen))]]
+
     out = {
         "embedder": args.embedder,
         "dataset": args.dataset,
         "files": len(sample),
         "questions": len(chosen),
-        "passages": [len(vecs[True]), len(vecs[False])],
-        "identical_top5": same_list,
-        "same_five_files_other_order": same_set,
-        "different_files": other,
-        "recall_at_5_batched": [hits[True], len(chosen), [round(x, 3) for x in wilson(hits[True], len(chosen))]],
-        "recall_at_5_one_by_one": [hits[False], len(chosen), [round(x, 3) for x in wilson(hits[False], len(chosen))]],
-        "largest_vector_difference": worst,
+        "batched_vs_one_by_one": compare("batched", "one_by_one"),
+        "one_by_one_vs_one_by_one_again (the build-to-build noise, no batching involved)": compare(
+            "one_by_one", "one_by_one_again"
+        ),
+        "recall_at_5": {label: recall(label) for label in runs},
         "seed": SEED,
     }
     print(json.dumps(out, indent=1))
