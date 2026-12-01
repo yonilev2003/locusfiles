@@ -11,6 +11,10 @@ CSV with header `id,language,question,expected_files,key_facts,split,origin`.
 - `split`: `dev` or `final`. A set marked frozen is never used to choose parameters (chunk size, top-k, weights) and never edited.
 - `origin`: `written` or `generated`. Questions made by a model are always `generated`.
 
+## Datasets
+
+The primary measures use public datasets with their own questions and relevance labels (finance documents, Hebrew Wikipedia question answering, optionally one BEIR set), converted to one document per file. Nobody edits their questions or labels, and nothing is tuned on them. Because such sets are probably in model training data, every B2 question also runs with no tools (arm C); questions that C answers correctly are reported as general knowledge, outside the A-versus-B comparison. A maintainer's private questions are a local demonstration only and are not part of any published number.
+
 ## B1: retrieval
 
 Index the corpus, run every question through the same search path as `locus query`, keep the first 5 distinct files.
