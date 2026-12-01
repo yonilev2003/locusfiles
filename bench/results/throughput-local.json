@@ -2,51 +2,51 @@
  "embedder": "local:intfloat/multilingual-e5-small",
  "embedder_alone": {
   "1": {
-   "passages_per_second": 50.1,
-   "seconds": 5.11
+   "passages_per_second": 51.5,
+   "seconds": 4.97
   },
   "128": {
-   "passages_per_second": 87.6,
-   "seconds": 2.92
+   "passages_per_second": 90.9,
+   "seconds": 2.82
   },
   "16": {
-   "passages_per_second": 86.6,
-   "seconds": 2.96
+   "passages_per_second": 94.3,
+   "seconds": 2.71
   },
   "2": {
-   "passages_per_second": 60.5,
-   "seconds": 4.23
+   "passages_per_second": 64.4,
+   "seconds": 3.97
   },
   "256": {
-   "passages_per_second": 82.2,
-   "seconds": 3.11
+   "passages_per_second": 92.1,
+   "seconds": 2.78
   },
   "32": {
-   "passages_per_second": 83.9,
-   "seconds": 3.05
+   "passages_per_second": 89.1,
+   "seconds": 2.87
   },
   "4": {
-   "passages_per_second": 75.1,
-   "seconds": 3.41
+   "passages_per_second": 81.5,
+   "seconds": 3.14
   },
   "64": {
-   "passages_per_second": 86.5,
-   "seconds": 2.96
+   "passages_per_second": 92.3,
+   "seconds": 2.77
   },
   "8": {
-   "passages_per_second": 84.1,
-   "seconds": 3.04
+   "passages_per_second": 86.6,
+   "seconds": 2.96
   }
  },
  "few_large_files": {
   "embedder_calls": 3,
   "files": 3,
   "passages": 860,
-  "passages_per_second": 20.6,
-  "seconds": 41.78,
-  "seconds_everything_else": 0.16,
-  "seconds_in_embedder": 40.34,
-  "seconds_in_store_upsert": 1.27,
+  "passages_per_second": 21.5,
+  "seconds": 39.95,
+  "seconds_everything_else": 0.17,
+  "seconds_in_embedder": 38.55,
+  "seconds_in_store_upsert": 1.23,
   "store_upsert_calls": 3
  },
  "machine": {
@@ -62,15 +62,15 @@
   "ram_mb": 16087
  },
  "many_small_files": {
-  "embedder_calls": 200,
+  "embedder_calls": 7,
   "files": 200,
   "passages": 200,
-  "passages_per_second": 22.3,
-  "seconds": 8.96,
-  "seconds_everything_else": 0.76,
-  "seconds_in_embedder": 4.27,
-  "seconds_in_store_upsert": 3.93,
-  "store_upsert_calls": 200
+  "passages_per_second": 55.3,
+  "seconds": 3.62,
+  "seconds_everything_else": 0.52,
+  "seconds_in_embedder": 2.8,
+  "seconds_in_store_upsert": 0.3,
+  "store_upsert_calls": 7
  },
  "text": "generated from Python's own documentation"
 }
