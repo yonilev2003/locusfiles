@@ -268,9 +268,10 @@ The parse list is the default extension list in `src/locus/config.py` (`DEFAULT_
 **Label: retrieval only, public passages.** Source: our own benchmark on the public Belebele set (the same 900
 questions in every language, 488 passages; per-question result files and a statistics file, not yet published).
 Scored as "the right passage is in the top 5" (recall@5). Short Wikipedia-style text, not your files; search only,
-not a final answer. Run by us; not replicated by anyone else.
+not a final answer. Run by us; not replicated by anyone else. "L2" below is one non-English language from the
+benchmark's list; 12 further languages are reported separately.
 
-| Model (shipped default in bold) | English | Hebrew | Gap, EN minus HE (95% interval, cluster bootstrap) |
+| Model (shipped default in bold) | English | L2 | Gap, EN minus L2 (95% interval, cluster bootstrap) |
 |---|---|---|---|
 | bge-small-en-v1.5 (previous default) | 95.0% | 12.9% | 82.1 pts [79.0, 85.1] |
 | **multilingual-e5-small** (full-precision file; the int8 file that ships: 96.9% and 89.7%) | **97.2%** | **89.7%** | **7.6 pts [5.5, 9.6]** |
@@ -279,23 +280,23 @@ not a final answer. Run by us; not replicated by anyone else.
 - Gaps are computed from unrounded values (97.22 minus 89.67 = 7.56). The 10-point margin was set before the
   runs; the default is under it and not under 5 points.
 - Indicative Wilson 95% intervals for single recalls, computed from the per-question counts (they ignore that
-  questions share passages, so they are slightly too narrow): default EN 95.9 to 98.1, default HE 87.5 to 91.5,
-  bge-m3 HE 93.4 to 96.2, bge-small HE 10.9 to 15.2.
+  questions share passages, so they are slightly too narrow): default EN 95.9 to 98.1, default L2 87.5 to 91.5,
+  bge-m3 L2 93.4 to 96.2, bge-small L2 10.9 to 15.2.
 - 12 other languages, the same 900 questions translated: default 88.0% to 95.8% (mean 93.4%); previous default 4.8%
   to 77.2% (mean 40.1%). These 12 are not independent samples. The 10-point test is on the upper end of the gap's
   95% interval: for the default it is under 10 points in 11 of the 12; Swahili is the exception (gap 9.2, interval
   6.9 to 11.5, so not shown to be under 10). For `bge-m3` the upper end is under 10 in all 12. Those runs used the
-  full-precision file of the model; the smaller file that ships was checked on English and Hebrew only, where its
-  recall@5 differed from full precision by at most 0.33 points (at top-1 by up to 0.78, in Hebrew).
-- At top-1 the English-to-Hebrew gap of the default is larger: 11.6 pts [9.0, 14.1].
-- Across languages (a question in one language, passages in the other): default EN to HE 83.4%, HE to EN 71.1%;
+  full-precision file of the model; the smaller file that ships was checked on English and L2 only, where its
+  recall@5 differed from full precision by at most 0.33 points (at top-1 by up to 0.78, in L2).
+- At top-1 the English-to-L2 gap of the default is larger: 11.6 pts [9.0, 14.1].
+- Across languages (a question in one language, passages in the other): default EN to L2 83.4%, L2 to EN 71.1%;
   bge-m3 94.3% and 91.2%. No intervals computed. Searching in one language over files in another is weaker than
   searching in the same language.
 - Volume: 65,700 per-question rows in 73 files for the model runs, plus 17,100 rows in 19 files for the BM25
   baseline below, from the same 900 questions per language re-run across models, variants, languages and a keyword
   baseline. **Not** that many independent tests.
 - On the same public Belebele benchmark (900 questions per language, recall@5, retrieval only), a basic BM25
-  keyword baseline scored 91.9% in English and 86.0% in Hebrew (with a simple Hebrew prefix-stripping heuristic),
+  keyword baseline scored 91.9% in English and 86.0% in L2 (with a simple prefix-stripping heuristic for that language),
   against 97.2% and 89.7% for the default model (full-precision file): differences of +5.3 pts [+3.3, +7.4] and +3.7 pts [+1.1, +6.2]
   (cluster bootstrap, 95%). This says nothing about your own files, and no hybrid (keyword plus embeddings) was
   tested.
@@ -371,7 +372,7 @@ probably hold the answer. It can miss, and it can return the wrong passage.
 
 - Label: **retrieval only, public passages.** On a public set of 900 questions, which we ran ourselves and nobody
   has repeated, the default search puts the right passage among the first five results for about 97% of English
-  questions and about 90% of Hebrew ones. That measures search only, not whether an assistant's final answer is
+  questions and about 90% of L2 ones. That measures search only, not whether an assistant's final answer is
   correct.
 - Same label and source: in 12 other languages, between 88% and 96%.
 - That test uses short public texts, not your documents. With your documents, results can be better or worse.
@@ -447,7 +448,7 @@ networks take longer: the download is about 530 MB.
 PyTorch is optional: `locusfiles[local-torch]` is for local models that fastembed does not list (checked against
 fastembed 0.9.1 on 2026-11-17): `BAAI/bge-m3`, `intfloat/multilingual-e5-base` and local model folders; the default
 `multilingual-e5-small` (which Locus adds itself) and `multilingual-e5-large` use the default route.
-`LOCUS_LOCAL_MODEL=BAAI/bge-m3` scored higher on Hebrew than the default in our benchmark (95.0% against 89.7%,
+`LOCUS_LOCAL_MODEL=BAAI/bge-m3` scored higher in L2 than the default in our benchmark (95.0% against 89.7%,
 recall@5, measured through ONNX Runtime, while Locus runs it through PyTorch), at a 2.3 GB download; mixed-language
 files were not tested. To embed with your own provider key instead, use the
 `voyage` or `openai` extra and set `LOCUS_EMBEDDER`. `locus setup --local` picks the embedder and
@@ -729,7 +730,7 @@ It was tested on one Mac. The install-to-answer journey (17 checks) also passed 
 2026-11-18) and in a Debian arm64 container. About 200 of the repository's own tests fail on Windows and have not
 been sorted yet, so Windows is not verified as supported.
 
-### Does it work with Hebrew and other languages?
+### Does it work with languages other than English?
 The default on-device model, `intfloat/multilingual-e5-small`, covers about 100 languages. See [Install](#install) for
 the optional larger model and what was and was not tested.
 
