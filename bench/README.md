@@ -5,7 +5,7 @@ Definitions, and the code that implements them: `fetch.py` (datasets), `b1.py` (
 ## Question files
 
 CSV with header `id,language,question,expected_files,key_facts,split,origin`.
-- `language`: `he` or `en`.
+- `language`: `en` or `non-en`.
 - `expected_files`: one or more paths relative to the corpus root, separated by `|`.
 - `key_facts`: one or two short strings that a correct answer must contain, separated by `|`.
 - `split`: `dev` or `final`. A set marked frozen is never used to choose parameters (chunk size, top-k, weights) and never edited.
@@ -13,7 +13,7 @@ CSV with header `id,language,question,expected_files,key_facts,split,origin`.
 
 ## Datasets
 
-The primary measures use public datasets with their own questions and relevance labels (finance documents, Hebrew Wikipedia question answering, optionally one BEIR set), converted to one document per file. Nobody edits their questions or labels, and nothing is tuned on them. Because such sets are probably in model training data, every B2 question also runs with no tools (arm C); questions that C answers correctly are reported as general knowledge, outside the A-versus-B comparison. A maintainer's private questions are a local demonstration only and are not part of any published number.
+The primary measures use public datasets with their own questions and relevance labels (finance documents, non-English Wikipedia question answering, optionally one BEIR set), converted to one document per file. Nobody edits their questions or labels, and nothing is tuned on them. Because such sets are probably in model training data, every B2 question also runs with no tools (arm C); questions that C answers correctly are reported as general knowledge, outside the A-versus-B comparison. A maintainer's private questions are a local demonstration only and are not part of any published number.
 
 ## How to read the published numbers
 
@@ -47,7 +47,7 @@ As implemented: 30 questions per dataset, drawn by `b2_kit.py draw` with the rec
 
 Index time, disk, memory and query latency (p50, p95) at 1,000 and 10,000 files with the real model; tokens per answer where measurable. Publish what you measure; the only requirement is a complete table with the machine described.
 
-As implemented (`python bench/b3_scale.py --embedder local|hash --sizes 1000 10000`): a generated, deterministic corpus (invented words, a third Hebrew-like, three unique marker words per document), so the table measures volume and not retrieval quality. It reports index time, peak memory of the indexing process, size of the data directory, query latency (p50, p95, the first query) in a fresh process, and the characters one answer carries. Tokens per answer are not measured (no assistant in the loop). Counts and sizes are deterministic; timings vary by about 5% between runs.
+As implemented (`python bench/b3_scale.py --embedder local|hash --sizes 1000 10000`): a generated, deterministic corpus (invented words, a third in a non-Latin script, three unique marker words per document), so the table measures volume and not retrieval quality. It reports index time, peak memory of the indexing process, size of the data directory, query latency (p50, p95, the first query) in a fresh process, and the characters one answer carries. Tokens per answer are not measured (no assistant in the loop). Counts and sizes are deterministic; timings vary by about 5% between runs.
 
 ## B4: no egress
 

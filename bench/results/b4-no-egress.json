@@ -20,7 +20,7 @@
  "local_embedder_without_its_model": {
   "model missing, HF_HUB_OFFLINE unset": {
    "attempted_targets": [
-    "127.0.0.1:44489"
+    "127.0.0.1:42255"
    ],
    "exit_code": 2
   },

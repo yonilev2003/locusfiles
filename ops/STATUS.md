@@ -7,7 +7,7 @@ Updated: 2026-12-01, after step 4. Base: `main` at `79c69e6` (tag `v0.2.0rc3`). 
 | # | Step | State | Result |
 |---|------|-------|--------|
 | 1 | Baseline from a clean Linux checkout (`scripts/baseline.sh`) | done, one open finding | 2104 passed, 0 failed, 7 skipped in 3 of 4 clean runs; 1 run had 1 flaky failure (below). Coverage 84.24% lines, 77.41% branches. Default model cannot be downloaded here. |
-| 2 | B1 retrieval benchmark on public datasets (primary measure) | harness done and run; **real-model numbers not obtainable here** | FinanceBench (en, 150 questions, 360 PDFs) and ParaShoot (he, 1,025 questions, 493 articles) fetched from GitHub and pinned; run with the deterministic test embedder only. Maintainer runs `--embedder local` locally. |
+| 2 | B1 retrieval benchmark on public datasets (primary measure) | harness done and run; **real-model numbers not obtainable here** | FinanceBench (en, 150 questions, 360 PDFs) and ParaShoot (non-en, 1,025 questions, 493 articles) fetched from GitHub and pinned; run with the deterministic test embedder only. Maintainer runs `--embedder local` locally. |
 | 3 | B2 kit on the same datasets (30 questions per dataset, arm C) | kit done and tested on canned data; **no assistant arm has run** (the maintainer runs them) | 30 + 30 questions drawn with seed 20261201; runner, blind-judge preparation and scorer; 34 offline tests for the whole `bench/` code (26 of them for the kit and statistics). |
 | 4 | B4 no-egress test, B3 scale table, B5 one-command reproduce | done with the test embedder (real model unavailable) | B4: 0 attempts in both guards, canaries caught. B3: 1,000 and 10,000 files, 4 runs each. B5: clean clone, run twice, 41 of 41 checks within tolerance both times (21 min each). |
 | 5 | Engineering bar H1, H2, H3, H8, H9, H10, H13, H15, H17 | not started | |
@@ -51,7 +51,7 @@ Differences from CI that matter when comparing numbers: CI installs `.[dev,relay
 | Dataset | Used | Licence | In the repository |
 |---|---|---|---|
 | FinanceBench open sample (en) | 150 questions, 360 PDFs (700.9 MB), one expected PDF per question | none in the repo; a CC BY-NC 4.0 tag on the Hugging Face page is the maintainer's note, not verified here | nothing; fetched by script |
-| ParaShoot (he) | 1,025 test questions; corpus = 493 Wikipedia articles from all three splits (train and dev articles are distractors) | unclear (no licence file, none in the README) | nothing; fetched by script |
+| ParaShoot (non-en) | 1,025 test questions; corpus = 493 Wikipedia articles from all three splits (train and dev articles are distractors) | unclear (no licence file, none in the README) | nothing; fetched by script |
 | HeQ | not used: the data is not in its GitHub repository (CC BY 4.0 licence file there); presumably Hugging Face only, which is blocked here | | |
 | BEIR FiQA / SciFact | not used: hosts blocked (UKP server, Hugging Face), SciFact S3 returns 403 | | |
 
@@ -61,8 +61,8 @@ Differences from CI that matter when comparing numbers: CI installs `.[dev,relay
 |---|---|---|---|---|---|---|---|
 | financebench, run A | en | 150 | 355 / 360 | 2/150 = 0.013 | 6/150 = 0.040 (0.018 to 0.085) | 6 to 6 | 0.022 |
 | financebench, run B | en | 150 | 355 / 360 | 3/150 = 0.020 | 5/150 = 0.033 (0.014 to 0.076) | 5 to 5 | 0.024 |
-| parashoot, run A | he | 1025 | 493 / 493 | 162/1025 = 0.158 | 317/1025 = 0.309 (0.282 to 0.338) | 306 to 321 | 0.212 |
-| parashoot, run B | he | 1025 | 493 / 493 | 161/1025 = 0.157 | 318/1025 = 0.310 (0.283 to 0.339) | 314 to 323 | 0.212 |
+| parashoot, run A | non-en | 1025 | 493 / 493 | 162/1025 = 0.158 | 317/1025 = 0.309 (0.282 to 0.338) | 306 to 321 | 0.212 |
+| parashoot, run B | non-en | 1025 | 493 / 493 | 161/1025 = 0.157 | 318/1025 = 0.310 (0.283 to 0.339) | 314 to 323 | 0.212 |
 
 Runs A and B were two runs of the same command in one checkout, each with `--fresh` (the index deleted and rebuilt); they were not separate clones. `bench/results/b1-hash.json` holds run A (the first, not the better-looking one). Wall-clock: 474 s and 496 s for both datasets, 5 loads each, 4 CPUs. The low FinanceBench figure is what a 256-bucket bag of words gives over 85,182 chunks of near-identical filing text; read it as "the harness runs", nothing more.
 
@@ -127,7 +127,7 @@ All with the deterministic TEST embedder (hash-256), because the real model cann
 
 ### B4: no outbound connection (`python bench/b4_no_egress.py`, result in `bench/results/b4-no-egress.json`)
 
-Checked: the engine's own command line (`index`, `query`, `query --json`, `sources`, `read`, `stats`) on a generated 12-file English and Hebrew folder, under two guards.
+Checked: the engine's own command line (`index`, `query`, `query --json`, `sources`, `read`, `stats`) on a generated 12-file English and non-Latin-script folder, under two guards.
 - Python guard (`bench/egress_guard/`): records and refuses every non-local connection or name lookup made by Python code in the commands, a connection to the configured proxy counting as non-local even though it is on loopback. **0 attempts; all 6 commands succeed.**
 - Network namespace (`unshare -n`, Linux): the same commands with no network at all. **All 6 succeed; 0 attempts.** This also covers native code, but only as "it still works without a network"; a silent native attempt would not be seen.
 - The check can fail: 4 canaries (a connection to a documentation address, a name lookup, the configured proxy, and a loopback connection that must not be flagged) all behave as expected, and mutating the guard (log without refusing, treat the proxy as local, skip recording lookups) makes its tests fail.
@@ -137,7 +137,7 @@ Checked: the engine's own command line (`index`, `query`, `query --json`, `sourc
 
 ### B3: scale (`python bench/b3_scale.py`, result in `bench/results/b3-hash.json` = run A)
 
-Generated corpus (invented words, a third Hebrew-like, 600 to 1,200 words per document, seed 20261201), so it measures volume, not quality. Machine: Intel Xeon 2.30 GHz, 4 vCPUs, 16 GB RAM, Linux 6.18 virtual machine, Python 3.13.18, locusfiles 0.2.0rc3, chromadb 1.5.9, onnxruntime 1.32.0, fastembed 0.9.1.
+Generated corpus (invented words, a third in a non-Latin script, 600 to 1,200 words per document, seed 20261201), so it measures volume, not quality. Machine: Intel Xeon 2.30 GHz, 4 vCPUs, 16 GB RAM, Linux 6.18 virtual machine, Python 3.13.18, locusfiles 0.2.0rc3, chromadb 1.5.9, onnxruntime 1.32.0, fastembed 0.9.1.
 
 | files | corpus | chunks | index time (4 runs) | files/s | peak memory of `locus index` (4 runs) | data directory | query p50 / p95 (run A) | first query | known-item found in top 5 (4 runs) |
 |---|---|---|---|---|---|---|---|---|---|
