@@ -340,6 +340,93 @@ def _keep_mtime_current(store: VectorStore, path: Path, recorded: float | None) 
         refresh(str(path), current)
 
 
+BATCH_ENV = "LOCUS_INDEX_BATCH"  # "0" turns cross-file batching off
+BATCH_MAX_CHUNKS_PER_FILE = 4  # only small files wait for a shared embedding call and store write
+BATCH_FLUSH_CHUNKS = 32  # the shared call goes out once this many passages are waiting
+
+
+@dataclass
+class _Pending:
+    path: Path
+    root: Path
+    chunks: list[Chunk]
+    digest: str
+    mtime: float
+
+
+@dataclass
+class _WriteBatch:
+    """Small files waiting to be embedded and written together: one embedding call and one store write for many files
+    instead of one each per file (a call of 1 to 2 passages leaves the model's batching unused; each store write has a
+    fixed cost). Used only for the on-device and test embedders. Any failure puts the files back on the one-by-one
+    path, so errors, retries and the stop-the-run rules behave exactly as without batching."""
+
+    items: list[_Pending] = field(default_factory=list)
+    enabled: bool = True
+
+    def ready(self) -> bool:
+        return sum(len(i.chunks) for i in self.items) >= BATCH_FLUSH_CHUNKS
+
+
+def batching_allowed(embedder: Embedder) -> bool:
+    name = str(getattr(embedder, "name", ""))
+    return os.environ.get(BATCH_ENV, "1").strip() != "0" and name.startswith(("local:", "hash-"))
+
+
+def _entries(path: Path, root: Path, chunks: list[Chunk], digest: str, mtime: float):
+    base = path_id(path)
+    metadatas: list[dict[str, Any]] = [
+        {
+            "path": str(path),
+            "name": path.name,
+            "ext": path.suffix.lower(),
+            "chunk_index": c.index,
+            "n_chunks": len(chunks),
+            "file_hash": digest,
+            "mtime": float(mtime),
+            "root": str(root),
+            PARSER_VERSION_KEY: PARSER_VERSION,
+            **({"page": c.page} if c.page is not None else {}),  # Chroma stores no None
+        }
+        for c in chunks
+    ]
+    return [f"{base}:{c.index}" for c in chunks], [c.text for c in chunks], metadatas
+
+
+def _flush(
+    batch: _WriteBatch, embedder: Embedder, store: VectorStore, stats: IndexStats, log: Logger, retry: RetryPolicy
+) -> list[Path]:
+    """Embed and write the waiting files together. Returns the paths that could not be written this way: the caller
+    redoes them one by one. Old chunks are deleted only after every new vector is in hand, as in `index_file`."""
+    items, batch.items = batch.items, []
+    if not items:
+        return []
+
+    def _count_retry() -> None:
+        stats.retries += 1
+
+    try:
+        vectors = embed_with_retry(embedder, [c.text for it in items for c in it.chunks], retry, log, _count_retry)
+        ids: list[str] = []
+        documents: list[str] = []
+        metadatas: list[dict[str, Any]] = []
+        for it in items:
+            i, d, m = _entries(it.path, it.root, it.chunks, it.digest, it.mtime)
+            ids += i
+            documents += d
+            metadatas += m
+            store.delete_path(str(it.path))
+        store.upsert(ids=ids, embeddings=vectors, documents=documents, metadatas=metadatas)
+    except Exception:  # noqa: BLE001 - whatever it was, the one-by-one path reports it properly
+        batch.enabled = False
+        return [it.path for it in items]
+    for it in items:
+        stats.files_indexed += 1
+        stats.chunks += len(it.chunks)
+        log(f"indexed {it.path} ({len(it.chunks)} chunks)")
+    return []
+
+
 def index_file(
     path: Path,
     root: Path,
@@ -349,6 +436,7 @@ def index_file(
     stats: IndexStats | None = None,
     log: Logger = _stderr,
     retry: RetryPolicy = DEFAULT_RETRY,
+    defer: _WriteBatch | None = None,
 ) -> int:
     """Index one file. Returns the number of chunks written (0 if skipped).
 
@@ -426,34 +514,17 @@ def index_file(
         stats.note_skip("only_base64", path)
         return 0
 
+    if defer is not None and defer.enabled and len(chunks) <= BATCH_MAX_CHUNKS_PER_FILE:
+        defer.items.append(_Pending(path, root, chunks, digest, path.stat().st_mtime))
+        return len(chunks)  # counted and logged when the batch is written
+
     def _count_retry() -> None:
         stats.retries += 1
 
     vectors = embed_with_retry(embedder, [c.text for c in chunks], retry, log, _count_retry)
-    base = path_id(path)
-    stat = path.stat()
-    metadatas: list[dict[str, Any]] = [
-        {
-            "path": str(path),
-            "name": path.name,
-            "ext": path.suffix.lower(),
-            "chunk_index": c.index,
-            "n_chunks": len(chunks),
-            "file_hash": digest,
-            "mtime": float(stat.st_mtime),
-            "root": str(root),
-            PARSER_VERSION_KEY: PARSER_VERSION,
-            **({"page": c.page} if c.page is not None else {}),  # Chroma stores no None
-        }
-        for c in chunks
-    ]
+    ids, documents, metadatas = _entries(path, root, chunks, digest, path.stat().st_mtime)
     store.delete_path(str(path))
-    store.upsert(
-        ids=[f"{base}:{c.index}" for c in chunks],
-        embeddings=vectors,
-        documents=[c.text for c in chunks],
-        metadatas=metadatas,
-    )
+    store.upsert(ids=ids, embeddings=vectors, documents=documents, metadatas=metadatas)
     stats.files_indexed += 1
     stats.chunks += len(chunks)
     log(f"indexed {path} ({len(chunks)} chunks)")
@@ -508,11 +579,13 @@ def index_folder(
             denied_by_rule[reason.removeprefix("denied_")] += 1
 
     files = iter_files(root, settings, on_skip=on_skip, policy=matcher)
-    for path in files:
-        stats.files_seen += 1
-        seen.add(str(path))
+    batch = _WriteBatch() if batching_allowed(embedder) else None
+
+    def handle(path: Path, defer: _WriteBatch | None, extra: list[str]) -> bool:
+        """Index one file; True when the run has to stop (the typed errors that make every later file fail)."""
+        nonlocal aborted
         try:
-            index_file(path, root, embedder, store, settings, stats, log, retry)
+            index_file(path, root, embedder, store, settings, stats, log, retry, defer=defer)
         except Exception as exc:  # noqa: BLE001 - one bad file must not stop the run
             typed = as_embed_error(exc)
             entry = f"{path}: {type(exc).__name__}: {exc}"
@@ -527,13 +600,14 @@ def index_folder(
                     # too (it is in `seen`).
                     stats.errors.append(entry)
                     log(f"ERROR {path}: {exc} — skipped this file (a test request went through); the run goes on")
-                    continue
+                    return False
                 # Not a per-file problem: every remaining file would fail the same way, so
                 # continuing would repeat the same error once per file (seen in practice: a
                 # 239-file vault produced 230 near-identical "no payment method" errors, twice
                 # each). Stop once, send nothing more, and say how to resume. Counting what is
                 # left only walks the tree; it embeds nothing.
-                stats.pending_paths = [str(path), *(str(p) for p in files)]
+                waiting = [str(it.path) for it in batch.items] if batch is not None else []
+                stats.pending_paths = [str(path), *extra, *waiting, *(str(p) for p in files)]
                 stats.files_pending = len(stats.pending_paths)
                 message = stop_message(
                     stop_error,
@@ -546,11 +620,25 @@ def index_folder(
                 stats.stop = IndexStop(error=stop_error, path=str(path), message=message)
                 log(f"ERROR {path}: {message}")
                 aborted = True
-                break
+                return True
             stats.errors.append(entry)
             log(f"ERROR {path}: {exc}")
+        return False
+
+    def flush_batch() -> bool:
+        """Write the waiting files together; any that failed that way go through `handle` one by one. True = stop."""
+        failed = _flush(batch, embedder, store, stats, log, retry)
+        return any(handle(p, None, [str(q) for q in failed[i + 1 :]]) for i, p in enumerate(failed))
+
+    for path in files:
+        stats.files_seen += 1
+        seen.add(str(path))
+        if handle(path, batch, []) or (batch is not None and batch.ready() and flush_batch()):
+            break
         if on_file is not None:
             on_file(stats)
+    if batch is not None and batch.items and not aborted:
+        flush_batch()
     if prune and aborted:
         # `seen` only covers files visited before the abort, not the whole folder, so prune's
         # "not in seen" check would wrongly delete every not-yet-visited file's chunks.
