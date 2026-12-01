@@ -12,6 +12,10 @@ Run: one continuous night run (maintainer override: until 07:30 local = 05:30 UT
 | 5 B1 dev real model | not started (after block 3) |
 | 6 Error analysis | tool ready (`bench/miss_report.py`, dev only) |
 | 7 Product changes | not started |
-| 8 Watcher defect | not started. New observation: `tests/test_downloads_opt_in_keeps_working.py::test_A4_watch_keeps_indexing_new_files_and_a_file_moved_in_later` fails 3 of 4 runs alone on this machine under load, on the original indexer as well as the batched one: a second time-dependent watcher test. |
+| 8 Watcher defect | **done** on `cloud/12-watcher` (hypothesis held in a changed form; fix 2 lines + tests; the 1 in 20 flake of `test_watch_respects_max_file_mb` was 0 in 20 after). Earlier note: New observation: `tests/test_downloads_opt_in_keeps_working.py::test_A4_watch_keeps_indexing_new_files_and_a_file_moved_in_later` fails 3 of 4 runs alone on this machine under load, on the original indexer as well as the batched one: a second time-dependent watcher test. |
 
 Resume: read `ops/NIGHT-PLAN.md`, the prompt in the maintainer's message of 2026-12-01 23:00, this file; take the first block above that is not done.
+
+## Engineering bar and tools done tonight (each on its own branch, STATUS section on that branch)
+
+Chain from `cloud/10-lift`: `cloud/05-h1` (gates script and baseline) → `cloud/05-h10` (claims in help) → `cloud/05-h2` (interface snapshot) → `cloud/05-h8` (read path refuses credential content) → `cloud/05-h9` (damaged file gives a refusal). Separate from `cloud/10-lift`: `cloud/11-private-eval` (`bench/private_eval.py`), `cloud/12-watcher` (watcher size-cap fix). `cloud/10-lift` itself holds the Lift rename. The STATUS sections are on those branches; an integration branch is planned at close.
