@@ -15,6 +15,14 @@ CSV with header `id,language,question,expected_files,key_facts,split,origin`.
 
 The primary measures use public datasets with their own questions and relevance labels (finance documents, Hebrew Wikipedia question answering, optionally one BEIR set), converted to one document per file. Nobody edits their questions or labels, and nothing is tuned on them. Because such sets are probably in model training data, every B2 question also runs with no tools (arm C); questions that C answers correctly are reported as general knowledge, outside the A-versus-B comparison. A maintainer's private questions are a local demonstration only and are not part of any published number.
 
+## How to read the published numbers
+
+- **Held-out data only.** Published results come from the test splits of public datasets (for a dataset without splits, from the whole set). Nothing is tuned on them. Where a dataset has training and development splits, only those may be used to choose settings; the test split is used to report.
+- **Multilingual by design.** Locus is built and tuned for multilingual use in general, not for any single language.
+- **Private folders.** The maintainer uses Locus every day on their own folders, so settings adjusted along the way are likely to suit those folders better than anyone else's. Results on private folders are shown as a demonstration only and are never part of a published number.
+- **No training code.** Locus ships a pretrained embedding model; this repository contains no model-training code.
+- **Licences.** A dataset whose licence is non-commercial or unclear is used for measurement only, never for tuning, and is fetched by script (`public/SOURCES.md`).
+
 ## B1: retrieval
 
 Index the corpus, run every question through the same search path as `locus query`, keep the first 5 distinct files.
