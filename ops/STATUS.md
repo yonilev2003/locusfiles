@@ -195,6 +195,23 @@ Acceptance: the test list is 6 forbidden phrases (the 6 in the bar; "no telemetr
 
 **Limits:** the article front matter's `keywords:` line still contains "open source" on purpose (it is what makes the article found when a user asks that question); the test strips that line and says so. The README, which is not a help text, still discusses "open source" in order to deny it; it is outside H10's list and was not changed. The check is a phrase list: it cannot find a claim made in other words. Only the 6 phrases were checked; the bar's other wording rules (if any exist elsewhere) were not.
 
+## Engineering bar H2: interface snapshot (night run, branch `cloud/05-h2`, from `cloud/05-h10`, snapshot taken after H10)
+
+`tests/hardening/test_interface_freeze.py` and `tests/hardening/interface.json` (32 lines, one per tool and per command; 33 KB). The snapshot holds, for each of the 5 MCP tools (`locus_search`, `locus_list_sources`, `locus_read_file`, `locus_help`, `locus_diagnose_connection`): the description, the input schema and the annotations; and, for `locus` and each of its 20 subcommands: the description, the one-line summary, and every option's flags, help string, choices, default, metavar, nargs and required flag. Help is stored as the strings the parser holds, not as rendered text, so it does not depend on terminal width or on the Python version's help layout. The test fails with a diff of the changed lines and the instruction to set `LOCUS_UPDATE_INTERFACE_SNAPSHOT=1` for a deliberate change.
+
+Acceptance, run on this branch (`pytest tests/hardening -x`):
+
+| change | exit code |
+|---|---|
+| none | 0 (2 passed) |
+| one character added to the `locus_read_file` description | 1 |
+| one character added to the help of `locus read --start-char` | 1 |
+| both reverted | 0 |
+
+The snapshot also passed with `HOME`, `LOCUS_DATA_DIR`, `COLUMNS` and `LOCUS_EMBEDDER` set differently.
+
+**Limits:** the tool schemas come from the installed `mcp` SDK (2.2.0 here) and `pydantic` (2.14.4): a newer release that words a generated schema differently (titles, defaults) would fail this test without any change of ours, and the fix is to review and update the snapshot. Not run on Python 3.11 yet (CI's interpreter), where the same strings are expected. The tools added only by the remote/ChatGPT registration (`register_chatgpt_tools`) are not in the snapshot: they exist only on the relay path. The default values of options are recorded as they are at parse-build time, so an option whose default comes from an environment variable would record the value in the environment that generated the snapshot (none of the 20 commands showed this in the check above, which changed `HOME` and `LOCUS_DATA_DIR`).
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.
