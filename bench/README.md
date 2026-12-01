@@ -1,6 +1,6 @@
 # Benchmarks
 
-Definitions only. The code is written by the tasks in `ops/CLOUD-GOAL.md`. Nothing here has been run.
+Definitions, and the code that implements them: `fetch.py` (datasets), `b1.py` (B1), `b2_kit.py` and `b2_score.py` (the B2 kit), `stats.py`. What each script has and has not been run on is in `ops/STATUS.md`; data sources and licences are in `public/SOURCES.md`.
 
 ## Question files
 
@@ -9,7 +9,7 @@ CSV with header `id,language,question,expected_files,key_facts,split,origin`.
 - `expected_files`: one or more paths relative to the corpus root, separated by `|`.
 - `key_facts`: one or two short strings that a correct answer must contain, separated by `|`.
 - `split`: `dev` or `final`. A set marked frozen is never used to choose parameters (chunk size, top-k, weights) and never edited.
-- `origin`: `written` or `generated`. Questions made by a model are always `generated`.
+- `origin`: `written`, `generated` or `dataset`. Questions made by a model are always `generated`; `dataset` means the question and its label come from a public dataset unchanged.
 
 ## Datasets
 
@@ -21,6 +21,7 @@ Index the corpus, run every question through the same search path as `locus quer
 - recall@5: the share of questions whose expected file is among them. MRR: mean of 1 / rank of the first expected file (0 if absent).
 - Report counts (k of n), the Wilson 95% interval, and the numbers per language. Say which embedder ran (the deterministic test embedder or the real model).
 - One command reproduces the table from a clean checkout. Running it twice must give the same numbers.
+- As implemented (`python bench/b1.py --embedder local|hash`): MRR is taken over the same first 5 files (MRR@5). Queries run in freshly started processes against the saved index, like `locus serve` after `locus index`, because the same saved index gives slightly different rankings from one process to the next. The headline is the median of 5 such loads and the table also shows the range; "the same numbers" therefore means within that range. `--embedder hash` is the deterministic test embedder: it checks the harness and says nothing about the product's model.
 
 ## B2: end to end (the corpus kit; the maintainer also runs it locally on private files)
 
@@ -31,6 +32,8 @@ Two arms, same assistant and same model, each question in a new conversation:
 An answer passes only if all three hold: it is correct by the key facts; the passage it was given supports it; the file it cites is among `expected_files`.
 For each failed answer record one cause: (a) the assistant did not search, (b) the search missed the source, (c) the source was found but the answer is wrong.
 Compare A and B with the paired difference in pass rate and a 95% interval; say which method (exact paired or bootstrap). Always report the result, including an interval that contains zero.
+
+As implemented: 30 questions per dataset, drawn by `b2_kit.py draw` with the recorded seed (the 30 ids with the smallest sha256 of `seed:id`; only ids are committed). Pass = the blind judge says correct and supported, and a cited path has the file name of an expected file. Method: percentile bootstrap over questions (seed recorded) plus the exact McNemar p-value. Questions that arm C passes are listed as general knowledge and left out of the A-versus-B comparison. The kit is tested on canned data and a stub assistant; it has not been run against a real assistant.
 
 ## B3: scale
 
