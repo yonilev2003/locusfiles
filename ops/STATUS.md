@@ -173,6 +173,20 @@ The tolerances are constants at the top of `bench/reproduce.py` (B1 recall 2 poi
 - **Proposals, not merged:** `cloud/06-notice-alias` (the copyright notice text; licence tests and the packaging check pass, wheel and sdist rebuilt) and `cloud/07-readme-second-language` (language labels in the README; full suite passes on Python 3.11 with CI's install).
 - **Next session (night):** HeQ, FinQA, QASPER adapters and a combined-folder B1, then steps 5 to 7. The assistant keeps a checkpoint file so a stop costs little.
 
+## Engineering bar H1: gates script and baseline hash (night run, branch `cloud/05-h1`)
+
+`scripts/gates.py` (`check`, `update`, `summary --base REF`), `gates/baseline.json`, `tests/test_gates.py` (10 tests). No change under `src/`. Two gates, each named in its failure line: **protected-calls** (parsed from the source: `locus_read_file` must call `guard.read_refusal` at least twice and `secret_content` once; `read_file` in `service.py` must call `guard.read_refusal` at least twice) and **tests-not-removed** (all 1,302 test function names in `tests/`, per file, must still exist; added tests pass and are counted). `check --expect-hash H` adds a third gate: the baseline file's sha256 must equal the one a reviewer expects, so a change cannot pass by weakening the baseline in the same commit. `check` always prints the baseline sha256: `79460ddd306d7dc2a4a09d0f09a8ec66093977ae0f9f9d1eaf1d765797cd99ab`.
+
+Acceptance, run on a throwaway worktree of this commit (`python scripts/gates.py check`):
+
+| change | result |
+|---|---|
+| none | `PASS protected-calls: 3 entries`, `PASS tests-not-removed: 1302 tests present`, exit 0 |
+| `guard.read_refusal(` removed from `service.read_file` | `FAIL protected-calls: src/locus/service.py::read_file calls guard.read_refusal 1 time(s); the baseline needs 2 (...)`, exit 1 |
+| `test_a_bad_search_request_gets_a_named_error` renamed (a deleted test reads the same) | `FAIL tests-not-removed: tests/test_api.py::test_a_bad_search_request_gets_a_named_error`, exit 1 |
+
+**Limits, stated plainly:** the gate counts calls in the function body; it does not prove the call runs (a call inside `if False:` or after an early return would pass). It guards against the call being deleted or the function being renamed, not against every way of neutralising it. It is not wired into CI (`.github/workflows` untouched): that is a one-line `python scripts/gates.py check --expect-hash <hash>` step the maintainer can add. The baseline is changed only by `python scripts/gates.py update`, deliberately. `summary` was run once against `cloud/10-lift`; its test-added/removed counts come from diff lines and were not tested on a real change. The interpreter used was 3.12 here; `gates.py` is standard library only and was not run on 3.11 yet.
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.

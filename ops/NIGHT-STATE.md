@@ -12,6 +12,8 @@ Run: one continuous night run (maintainer override: until 07:30 local = 05:30 UT
 | 5 B1 dev real model | not started (after block 3) |
 | 6 Error analysis | tool ready (`bench/miss_report.py`, dev only) |
 | 7 Product changes | not started |
+| T-B H1 gates | **done** on `cloud/05-h1` (from `cloud/10-lift`): `scripts/gates.py`, `gates/baseline.json`, `tests/test_gates.py`; acceptance (bad patch, deleted test) in STATUS; baseline sha256 79460ddd... |
+| T-B Lift rename | **done** on `cloud/10-lift` (arms locus/files/bare, Locus lift metric) |
 | 8 Watcher defect | not started. New observation: `tests/test_downloads_opt_in_keeps_working.py::test_A4_watch_keeps_indexing_new_files_and_a_file_moved_in_later` fails 3 of 4 runs alone on this machine under load, on the original indexer as well as the batched one: a second time-dependent watcher test. |
 
 Resume: read `ops/NIGHT-PLAN.md`, the prompt in the maintainer's message of 2026-12-01 23:00, this file; take the first block above that is not done.
