@@ -146,6 +146,25 @@ Generated corpus (invented words, a third in a non-Latin script, 600 to 1,200 wo
 
 Runs: A and B were the first two (same checkout); the third and fourth are inside the two clean-clone B5 runs. Chunk counts and corpus sizes were identical in all four, index size varied by 0.3 MB; index time varies by up to 8% (57.2 to 61.9 s at 1,000 files) and peak memory by up to 16% (146 to 169 MB). The index on disk is about 9 times the size of the text (8.7 at 10,000 files), with 256-dimension test vectors; a real model's vectors are larger (not measured). The query timing is embed-query plus store-query in one process (200 queries after 5 warm-up); with the real model the query embedding will add to it (not measured). The same query's JSON answer was 1,553 characters in run A and 1,550 in B at 1,000 files, and 3,243 versus 1,556 at 10,000: the top-5 differ between builds, the same effect as in B1. Tokens per answer: not measured (no assistant in the loop). The known-item rate falls from about 44% to about 30% as the folder grows tenfold, which is a property of the hashed-bag-of-words test embedder, not of the product.
 
+### B3 with the real model (night run, 2026-12-01; `bench/results/b3-local.json`)
+
+`python bench/b3_scale.py --embedder local` on the generated corpus, one run, model `intfloat/multilingual-e5-small` (dimension 384), this sandbox: 4 vCPU Intel Xeon @ 2.10 GHz, 15.7 GB RAM, Python 3.13, fastembed 0.9.1, onnxruntime 1.32.0, chromadb 1.5.9 (full machine block in the JSON). The machine ran one other light job (tests, edits) at times.
+
+| | 1,000 files | 10,000 files | same corpus, test embedder (run A) |
+|---|---|---|---|
+| passages indexed | 6,432 | 64,145 | 3,247 / 32,386 (the test embedder counts words, not model tokens) |
+| index time | 736.6 s (8.7 passages/s, 1.4 files/s) | 7,435.5 s (8.6 passages/s, 1.3 files/s) | 59.7 s / 668.1 s |
+| peak memory of the index run | 1,124 MB | 1,275 MB | 146 MB / 201 MB |
+| data directory | 90.1 MB (13.7 times the 6.6 MB of text) | 883.5 MB (13.4 times the 65.7 MB) | 59.8 / 574.7 MB |
+| query, median / 95th percentile (200 queries after warm-up) | 17.7 / 25.6 ms | 27.8 / 36.9 ms | 9.2 / 11.2 ms (median) |
+| first query in a process | 135 ms | 642 ms | not recorded |
+| one `locus query` command, start to answer | 2.6 s | 3.0 s | not recorded |
+| known item found in the top 5 (200 queries; Wilson 95%) | 200 of 200 (0.981 to 1.000) | 200 of 200 (0.981 to 1.000) | 90 of 200 (0.383 to 0.519) / 61 of 200 (0.245 to 0.372) |
+
+Reading: with the real model the 10,000-file corpus takes about two hours on 4 vCPUs, linear in the number of passages (8.7 and 8.6 passages per second), and the index on disk is about 13 times the size of the text (the 384-dimension vectors are stored as 4-byte floats plus the HNSW graph and the text). Query time grows from 18 to 28 ms median, so search is not the cost; building is. The known-item rate does not fall from 1,000 to 10,000 files with the real model (it did with the test embedder, which was a property of that embedder). The known-item task is easy by construction (each query is a distinctive phrase from one generated file), so 200 of 200 says "the pipeline finds a planted item at this scale", not that real questions are answered at this rate; B1 is the retrieval measure.
+
+**Caveats, stated plainly:** one run per size, so no spread is known (the test-embedder runs varied by up to 8% in time and 16% in memory between repeats, the same may hold here). Both indexes were built by the one-file-at-a-time indexer: the 1,000- and 10,000-file index processes started at about 21:10Z and 21:21Z, before the batching change was committed (22:07Z); this follows from the timeline, and the result file does not record the indexer version. The batched indexer's speed on the same corpus was **not** measured here (see its own section when present). The generated corpus is plain Markdown, not PDF-heavy. Other hardware (a laptop with a faster CPU or an Apple chip) will differ, probably by a factor, in time and not in size.
+
 ### B5: one command from a clean checkout (`python bench/reproduce.py`)
 
 Clean clone of `cloud/04-bench` at `ecca07b` from GitHub, new virtual environment (`pip install -e ".[dev,local]"`), datasets downloaded by the script, then the command run twice in a row, indexes rebuilt each time:
