@@ -21,7 +21,7 @@ The primary measures use public datasets with their own questions and relevance 
 - **Multilingual by design.** Locus is built and tuned for multilingual use in general, not for any single language.
 - **Private folders.** The maintainer uses Locus every day on their own folders, so settings adjusted along the way are likely to suit those folders better than anyone else's. Results on private folders are shown as a demonstration only and are never part of a published number.
 - **No training code.** Locus ships a pretrained embedding model; this repository contains no model-training code.
-- **Licences.** A dataset whose licence is non-commercial or unclear is used for measurement only, never for tuning, and is fetched by script (`public/SOURCES.md`).
+- **Licences.** A dataset whose licence is non-commercial or unclear is used for internal measurement only: no score from it is published or used in marketing, and it is never used for tuning. It is fetched by script and never committed (`public/SOURCES.md`).
 
 ## B1: retrieval
 
@@ -42,6 +42,39 @@ For each failed answer record one cause: (a) the assistant did not search, (b) t
 Compare A and B with the paired difference in pass rate and a 95% interval; say which method (exact paired or bootstrap). Always report the result, including an interval that contains zero.
 
 As implemented: 30 questions per dataset, drawn by `b2_kit.py draw` with the recorded seed (the 30 ids with the smallest sha256 of `seed:id`; only ids are committed). Pass = the blind judge says correct and supported, and a cited path has the file name of an expected file. Method: percentile bootstrap over questions (seed recorded) plus the exact McNemar p-value. Nobody chooses or writes these questions, neither the maintainer nor an assistant: `b2_kit.py draw` selects them from the datasets by the recorded seed, the ids are committed, and `reproduce.py` fails if drawing again changes them. The maintainer's only inputs are the assistant commands for the three arms. Questions that arm C passes are listed as general knowledge and left out of the A-versus-B comparison. The kit is tested on canned data and a stub assistant; it has not been run against a real assistant.
+
+### Running B2 with Claude Code
+
+The runner starts one `claude -p` process per question and arm. Three things keep the arms honest. A separate profile
+(`CLAUDE_CONFIG_DIR`) so your own settings, memory and MCP servers are not loaded; `--strict-mcp-config` so only the
+MCP servers named in the command exist; and a tool log in the output (`--output-format stream-json --verbose`) that the
+scorer uses to check each arm (C called no tool, A only Locus's, B no MCP tool) and to label "did not search". Do not use
+`--bare` with a logged-in account: it reads only `ANTHROPIC_API_KEY`, so it would bill the API. These flags were read
+from `claude --help` of version 2.1.333; the output format was not available to the author, so run `check` first.
+
+```bash
+# once: a profile for the benchmark, then /login inside it and /exit
+CLAUDE_CONFIG_DIR="$HOME/.claude-bench" claude
+
+python bench/b1.py --embedder local --fresh          # builds the indexes arm A searches
+python bench/b2_kit.py mcp-config --embedder local --python "$PWD/.venv/bin/python"
+
+P="CLAUDE_CONFIG_DIR=$HOME/.claude-bench"
+BASE='claude -p {prompt} --output-format stream-json --verbose --no-session-persistence --disable-slash-commands --strict-mcp-config'
+A="$BASE --mcp-config {mcp} --tools '' --allowedTools mcp__locus__locus_search,mcp__locus__locus_list_sources,mcp__locus__locus_read_file"
+B="$BASE --tools Read,Glob,Grep --allowedTools Read,Glob,Grep --add-dir {root}"
+C="$BASE --tools ''"
+
+python bench/b2_kit.py check --arm A --dataset parashoot --env "$P" --cmd "$A"   # one question, nothing saved
+python bench/b2_kit.py check --arm B --dataset parashoot --env "$P" --cmd "$B"
+python bench/b2_kit.py check --arm C --dataset parashoot --env "$P" --cmd "$C"
+# when "tools called" is right for each arm, run all three
+python bench/b2_kit.py run --arm A --env "$P" --cmd "$A"
+python bench/b2_kit.py run --arm B --env "$P" --cmd "$B"
+python bench/b2_kit.py run --arm C --env "$P" --cmd "$C"
+```
+
+Use the same `--model` in the three commands if you choose one. The assistant runs inside the dataset's folder.
 
 ## B3: scale
 
