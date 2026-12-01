@@ -3,6 +3,7 @@ what they say. No index, no engine, no network."""
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -62,6 +63,7 @@ def test_percentile_and_machine_description():
     assert {"cpu", "cpus", "ram_mb", "os", "python", "chromadb", "onnxruntime"} <= set(info)
 
 
+@pytest.mark.skipif(not hasattr(os, "wait4"), reason="wait4 (peak memory of a child) is Unix only")
 def test_timed_child_reports_exit_code_time_and_memory():
     ok = b3_scale.timed_child([sys.executable, "-c", "x = bytearray(60_000_000)"], {})
     assert ok["exit_code"] == 0 and ok["peak_rss_mb"] >= 50 and ok["seconds"] >= 0

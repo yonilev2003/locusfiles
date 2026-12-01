@@ -80,16 +80,38 @@ def generate(n: int, root: Path) -> tuple[list[dict], int]:
     return chosen, total
 
 
-def machine() -> dict:
-    cpu = next((x.split(":", 1)[1].strip() for x in open("/proc/cpuinfo") if x.startswith("model name")), "unknown")
-    mem = next((int(x.split()[1]) // 1024 for x in open("/proc/meminfo") if x.startswith("MemTotal")), None)
-    from importlib.metadata import version
+def _cpu() -> str:
+    try:
+        return next(x.split(":", 1)[1].strip() for x in open("/proc/cpuinfo") if x.startswith("model name"))
+    except (OSError, StopIteration):
+        return platform.processor() or "unknown"
 
-    libs = {p: version(p) for p in ("locusfiles", "chromadb", "onnxruntime", "fastembed", "pypdfium2")}
+
+def _ram_mb() -> int | None:
+    try:
+        return next(int(x.split()[1]) // 1024 for x in open("/proc/meminfo") if x.startswith("MemTotal"))
+    except (OSError, StopIteration):
+        pass
+    try:
+        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") // 2**20
+    except (ValueError, OSError, AttributeError):
+        return None
+
+
+def machine() -> dict:
+    from importlib.metadata import PackageNotFoundError, version
+
+    def installed(name: str) -> str:
+        try:
+            return version(name)
+        except PackageNotFoundError:
+            return "not installed"
+
+    libs = {p: installed(p) for p in ("locusfiles", "chromadb", "onnxruntime", "fastembed", "pypdfium2")}
     return {
-        "cpu": cpu,
+        "cpu": _cpu(),
         "cpus": os.cpu_count(),
-        "ram_mb": mem,
+        "ram_mb": _ram_mb(),
         "os": platform.platform(),
         "python": platform.python_version(),
         **libs,

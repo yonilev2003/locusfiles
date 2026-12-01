@@ -11,6 +11,8 @@ import sys
 import threading
 from pathlib import Path
 
+import pytest
+
 BENCH = Path(__file__).resolve().parents[1] / "bench"
 sys.path.insert(0, str(BENCH))
 
@@ -51,6 +53,7 @@ def test_a_lookup_of_a_non_local_name_is_recorded_and_refused(tmp_path):
     assert entries(log)[0]["kind"] == "dns" and entries(log)[0]["target"] == "canary.invalid"
 
 
+@pytest.mark.skipif(not hasattr(socket, "AF_UNIX"), reason="no Unix sockets on this platform")
 def test_loopback_and_unix_sockets_are_not_recorded(tmp_path):
     server = socket.socket()
     server.bind(("127.0.0.1", 0))

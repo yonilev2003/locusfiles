@@ -23,6 +23,9 @@ print("SOURCES: some/dir/a.pdf; b.pdf")
 """
 
 
+needs_posix = pytest.mark.skipif(sys.platform == "win32", reason="the kit splits --cmd with POSIX quoting")
+
+
 @pytest.fixture
 def stub(tmp_path: Path) -> str:
     path = tmp_path / "stub.py"
@@ -82,6 +85,7 @@ def test_parse_sources(answer, expected):
 # --- running ---------------------------------------------------------------------------------------------------------
 
 
+@needs_posix
 def test_the_prompt_is_one_argument_and_never_reaches_a_shell(stub, tmp_path):
     nasty = "x\"; echo INJECTED; $(touch /tmp/should-not-exist) {root} 'quote'"
     rec = b2_kit.run_one(stub, nasty, "/the/root", timeout=60)
@@ -98,6 +102,7 @@ def test_a_command_without_a_prompt_placeholder_is_refused():
         b2_kit.run_one("echo hello", "q", "/r", timeout=5)
 
 
+@needs_posix
 def test_failures_and_timeouts_are_recorded_not_raised(tmp_path):
     fail = b2_kit.run_one(f"{shlex.quote(sys.executable)} -c 'import sys; sys.exit(3)' {{prompt}}", "q", "/r", 30)
     assert fail["returncode"] == 3
@@ -110,6 +115,7 @@ class Q:
         self.id, self.text = id, text
 
 
+@needs_posix
 def test_a_run_can_be_resumed_and_adds_nothing_twice(stub, tmp_path):
     out = tmp_path / "runs.jsonl"
     qs = [Q("q1"), Q("q2")]

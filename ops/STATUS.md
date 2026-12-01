@@ -159,7 +159,9 @@ The two runs did not give identical numbers (they never could, see B1): ParaShoo
 
 The tolerances are constants at the top of `bench/reproduce.py` (B1 recall 2 points, MRR 0.01; B3 known-item 5 points, disk 10%; counts exact; timings shown, not compared). They were set from the spread I measured, so they detect drift from these runs, not a statistical bound, and `ops/STATUS.md` does not claim more. The comparison logic is tested on canned data at and beyond each edge; whether the full run would flag a real regression in the product was not tested.
 
-**Not verified (step 4):** everything with the real model (including `--embedder local` in `reproduce.py`, which never ran); Python 3.11, macOS, Windows; B3 on other hardware and on PDF-heavy folders; B5 on a machine other than this sandbox.
+**CI-compatibility check (end of the run).** My first versions of the benchmark tests would have failed the project's CI: `machine()` assumed `/proc` and optional packages, and three tests used Unix-only calls (`os.wait4`, `AF_UNIX`, POSIX command splitting). Fixed (the helpers degrade gracefully, the Unix-only tests are skipped on Windows). Then, on Python 3.11.18 with CI's install (`pip install -e ".[dev,relay]"` and `ruff==0.16.7`): `ruff check src tests` and `ruff format --check src tests` pass and the whole suite gives **2,158 passed, 8 skipped, 0 failed** in 200 s (the 55 benchmark tests included; the extra skip is the fastembed test, since that environment lacks the `local` extra). The Windows and macOS CI jobs were not run; I only made the code skip what those platforms lack.
+
+**Not verified (step 4):** everything with the real model (including `--embedder local` in `reproduce.py`, which never ran); macOS and Windows (CI jobs for them did not run); B3 on other hardware and on PDF-heavy folders; B5 on a machine other than this sandbox.
 
 ## Not verified
 
