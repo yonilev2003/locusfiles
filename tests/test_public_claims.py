@@ -213,3 +213,54 @@ def test_the_changelog_dates_the_versions_that_are_on_pypi():
     text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "## [0.1.4] - 2026-10-07" in text and "## [0.1.3] - 2026-10-04 (yanked)" in text
     assert "still marked unreleased" not in text
+
+
+# H10: claims in the command-line help and the help articles (the interface freeze is lifted for exactly this).
+HELP_FORBIDDEN = [
+    re.compile(r"your files never leave your (machine|computer)", re.I),
+    re.compile(r"\bno telemetry\b(?!\s*(by default|unless|except|beyond|other than|when))", re.I),
+    re.compile(r"open[- ]source", re.I),
+    re.compile(r"permission-aware", re.I),
+    re.compile(r"enterprise-grade", re.I),
+    re.compile(r"works with every", re.I),
+]
+
+
+def _all_help_texts() -> dict[str, str]:
+    """`locus --help` and the help of every subcommand, at any depth, as the user sees it."""
+    import argparse
+
+    from locus.cli import build_parser
+
+    texts: dict[str, str] = {}
+
+    def walk(parser: argparse.ArgumentParser, name: str) -> None:
+        texts[name] = parser.format_help()
+        for action in parser._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                for child_name, child in action.choices.items():
+                    walk(child, f"{name} {child_name}")
+
+    walk(build_parser(), "locus")
+    return texts
+
+
+def test_the_help_texts_were_found():
+    texts = _all_help_texts()
+    assert "locus serve" in texts and "locus index" in texts and len(texts) >= 15
+
+
+@pytest.mark.parametrize("pattern", HELP_FORBIDDEN, ids=lambda p: p.pattern[:30])
+def test_no_help_text_or_article_uses_a_forbidden_phrase(pattern):
+    hits = [name for name, text in _all_help_texts().items() if pattern.search(text)]
+    for article in sorted((ROOT / "src" / "locus" / "support_kb").glob("*.md")):
+        body = re.sub(r"^keywords:.*$", "", article.read_text("utf-8"), flags=re.M)  # search keywords are not claims
+        hits += [article.name] if pattern.search(body) else []
+    security = ROOT / "SECURITY.md"
+    hits += ["SECURITY.md"] if pattern.search(security.read_text("utf-8")) else []
+    assert hits == [], f"{pattern.pattern}: {hits}"
+
+
+def test_serve_help_does_not_advertise_the_web_apps_as_supported_clients():
+    serve = _all_help_texts()["locus serve"]
+    assert not re.search(r"claude\.ai|chatgpt", serve, re.I), serve

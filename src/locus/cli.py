@@ -1245,15 +1245,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser(
         "serve",
-        help="run the MCP server on stdio (or streamable-http for a tunnel, or relay for Claude.ai web/ChatGPT)",
+        help="run the MCP server on stdio (or streamable-http for your own tunnel, or relay via the Locus service)",
     )
     p.add_argument(
         "--transport",
         choices=["stdio", "streamable-http", "relay"],
         default="stdio",
         help="stdio (default, for local MCP clients like Claude Desktop), streamable-http "
-        "(for a user-run tunnel to Claude.ai web / ChatGPT — requires LOCUS_MCP_TOKEN in .env), "
-        "or relay (Locus-hosted, outbound-only, for Claude.ai web / ChatGPT — requires "
+        "(for a tunnel you run yourself — requires LOCUS_MCP_TOKEN in .env), "
+        "or relay (through the Locus service, outbound-only — requires "
         "LOCUS_API_KEY and the `relay` extra; one computer per account serves at a time and the newest "
         "one takes over. Relay exit codes: 1 = channel lost or token not refreshed (safe to restart), "
         "2 = key rejected/revoked, subscription inactive or channel refused at start, 3 = superseded by "
