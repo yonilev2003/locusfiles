@@ -414,3 +414,21 @@ def test_bad_read_bounds_are_invalid_requests(corpus, kwargs):
     with pytest.raises(ServiceError) as err:
         engine.read_file(str(root / "b.md"), **kwargs)
     assert err.value.code == "invalid_request"
+
+
+# --- H8: the API and CLI read path refuses what the MCP tool refuses: a file that now holds a credential -------------
+
+_AWS_KEY = "AKI" + "A" + "ABCDEFGHIJKLMNOP"  # built from fragments so this file holds no credential
+
+
+def test_a_file_that_became_a_credential_is_refused_like_the_mcp_tool_refuses_it(corpus):
+    engine, root, _outside, _tmp = corpus
+    target = root / "b.md"
+    target.write_text("another indexed note about pricing " * 20 + f"\n{_AWS_KEY}\n")  # changed after indexing
+    mcp_out = _mcp_read(target)
+    assert "secret-content" in mcp_out and _AWS_KEY not in mcp_out
+    with pytest.raises(ServiceError) as caught:
+        engine.read_file(str(target))
+    assert caught.value.code == "confinement_refused"
+    assert "secret-content" in caught.value.message and _AWS_KEY not in caught.value.message
+    assert _AWS_KEY not in str(caught.value.to_dict())

@@ -36,6 +36,7 @@ from .ingest.embedder import Embedder, LocalModelUnavailable
 from .ingest.freshness import freshen_for_serve
 from .ingest.parsers import parse_file, read_pdf
 from .ingest.store import Hit, VectorStore, _under
+from .policy import secret_content
 
 SCHEMA_QUERY = "locus.query.v1"
 SCHEMA_SOURCES = "locus.sources.v1"
@@ -418,6 +419,11 @@ class Engine:
             if blocked := guard.read_refusal(path):
                 raise ServiceError(
                     "confinement_refused", f"{blocked}. It changed while it was being read, so nothing was returned."
+                )
+            if secret_content(text):  # a file that became a credential after indexing, as in `locus_read_file`
+                raise ServiceError(
+                    "confinement_refused",
+                    f"{path!r} holds what looks like a credential (secret-content), so it was not returned.",
                 )
         end = start_char + max_chars
         more = end < len(text)
