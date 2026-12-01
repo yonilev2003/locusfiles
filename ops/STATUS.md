@@ -135,6 +135,20 @@ Checked: the engine's own command line (`index`, `query`, `query --json`, `sourc
 
 **Not checked:** the local embedder with its model present (the model host is blocked), so ONNX Runtime and fastembed runtime behaviour is untested here; PDF and DOCX parsing (the folder is md and txt); `locus serve` (MCP over stdio), `watch`, `sync-notion`, the hosted and managed embedders (which send text by design); any egress from native code in the Python-guard mode; macOS and Windows (the namespace check is Linux only; the Python guard is portable but was not run there); a larger folder.
 
+### B4 with the on-device model present (night run, 2026-12-01; `bench/results/b4-no-egress-local.json`)
+
+`python bench/b4_no_egress.py --embedder local` with `intfloat/multilingual-e5-small` already on disk (`FASTEMBED_CACHE_PATH` set; the model had been downloaded earlier, from a different step). Same 6 commands (`index`, `query`, `query --json`, `sources`, `read`, `stats`) on the same generated 12-file folder, under three guards:
+
+| mode | result |
+|---|---|
+| Python guard, `HF_HUB_OFFLINE` not set | **PASS**: 0 connection attempts or name lookups, 6 of 6 commands exit 0 |
+| Python guard with `HF_HUB_OFFLINE=1` | **PASS**: 0 attempts, 6 of 6 |
+| network namespace (`unshare -n`, no network at all) | **PASS**: 6 of 6 commands succeed, 0 attempts recorded |
+
+The 4 canaries behave as expected again (documentation address, name lookup and configured proxy are recorded; loopback is not). So, with the model on disk, indexing 12 files and searching them made no outbound connection in the Python code, **including when `HF_HUB_OFFLINE` is not set** (the model loader does not look for updates once the files are present, in this version), and the commands also work with no network at all. This closes the gap named in step 4 ("the local embedder with its model present") for the CLI path.
+
+**Not checked:** egress from native code in the Python-guard modes (the namespace mode shows the commands work without a network, not that nothing was attempted); `locus serve` (MCP over stdio), `watch`, `sync-notion`, the hosted and managed embedders (they send text by design); PDF and DOCX parsing (the folder is Markdown and text); the first model download (it does contact the model host, by design); a different fastembed or onnxruntime version (here 0.9.1 and 1.32.0); macOS and Windows; a larger folder. One run, so no repeat was compared (the result is pass/fail with zero counts, not a rate).
+
 ### B3: scale (`python bench/b3_scale.py`, result in `bench/results/b3-hash.json` = run A)
 
 Generated corpus (invented words, a third in a non-Latin script, 600 to 1,200 words per document, seed 20261201), so it measures volume, not quality. Machine: Intel Xeon 2.30 GHz, 4 vCPUs, 16 GB RAM, Linux 6.18 virtual machine, Python 3.13.18, locusfiles 0.2.0rc3, chromadb 1.5.9, onnxruntime 1.32.0, fastembed 0.9.1.

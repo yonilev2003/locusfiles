@@ -1,0 +1,122 @@
+{
+ "canaries": {
+  "caught_as_expected": true,
+  "tests": {
+   "connect to 127.0.0.1:9 (loopback, must NOT be caught)": {
+    "recorded": 0
+   },
+   "connect to 192.0.2.1:9 (documentation address)": {
+    "recorded": 1
+   },
+   "connect to the configured proxy (loopback, must be caught)": {
+    "recorded": 1
+   },
+   "lookup of canary.invalid": {
+    "recorded": 1
+   }
+  }
+ },
+ "embedder": "local:intfloat/multilingual-e5-small (the on-device model, already on disk)",
+ "network_namespace": {
+  "connection_attempts": [],
+  "passed": true,
+  "steps": {
+   "index": {
+    "exit_code": 0,
+    "stderr_tail": [
+     "seen=12 indexed=12 skipped=0 removed=0 chunks=12 errors=0"
+    ]
+   },
+   "query": {
+    "exit_code": 0,
+    "stderr_tail": []
+   },
+   "query --json": {
+    "exit_code": 0,
+    "stderr_tail": []
+   },
+   "read": {
+    "exit_code": 0,
+    "stderr_tail": []
+   },
+   "sources": {
+    "exit_code": 0,
+    "stderr_tail": [
+     "total: 12 file(s) in scope (12 in the whole index)"
+    ]
+   },
+   "stats": {
+    "exit_code": 0,
+    "stderr_tail": []
+   }
+  }
+ },
+ "python_guard": {
+  "connection_attempts": [],
+  "passed": true,
+  "steps": {
+   "index": {
+    "exit_code": 0,
+    "stderr_tail": [
+     "seen=12 indexed=12 skipped=0 removed=0 chunks=12 errors=0"
+    ]
+   },
+   "query": {
+    "exit_code": 0,
+    "stderr_tail": []
+   },
+   "query --json": {
+    "exit_code": 0,
+    "stderr_tail": []
+   },
+   "read": {
+    "exit_code": 0,
+    "stderr_tail": []
+   },
+   "sources": {
+    "exit_code": 0,
+    "stderr_tail": [
+     "total: 12 file(s) in scope (12 in the whole index)"
+    ]
+   },
+   "stats": {
+    "exit_code": 0,
+    "stderr_tail": []
+   }
+  }
+ },
+ "python_guard_hf_offline": {
+  "connection_attempts": [],
+  "passed": true,
+  "steps": {
+   "index": {
+    "exit_code": 0,
+    "stderr_tail": [
+     "seen=12 indexed=12 skipped=0 removed=0 chunks=12 errors=0"
+    ]
+   },
+   "query": {
+    "exit_code": 0,
+    "stderr_tail": []
+   },
+   "query --json": {
+    "exit_code": 0,
+    "stderr_tail": []
+   },
+   "read": {
+    "exit_code": 0,
+    "stderr_tail": []
+   },
+   "sources": {
+    "exit_code": 0,
+    "stderr_tail": [
+     "total: 12 file(s) in scope (12 in the whole index)"
+    ]
+   },
+   "stats": {
+    "exit_code": 0,
+    "stderr_tail": []
+   }
+  }
+ }
+}
