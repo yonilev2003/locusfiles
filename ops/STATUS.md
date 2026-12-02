@@ -256,6 +256,19 @@ Decision: the change stays (2.5 to 2.7 times faster on many small files, retriev
 
 Development and test agree (0.567 and 0.567; 0.251 and 0.247), as they should when nothing was tuned. These are English-only numbers from datasets under MIT (FinQA) and CC BY 4.0 (QASPER, per its card) and are the first publishable real-model B1 numbers. Read them with the error analysis above: they are lower bounds, because most questions do not identify their document. They were measured on this sandbox (4 vCPU, Python 3.13, fastembed 0.9.1); three loads gave the same recall each time here (the variation seen with the test embedder did not appear with the real model on these runs). **Not verified:** other languages (not measured here, by decision); macOS and Windows; other onnxruntime versions; the effect of the cap on file size or PDFs (both corpora are plain text).
 
+## Calibration of the embedding pipeline against the model card (night run, branch `cloud/15-calibration`)
+
+`bench/calibrate_mteb.py --task <t>`: the shipped model embeds an MTEB retrieval task with the same `embed_documents` / `embed_query` the indexer and `locus query` call, cosine over the whole corpus, nDCG@10 on the test queries as BEIR and MTEB compute it (a document with the query's own id is skipped), compared with the figure on the model card of `intfloat/multilingual-e5-small` (its `model-index` block). Tasks: ArguAna and SCIDOCS (Hub tag CC BY-SA 4.0; the other candidates SciFact, FiQA, Quora were tagged `unknown` and NFCorpus, Touche2020 had no tag, so they were not used). `bench/results/calibration-mteb.json`.
+
+| task | documents | queries | ours (nDCG@10) | model card | difference |
+|---|---|---|---|---|---|
+| ArguAna | 8,674 | 1,406 | 37.44 | 39.06 | -1.62 |
+| SCIDOCS | 25,657 | 1,000 | 13.99 | 13.89 | +0.09 |
+
+Reading: the pipeline is not broken. A missing `query:` or `passage:` prefix, wrong pooling or a wrong truncation would cost many points, not 0.1 to 1.6; SCIDOCS matches the card to a tenth of a point. ArguAna is 1.6 points lower. A plausible cause (a hypothesis, not tested here): the shipped build is the int8-quantized ONNX file (`onnx/model_qint8_avx512_vnni.onnx`, `src/locus/ingest/embedder.py`) while the card's figures come from the original full-precision model; ArguAna has long, argumentative passages where the quantization error may matter more. The same quantization may also explain the batch-composition finding above (a dynamically quantized model scales activations per batch), but that too is untested; a full-precision run (`sentence-transformers`, not installed here) would settle both. **Not verified:** other tasks and languages; whether 1.6 points on ArguAna matters for the product's own questions; the card's own protocol details (sequence length, batch size). These scores are on public data under the licences above, but they check our pipeline and are not offered as a benchmark of the model.
+
+**Combined folder (FinQA pages and QASPER papers in one index, 4,374 files; same real-model runs, 3 loads):** development 734 of 1,888 (0.389; 0.367 to 0.411), MRR@5 0.277; test, once, 977 of 2,598 (0.376; 0.358 to 0.395), MRR@5 0.274. Mixing the two corpora lowers each one's recall (FinQA alone 0.567, QASPER alone 0.25 on test: the combined number is below their question-weighted mean of about 0.38 by a small amount only), as one would expect from more distractors. The committed combined rows print "4374 / 2" under "files indexed / in corpus": the second number counted top-level folders (2) instead of files; fixed in `bench/b1.py` for future runs, the committed result files keep the old value.
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.
