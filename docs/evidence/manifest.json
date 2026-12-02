@@ -1,0 +1,250 @@
+{
+ "commit": "04d2abf8476c912ca0665a61dc996915e6565611",
+ "files": [
+  {
+   "command": "python bench/audit_pdf_coverage.py --embedder hash",
+   "file": "b1-financebench-coverage.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/b1-financebench-coverage.json",
+     "sha256": "e89d9d23a23a593e81ed4e17b38f97f2e7245b80546efacb90c9915fe99db7e6"
+    }
+   ],
+   "kind": "copy",
+   "rebuilt_in_this_run": false,
+   "sha256": "6b6f46c5854908bebe76c0c4d45818ce781529ddcbeb72c78ea684ab9370ca19",
+   "volatile_fields": []
+  },
+  {
+   "command": "python bench/b1.py --embedder hash",
+   "file": "b1-hash.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/b1-hash.json",
+     "sha256": "9b2613ec769d4816ecd4b4fed6dd0a46325807c876b48b1e92c0b9343c40a3cf"
+    },
+    {
+     "committed": true,
+     "path": "bench/public/pinned.json",
+     "sha256": "3788b3dd6d34fee47a3115fabb8e847b884235959b569ea06559e5f3028a82ff"
+    }
+   ],
+   "kind": "b1",
+   "rebuilt_in_this_run": false,
+   "sha256": "b177e019439f2426851d519423710b567c8dcf60784ecd6e23f2ba4151131819",
+   "volatile_fields": []
+  },
+  {
+   "command": "python bench/b1.py --embedder local --split dev",
+   "file": "b1-local-dev.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/b1-local-dev.json",
+     "sha256": "29f59f380084ec690189ae1a002089bd3fec0dff6f9fe2e701dd24b6e13dc58a"
+    },
+    {
+     "committed": true,
+     "path": "bench/public/pinned.json",
+     "sha256": "3788b3dd6d34fee47a3115fabb8e847b884235959b569ea06559e5f3028a82ff"
+    }
+   ],
+   "kind": "b1",
+   "rebuilt_in_this_run": false,
+   "sha256": "f922bbbe0f28e0ddd6e3a52fa8a9027c68ec6b02e8dcfa7cdd68c0c308afdc96",
+   "volatile_fields": []
+  },
+  {
+   "command": "python bench/b1.py --embedder local",
+   "file": "b1-local.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/b1-local.json",
+     "sha256": "175fd99c9b574958cce31ef51d886457082d58f2f325eaffa2cbeb1b17f76dbf"
+    },
+    {
+     "committed": true,
+     "path": "bench/public/pinned.json",
+     "sha256": "3788b3dd6d34fee47a3115fabb8e847b884235959b569ea06559e5f3028a82ff"
+    }
+   ],
+   "kind": "b1",
+   "rebuilt_in_this_run": false,
+   "sha256": "56351593462eabc4c9d047fb497bd84d6dcb2bed60f445a7ab09b3191bc724e7",
+   "volatile_fields": []
+  },
+  {
+   "command": "python bench/b3_scale.py --embedder hash --sizes 1000 10000",
+   "file": "b3-hash.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/b3-hash.json",
+     "sha256": "041d95f34a0108d6daa24e5b6553b7fd25e950551f49b0ee7abcf021e18ca42e"
+    }
+   ],
+   "kind": "b3",
+   "rebuilt_in_this_run": false,
+   "sha256": "b16f063239b165640843359ad868f06eb01946d1d10e32d74d8214bbe48a1f86",
+   "volatile_fields": ["files_per_second", "index_peak_rss_mb", "index_seconds", "query_first_ms", "query_p50_ms", "query_p95_ms", "single_cli_query_seconds"]
+  },
+  {
+   "command": "python bench/b3_scale.py --embedder local --sizes 1000 10000",
+   "file": "b3-local.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/b3-local.json",
+     "sha256": "2a635425303e88e0fc40c3b6d3777ff2d266c2eb59874447e52bf810bc23ea22"
+    }
+   ],
+   "kind": "b3",
+   "rebuilt_in_this_run": false,
+   "sha256": "f887da9fea479438dccfeb0ecb839ffa2373db2e34fc0a56451701380a5105c9",
+   "volatile_fields": ["files_per_second", "index_peak_rss_mb", "index_seconds", "query_first_ms", "query_p50_ms", "query_p95_ms", "single_cli_query_seconds"]
+  },
+  {
+   "command": "python bench/b4_no_egress.py",
+   "file": "b4-no-egress-local.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/b4-no-egress-local.json",
+     "sha256": "b7965055788fcdb5e63542da1ebb8f366246261d64f604539b2c7d825ecdbe68"
+    }
+   ],
+   "kind": "b4",
+   "rebuilt_in_this_run": false,
+   "sha256": "95a230a2a37d0c108e848796d54b46de5f4443224e050fc0b4b385babba1b279",
+   "volatile_fields": []
+  },
+  {
+   "command": "python bench/b4_no_egress.py",
+   "file": "b4-no-egress.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/b4-no-egress.json",
+     "sha256": "dd7e3c989a0f32942988b718dd315a37dbbf5446127a2f26e11758b0a15bbc4d"
+    }
+   ],
+   "kind": "b4",
+   "rebuilt_in_this_run": false,
+   "sha256": "368f1bf17518579248b3f68ed62b5dc677d09dc1657fe8bde77e4ca83892e231",
+   "volatile_fields": []
+  },
+  {
+   "command": "python scripts/rebuild_evidence.py --offline",
+   "file": "b5-reproduce.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/reproduce.py",
+     "sha256": "f481df8e9b4a15e6fba78cf51aca714cd496fac82fc3b5c074696f0a92f06dc5"
+    }
+   ],
+   "kind": "b5",
+   "rebuilt_in_this_run": false,
+   "sha256": "6f0e4cfb3227cc634ffbff87477671a8ba0e4392ccdab942fa2ae53e8e05d29b",
+   "volatile_fields": []
+  },
+  {
+   "command": "python bench/batch_equivalence.py --embedder local",
+   "file": "batch-equivalence-local.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/batch-equivalence-local.json",
+     "sha256": "01af73bede55543116ee0c87a76c5b3fd23a495aec2386193f98f3f792f4be47"
+    }
+   ],
+   "kind": "copy",
+   "rebuilt_in_this_run": false,
+   "sha256": "796456f6d30a8052d4f6d1ac08e954a0a47ef5165f6e8b681d355ab99e642ac1",
+   "volatile_fields": []
+  },
+  {
+   "command": "python bench/calibrate_mteb.py --task <arguana|scidocs>",
+   "file": "calibration-mteb.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/calibration-mteb.json",
+     "sha256": "d8c406ed2f07f28054438af3149084681994e45c8c60b65b83f42f9f57d5063d"
+    }
+   ],
+   "kind": "copy",
+   "rebuilt_in_this_run": false,
+   "sha256": "8acbe8ad8b00aa7ce04904a11220b3a071ec24d25ab0ba29c56ffb984a078c83",
+   "volatile_fields": []
+  },
+  {
+   "command": "python bench/lift_kit.py draw",
+   "file": "lift-drawn.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/lift-drawn.json",
+     "sha256": "23ee4d443660ff8bd6afa8fd37a7d2d063640a59f585894efc339013b3a9ab55"
+    }
+   ],
+   "kind": "copy",
+   "rebuilt_in_this_run": false,
+   "sha256": "62f5c770692da8243f4b4b7ff8cde9deb6c26f16306e29979eb4400f98b70ae7",
+   "volatile_fields": []
+  },
+  {
+   "command": "python bench/quantization_check.py --pages 48 --arguana",
+   "file": "quantization-check.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/quantization-check.json",
+     "sha256": "502db69d337ff713cc7912fe2bad1e0eb089a65502c10c25aca3ef5de8fd1ded"
+    }
+   ],
+   "kind": "copy",
+   "rebuilt_in_this_run": false,
+   "sha256": "8a6385f721c03424f9da9c9305c51fd98078d82d824abad238d513d8b2648d50",
+   "volatile_fields": []
+  },
+  {
+   "command": "not rebuildable from this commit: a copy of `python bench/throughput.py --embedder local` measured before the indexer batched small files (commit 995b8d8); the script now measures the batched path",
+   "file": "throughput-local-one-file-at-a-time.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/throughput-local-one-file-at-a-time.json",
+     "sha256": "658b3de7005e8995f0cd54907ba262eb9ee88c003825628b47c1c9aa9a23c0c5"
+    }
+   ],
+   "kind": "copy",
+   "rebuilt_in_this_run": false,
+   "sha256": "c85c80799f0d7b07a6996a3271a4517f7c8ef75fe87db9bce5b0c7b488184537",
+   "volatile_fields": []
+  },
+  {
+   "command": "python bench/throughput.py --embedder local",
+   "file": "throughput-local.json",
+   "inputs": [
+    {
+     "committed": true,
+     "path": "bench/results/throughput-local.json",
+     "sha256": "392cc8f909e82c2aeec550d84c10b3fb328f8d2041811e0b5c2585f15de1d5e1"
+    }
+   ],
+   "kind": "copy",
+   "rebuilt_in_this_run": false,
+   "sha256": "bf519fb59c20d7e9620760bd6d29253d471b8d9f4b0a98c7ef22e35a25b4ca01",
+   "volatile_fields": []
+  }
+ ],
+ "manifest_version": 1,
+ "mode": "offline",
+ "rebuild_with": "python scripts/rebuild_evidence.py [--quick] [--embedder hash|local]",
+ "regenerate_with": "python scripts/rebuild_evidence.py --offline",
+ "tracked_files_modified": false
+}

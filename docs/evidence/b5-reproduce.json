@@ -1,0 +1,16 @@
+{
+ "all_b1_tables_consistent": true,
+ "evidence_version": 1,
+ "mode": "offline",
+ "name": "b5-reproduce",
+ "note": "No benchmark was run. The tables were regenerated from the committed results; `all_b1_tables_consistent` recomputes each B1 headline from its stored per-question ranks.",
+ "rebuild": null,
+ "tolerances": {
+  "b3_index_size_relative": 0.1,
+  "b3_known_item_percentage_points": 5.0,
+  "counts_verdicts_and_lift_ids": "exact",
+  "mrr_at_5_absolute": 0.01,
+  "recall_at_1_and_5_percentage_points": 2.0,
+  "timings": "shown, never compared"
+ }
+}

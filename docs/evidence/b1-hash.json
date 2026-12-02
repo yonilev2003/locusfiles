@@ -1,0 +1,85 @@
+{
+ "datasets": {
+  "financebench": {
+   "consistency": {
+    "all": true,
+    "mrr_at_5_matches_ranks": true,
+    "ranks_cover_every_question": true,
+    "recall_at_1_matches_ranks": true,
+    "recall_at_5_matches_ranks": true,
+    "wilson95_matches_counts": true
+   },
+   "embedder": "hash-256",
+   "files_in_corpus": 360,
+   "files_indexed": 355,
+   "files_not_indexed": ["INTEL_2017_10K.pdf", "INTEL_2018_10K.pdf", "INTEL_2019_10K.pdf", "INTEL_2023_8K_dated-2023-02-10.pdf", "INTEL_2023_8K_dated-2023-08-16.pdf"],
+   "index_errors": 2,
+   "language": "en",
+   "loads": 5,
+   "mrr_at_5": 0.022222,
+   "mrr_at_5_over_loads": [0.02222, 0.02222, 0.02222, 0.02222, 0.02222],
+   "n_questions": 150,
+   "pdf_no_text": 0,
+   "pdf_truncated": 14,
+   "questions_whose_file_is_not_indexed": 0,
+   "recall_at_1": {
+    "k": 2,
+    "n": 150,
+    "rate": 0.013333,
+    "wilson95": [0.003664, 0.047308]
+   },
+   "recall_at_5": {
+    "k": 6,
+    "n": 150,
+    "rate": 0.04,
+    "wilson95": [0.018459, 0.084515]
+   },
+   "recall_at_5_over_loads": [6, 6, 6, 6, 6],
+   "split": null
+  },
+  "parashoot": {
+   "consistency": {
+    "all": true,
+    "mrr_at_5_matches_ranks": true,
+    "ranks_cover_every_question": true,
+    "recall_at_1_matches_ranks": true,
+    "recall_at_5_matches_ranks": true,
+    "wilson95_matches_counts": true
+   },
+   "embedder": "hash-256",
+   "files_in_corpus": 493,
+   "files_indexed": 493,
+   "files_not_indexed": [],
+   "index_errors": 0,
+   "language": "non-en",
+   "loads": 5,
+   "mrr_at_5": 0.211626,
+   "mrr_at_5_over_loads": [0.20224, 0.20728, 0.21112, 0.21163, 0.2126],
+   "n_questions": 1025,
+   "pdf_no_text": 0,
+   "pdf_truncated": 0,
+   "questions_whose_file_is_not_indexed": 0,
+   "recall_at_1": {
+    "k": 162,
+    "n": 1025,
+    "rate": 0.158049,
+    "wilson95": [0.136999, 0.181653]
+   },
+   "recall_at_5": {
+    "k": 317,
+    "n": 1025,
+    "rate": 0.309268,
+    "wilson95": [0.281729, 0.338232]
+   },
+   "recall_at_5_over_loads": [306, 315, 317, 320, 321],
+   "split": null
+  }
+ },
+ "evidence_version": 1,
+ "kind": "b1",
+ "name": "b1-hash",
+ "quick_run": false,
+ "rebuilt_in_this_run": false,
+ "source": "bench/results/b1-hash.json",
+ "source_sha256": "9b2613ec769d4816ecd4b4fed6dd0a46325807c876b48b1e92c0b9343c40a3cf"
+}

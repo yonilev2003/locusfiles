@@ -1,0 +1,29 @@
+{
+ "evidence_version": 1,
+ "kind": "copy",
+ "name": "quantization-check",
+ "quick_run": false,
+ "rebuilt_in_this_run": false,
+ "result": {
+  "fp32": {
+   "alone_twice_largest_difference": 0.0,
+   "arguana_ndcg_at_10": 39.17,
+   "file": "onnx/model.onnx",
+   "largest_component_difference": 0.0,
+   "mean_cosine_alone_vs_batch32": 1.0,
+   "min_cosine_alone_vs_batch32": 1.0
+  },
+  "int8": {
+   "alone_twice_largest_difference": 0.0,
+   "arguana_ndcg_at_10": 37.82,
+   "file": "onnx/model_qint8_avx512_vnni.onnx",
+   "largest_component_difference": 0.01342,
+   "mean_cosine_alone_vs_batch32": 0.99752,
+   "min_cosine_alone_vs_batch32": 0.99639
+  },
+  "model": "intfloat/multilingual-e5-small",
+  "pages": 48
+ },
+ "source": "bench/results/quantization-check.json",
+ "source_sha256": "502db69d337ff713cc7912fe2bad1e0eb089a65502c10c25aca3ef5de8fd1ded"
+}

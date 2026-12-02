@@ -1,0 +1,85 @@
+{
+ "evidence_version": 1,
+ "kind": "copy",
+ "name": "throughput-local",
+ "quick_run": false,
+ "rebuilt_in_this_run": false,
+ "result": {
+  "embedder": "local:intfloat/multilingual-e5-small",
+  "embedder_alone": {
+   "1": {
+    "passages_per_second": 51.5,
+    "seconds": 4.97
+   },
+   "128": {
+    "passages_per_second": 90.9,
+    "seconds": 2.82
+   },
+   "16": {
+    "passages_per_second": 94.3,
+    "seconds": 2.71
+   },
+   "2": {
+    "passages_per_second": 64.4,
+    "seconds": 3.97
+   },
+   "256": {
+    "passages_per_second": 92.1,
+    "seconds": 2.78
+   },
+   "32": {
+    "passages_per_second": 89.1,
+    "seconds": 2.87
+   },
+   "4": {
+    "passages_per_second": 81.5,
+    "seconds": 3.14
+   },
+   "64": {
+    "passages_per_second": 92.3,
+    "seconds": 2.77
+   },
+   "8": {
+    "passages_per_second": 86.6,
+    "seconds": 2.96
+   }
+  },
+  "few_large_files": {
+   "embedder_calls": 3,
+   "files": 3,
+   "passages": 860,
+   "passages_per_second": 21.5,
+   "seconds": 39.95,
+   "seconds_everything_else": 0.17,
+   "seconds_in_embedder": 38.55,
+   "seconds_in_store_upsert": 1.23,
+   "store_upsert_calls": 3
+  },
+  "machine": {
+   "chromadb": "1.5.9",
+   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+   "cpus": 4,
+   "fastembed": "0.9.1",
+   "locusfiles": "0.2.0rc3",
+   "onnxruntime": "1.32.0",
+   "os": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+   "pypdfium2": "5.15.2",
+   "python": "3.13.18",
+   "ram_mb": 16087
+  },
+  "many_small_files": {
+   "embedder_calls": 7,
+   "files": 200,
+   "passages": 200,
+   "passages_per_second": 55.3,
+   "seconds": 3.62,
+   "seconds_everything_else": 0.52,
+   "seconds_in_embedder": 2.8,
+   "seconds_in_store_upsert": 0.3,
+   "store_upsert_calls": 7
+  },
+  "text": "generated from Python's own documentation"
+ },
+ "source": "bench/results/throughput-local.json",
+ "source_sha256": "392cc8f909e82c2aeec550d84c10b3fb328f8d2041811e0b5c2585f15de1d5e1"
+}
