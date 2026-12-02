@@ -1,10 +1,10 @@
 name: CI
 
-# Pull requests and manual runs get CI; main runs on every merge. A newer push to the same PR
-# cancels the older run. `test` and `gitleaks` always run.
+# Pull requests and manual runs get CI; main runs on every merge, and so does a push to a cloud/* branch. A newer
+# push to the same PR or branch cancels the older run. `test` and `gitleaks` always run.
 on:
   push:
-    branches: [main]
+    branches: [main, "cloud/**"]
   pull_request:
   workflow_dispatch:
 
