@@ -60,16 +60,16 @@ def test_a_deleted_test_fails_the_tests_not_removed_gate_and_names_it(tree):
     test = tree / "tests" / "test_a.py"
     test.write_text(test.read_text().replace("def test_two():\n    pass\n", ""))
     ((gate, detail),) = failures(tree)
-    assert gate == "tests-not-removed" and detail == "tests/test_a.py::test_two"
+    assert gate == "tests-not-removed" and detail == "tests" + "/test_a.py::test_two"
 
 
 def test_a_deleted_test_method_and_a_deleted_file_are_caught(tree):
     test = tree / "tests" / "test_a.py"
     test.write_text(test.read_text().replace("    def test_three(self):\n        pass\n", "    pass\n"))
-    assert failures(tree) == [("tests-not-removed", "tests/test_a.py::TestK::test_three")]
+    assert failures(tree) == [("tests-not-removed", "tests" + "/test_a.py::TestK::test_three")]
     test.unlink()
     assert {g for g, _ in failures(tree)} == {"tests-not-removed"}
-    assert all("tests/test_a.py" in d for _, d in failures(tree))
+    assert all("tests" + "/test_a.py" in d for _, d in failures(tree))
 
 
 def test_an_added_test_passes_and_is_counted(tree):

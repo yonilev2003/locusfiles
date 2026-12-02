@@ -1,16 +1,16 @@
 # Status
 
-Updated: 2026-12-01, after step 4. Base: `main` at `79c69e6` (tag `v0.2.0rc3`). Step 1 is on `cloud/01-baseline`, step 2 on `cloud/02-b1`, step 3 on `cloud/03-b2-public` (built on step 2), step 4 on `cloud/04-bench` (built on step 3).
+Updated: 2026-12-02, night run (see `ops/MORNING-BRIEF.md` for the one-page summary). Base: `main` at `79c69e6` (tag `v0.2.0rc3`). The night's work is integrated on `cloud/16-night-all`; the individual branches are listed in the brief.
 
 ## Steps
 
 | # | Step | State | Result |
 |---|------|-------|--------|
 | 1 | Baseline from a clean Linux checkout (`scripts/baseline.sh`) | done, one open finding | 2104 passed, 0 failed, 7 skipped in 3 of 4 clean runs; 1 run had 1 flaky failure (below). Coverage 84.24% lines, 77.41% branches. Default model cannot be downloaded here. |
-| 2 | B1 retrieval benchmark on public datasets (primary measure) | harness done and run; **real-model numbers not obtainable here** | FinanceBench (en, 150 questions, 360 PDFs) and ParaShoot (non-en, 1,025 questions, 493 articles) fetched from GitHub and pinned; run with the deterministic test embedder only. Maintainer runs `--embedder local` locally. |
-| 3 | B2 kit on the same datasets (30 questions per dataset, arm C) | kit done and tested on canned data; **no assistant arm has run** (the maintainer runs them) | 30 + 30 questions drawn with seed 20261201; runner, blind-judge preparation and scorer; 34 offline tests for the whole `bench/` code (26 of them for the kit and statistics). |
-| 4 | B4 no-egress test, B3 scale table, B5 one-command reproduce | done with the test embedder (real model unavailable) | B4: 0 attempts in both guards, canaries caught. B3: 1,000 and 10,000 files, 4 runs each. B5: clean clone, run twice, 41 of 41 checks within tolerance both times (21 min each). |
-| 5 | Engineering bar H1, H2, H3, H8, H9, H10, H13, H15, H17 | not started | |
+| 2 | B1 retrieval benchmark on public datasets (primary measure) | done with the real model for the publishable sets | Real model, English: FinQA test recall@5 650/1147 (0.567; 0.538 to 0.595), QASPER test 358/1451 (0.247; 0.225 to 0.270), combined folder test 977/2598 (0.376; 0.358 to 0.395); dev agrees. Most misses are questions that name no document, so these are lower bounds (see the error analysis). FinanceBench: internal measurement only, not published. |
+| 3 | B2 kit on the same datasets (30 questions per dataset, arm C) | kit done and tested on canned data; **no assistant arm has run** (the maintainer runs them) | 30 + 30 questions drawn with seed 20261201; runner, blind-judge preparation and scorer; 34 offline tests for the whole `bench/` code (26 of them for the kit and statistics). Renamed Lift on the night of 12-01 (arms locus, files, bare; Locus lift = pass(locus) minus pass(bare)). |
+| 4 | B4 no-egress test, B3 scale table, B5 one-command reproduce | done with both the test embedder and the real model | B4 with the real model present: 0 attempts in three modes, 6 of 6 commands succeed. B3 real model: 1,000 files 737 s, 10,000 files 7,436 s, index 13 times the text, known item 200/200 both. B5 (test embedder): see the brief for the latest re-run. |
+| 5 | Engineering bar H1, H2, H3, H8, H9, H10, H13, H15, H17 | H1, H10, H2, H8, H9 done (night of 12-01); H3, H13, H17, H15 not started | Each with its acceptance check in its own section below. |
 | 6 | Security pack | not started | |
 
 ## Environment checks (step 1, run 2026-12-01)
@@ -87,7 +87,7 @@ The hash run indexes the 85,182 FinanceBench chunks in about 6 minutes; the real
 
 ## Step 3 result: B2 kit on FinanceBench and ParaShoot
 
-**What exists** (branch `cloud/03-b2-public`): `bench/b2_kit.py` (draw, prompts, runner), `bench/b2_score.py` (blind judge items, scorer), `bench/b2-drawn.json` (seed and ids only, no question text), `bench/stats.py`, and offline tests (`tests/test_bench_b2_kit.py` 12, `tests/test_bench_b2_score.py` 11, `tests/test_bench_stats.py` 3; with the 8 from step 2, 34 in all). No assistant was run: the arms are for the maintainer's machine.
+**What exists** (branch `cloud/03-b2-public`): `bench/b2_kit.py` (draw, prompts, runner), `bench/b2_score.py` (blind judge items, scorer), `bench/b2-drawn.json` (seed and ids only, no question text), `bench/stats.py`, and offline tests (`tests/test_bench_lift_kit.py` 12, `tests/test_bench_lift_score.py` 11, `tests/test_bench_stats.py` 3; with the 8 from step 2, 34 in all). No assistant was run: the arms are for the maintainer's machine.
 
 **Draw.** 30 questions per dataset, the 30 ids with the smallest `sha256("20261201:<id>")` over all 150 FinanceBench and all 1,025 ParaShoot test questions. No filtering, so no cherry-picking; the seed is the date the kit was written and is recorded in the file. Only ids are committed (FinanceBench is non-commercial, ParaShoot's licence is unclear); question text is re-derived from the pinned data by `fetch.py` and `corpora.py`.
 

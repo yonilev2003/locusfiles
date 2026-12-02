@@ -94,7 +94,7 @@ def test_names(root: Path) -> dict[str, list[str]]:
                 for m in cls.body
                 if isinstance(m, ast.FunctionDef | ast.AsyncFunctionDef) and m.name.startswith("test")
             ]
-        found[str(path.relative_to(root))] = sorted(names)
+        found[path.relative_to(root).as_posix()] = sorted(names)
     return found
 
 
