@@ -12,7 +12,10 @@ With the on-device embedder and its model already on disk, `index`, `query`, `qu
 `stats` ran on a generated 12-file folder under three checks. **None of the 18 command runs made a connection or a
 name lookup that the Python-level guard could see, and all 18 succeeded** (six commands in each of the three modes).
 That held with `HF_HUB_OFFLINE` unset and with it set to `1`, and the same six commands also worked with no network
-at all. The guard is shown to catch connections by four canaries. What this does **not** show is listed in section 6;
+at all. The guard is shown to catch connections by canaries: three without a proxy variable in the environment, four
+with one (section 2). A separate extension run (section 5, committed script and output, **one run**) saw no attempt
+from `status`, `doctor`, `feedback --print`, `setup --list`, `license` or a five-request `locus serve` session, and saw
+the two assistant-reachable requests of `telemetry.md`. What this does **not** show is listed in section 6;
 the largest items are native code inside libraries, `locus watch`, `locus sync-notion`, the hosted embedders (which
 send text by design), PDF and Word files, a first model download, and any operating system but Linux.
 
@@ -51,17 +54,21 @@ A pass needs all six commands to exit 0 and the guard log to be empty (`:112-114
 
 ### The canaries (the check can fail)
 
-`canaries()` (`:117-141`) runs four tiny programs under the guard and requires the first three to be recorded and the
-last not:
+`canaries()` (`:117-141`) runs tiny programs under the guard and requires the first ones to be recorded and the
+loopback one not. **The number of canaries depends on the environment:** the proxy canary is added only when
+`HTTPS_PROXY` or `https_proxy` is set (`:126-127`). With no proxy variable there are **three** canaries; with one
+there are **four**. Both committed runs were made with a proxy variable set, so they have four.
 
-| Canary | Required | Result in both committed runs |
-|---|---|---|
-| connect to `192.0.2.1:9` (documentation address) | recorded | recorded 1 |
-| look up `canary.invalid` | recorded | recorded 1 |
-| connect to the configured proxy on loopback | recorded | recorded 1 |
-| connect to `127.0.0.1:9` | not recorded | recorded 0 |
+| Canary | Required | Result in both committed runs | Present |
+|---|---|---|---|
+| connect to `192.0.2.1:9` (documentation address) | recorded | recorded 1 | always |
+| look up `canary.invalid` | recorded | recorded 1 | always |
+| connect to the configured proxy on loopback | recorded | recorded 1 | only with `HTTPS_PROXY` or `https_proxy` set |
+| connect to `127.0.0.1:9` | not recorded | recorded 0 | always |
 
-`caught_as_expected: true` in both result files. The B4 notes recorded with the results also say that mutating the guard
+`caught_as_expected: true` in both result files. A repeat of the benchmark in an environment with no proxy variable
+checks the same thing with one canary fewer; the guard's treatment of a proxy as non-local (`sitecustomize.py:25-49`)
+is then not exercised by the benchmark. The B4 notes recorded with the results also say that mutating the guard
 (logging without refusing, treating the proxy as local, skipping lookups) made the guard's tests fail; that
 mutation run is not repeated here.
 
@@ -135,9 +142,12 @@ reproduces on this commit.
 
 ## 5. Extension run on 2026-12-02: more commands under the same guard
 
-Not part of the benchmark code and not committed: throw-away scripts in the session scratch folder that reuse
-`bench/b4_no_egress.py`'s corpus and environment helpers and its unchanged guard (test embedder, Python guard only,
-no namespace). Results:
+Committed and repeatable: `scripts/egress_extension_run.py` (it imports `bench/b4_no_egress.py` for the generated
+corpus and the guard environment and does not change it) and its output, `docs/security/egress-extension-run.txt`,
+made by `python scripts/egress_extension_run.py > docs/security/egress-extension-run.txt`. Test embedder, Python-level
+guard only, no network namespace, Linux, one run. About 10 seconds. The output file records whether a proxy variable
+was set in that run (it was: with one, a refused attempt is recorded against the proxy address, without one against
+Locus's host or name lookup).
 
 | Command or session | Exit / answer | Recorded attempts |
 |---|---|---|
@@ -148,18 +158,20 @@ no namespace). Results:
 | `locus setup --list` | 0 | 0 |
 | `locus license` | 0 | 0 |
 | `locus doctor` (no terminal on stdin) | 0 | 0 |
-| `locus serve` over stdio: `initialize`, `tools/list`, `locus_search`, `locus_diagnose_connection(check_remote=false)`, `locus_help` | every request answered; `tools/list` returned the 5 expected names; `locus_search` returned 2,168 characters naming a corpus file | 0 over the whole session |
+| `locus serve` over stdio: `initialize`, `tools/list`, `locus_search`, `locus_diagnose_connection(check_remote=false)`, `locus_help` | every request answered; `tools/list` returned the 5 expected names; `locus_search` returned a text naming a corpus file | 0 over the whole run, serve included |
 
-So `locus serve`, listed as not checked in the committed runs, was exercised over stdio with the test embedder:
-**0 attempts in one session of five requests.** Two further runs show the guard does see the two assistant-reachable
-requests described in `telemetry.md` (both against a refused connection, nothing left the machine):
+So `locus serve`, listed as not checked in the committed B4 runs, was exercised over stdio with the test embedder:
+**0 attempts in one session of five requests.** Two further sessions in the same output show the guard does see the two
+assistant-reachable requests described in `telemetry.md` (both connections were refused by the guard at the Python level, so no request was completed):
 
 | Setup | Action | Recorded attempts |
 |---|---|---|
-| No key, no `LOCUS_ENABLE_HOSTED` | `locus_diagnose_connection(check_remote=true)` | 2 (both to the configured proxy; the code's targets are Locus's account-status and relay-token URLs) |
+| No key, no `LOCUS_ENABLE_HOSTED` | `locus_diagnose_connection(check_remote=true)` | 0 before the call, 2 after (the code's targets are Locus's account-status and relay-token URLs; with a proxy set the record shows the proxy) |
 | Dummy `LOCUS_API_KEY`, no `LOCUS_ENABLE_HOSTED` | tool list, then `locus_account_status` | 0 before the call, 1 after it; the tool was listed |
 
-These two runs are why the claim "no outbound connection" is made here for index and search, not for every tool.
+These two sessions are why the claim "no outbound connection" is made here for index and search, not for every tool.
+The whole extension run is **one run** on one machine (the committed output is that run's; a second run gave the same
+counts: 0 for the commands and the five-request session, 2 and 1 for the two tools). Section 1 words it as one run.
 
 ## 6. What was NOT checked
 
@@ -199,6 +211,7 @@ These two runs are why the claim "no outbound connection" is made here for index
 pip install -e ".[dev,local]"
 python bench/b4_no_egress.py                    # test embedder; writes bench/results/b4-no-egress.json
 python bench/b4_no_egress.py --embedder local   # needs the model on disk; stops with exit 3 when it is not
+python scripts/egress_extension_run.py          # section 5; prints the lines of docs/security/egress-extension-run.txt
 ```
 
 Use `--out` to write the report elsewhere. The offline tests `tests/test_bench_b4.py` and `tests/test_telemetry_off.py`
