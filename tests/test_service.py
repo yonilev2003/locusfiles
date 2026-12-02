@@ -20,6 +20,7 @@ from locus.ingest.store import ChromaStore  # noqa: E402
 from locus.service import Engine, ServiceError  # noqa: E402
 
 from .demo_index import QUERIES, mcp_hits  # noqa: E402
+from .pdf_helpers import write_pdf  # noqa: E402
 
 
 def _wire(monkeypatch, embedder, store, settings) -> Engine:
@@ -414,3 +415,69 @@ def test_bad_read_bounds_are_invalid_requests(corpus, kwargs):
     with pytest.raises(ServiceError) as err:
         engine.read_file(str(root / "b.md"), **kwargs)
     assert err.value.code == "invalid_request"
+
+
+# --- H8: the API and CLI read path refuses what the MCP tool refuses: a file that now holds a credential -------------
+
+_AWS_KEY = "AKI" + "A" + "ABCDEFGHIJKLMNOP"  # built from fragments so this file holds no credential
+
+
+def test_a_file_that_became_a_credential_is_refused_like_the_mcp_tool_refuses_it(corpus):
+    engine, root, _outside, _tmp = corpus
+    target = root / "b.md"
+    target.write_text("another indexed note about pricing " * 20 + f"\n{_AWS_KEY}\n")  # changed after indexing
+    mcp_out = _mcp_read(target)
+    assert "secret-content" in mcp_out and _AWS_KEY not in mcp_out
+    with pytest.raises(ServiceError) as caught:
+        engine.read_file(str(target))
+    assert caught.value.code == "confinement_refused"
+    assert "secret-content" in caught.value.message and _AWS_KEY not in caught.value.message
+    assert _AWS_KEY not in str(caught.value.to_dict())
+
+
+# --- H9: a file corrupted after indexing gives a refusal, never a traceback, in both doors --------------------------
+
+CORRUPTED = [("a.docx", b"this is not a zip file"), ("b.ipynb", b"{not json"), ("d.pdf", b"%PDF-1.4 truncated")]
+
+
+@pytest.fixture
+def corrupted(tmp_path, monkeypatch):
+    docx = pytest.importorskip("docx")
+    settings = Settings(
+        data_dir=tmp_path / "data", collection="corrupt", embedder="hash", voyage_model="", openai_model="",
+        local_model="", chunk_tokens=100, overlap_tokens=10, max_file_mb=5, extensions=DEFAULT_EXTENSIONS,
+    )  # fmt: skip
+    embedder = HashEmbedder()
+    store = ChromaStore(settings.data_dir, settings.collection, embedder.name)
+    root = tmp_path / "corpus"
+    root.mkdir()
+    document = docx.Document()
+    document.add_paragraph("Quarterly pricing decision for the zebra release. " * 5)
+    document.save(root / "a.docx")
+    (root / "b.ipynb").write_text(
+        '{"cells":[{"cell_type":"markdown","source":["notes about pricing"]}],'
+        '"metadata":{},"nbformat":4,"nbformat_minor":5}'
+    )
+    write_pdf(root / "d.pdf", [["Pricing decision for the zebra release."]])
+    (root / "c.txt").write_text("a plain note about the zebra release " * 5)
+    index_folder(root, embedder, store, settings, log=lambda _m: None)
+    engine = _wire(monkeypatch, embedder, store, settings)
+    return engine, root.resolve(), store
+
+
+@pytest.mark.parametrize(("name", "junk"), CORRUPTED)
+def test_a_corrupted_file_is_refused_with_a_message_by_the_mcp_tool(corrupted, name, junk):
+    _engine, root, _store = corrupted
+    (root / name).write_bytes(junk)
+    out = _mcp_read(root / name)
+    assert out.startswith("Error:") and "Traceback" not in out and name in out
+
+
+@pytest.mark.parametrize(("name", "junk"), CORRUPTED)
+def test_a_corrupted_file_is_file_unreadable_in_the_api_and_cli_path(corrupted, name, junk):
+    engine, root, _store = corrupted
+    (root / name).write_bytes(junk)
+    with pytest.raises(ServiceError) as caught:
+        engine.read_file(str(root / name))
+    assert caught.value.code == "file_unreadable"
+    assert junk.decode() not in caught.value.message and "Traceback" not in caught.value.message
