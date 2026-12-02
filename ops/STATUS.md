@@ -247,6 +247,15 @@ Decision: the change stays (2.5 to 2.7 times faster on many small files, retriev
 
 **Stopping rule and decision:** a product change would be kept only if its paired difference on the development split had a 95% interval excluding zero, and then measured once on the test split. No candidate passed the "can the data tell it apart from noise" check above, so **no retrieval, ranking or parsing change was made tonight, and nothing was tried and discarded** (the number of variants tried on the development split is 0). The test split of FinQA and QASPER is run once, unchanged product, to get the headline numbers; the result is reported below when it exists.
 
+**Test split, unchanged product, run once with the real model** (`python bench/b1.py --embedder local --dataset <d> --split test --loads 3`; `bench/results/b1-local.json`; same indexes as the development runs, no code changed between them):
+
+| dataset | questions | recall@1 | recall@5 (Wilson 95%) | MRR@5 | loads |
+|---|---|---|---|---|---|
+| FinQA | 1,147 | 347 (0.303) | **650 (0.567; 0.538 to 0.595)** | 0.402 | 650 in all 3 |
+| QASPER | 1,451 | 226 (0.156) | **358 (0.247; 0.225 to 0.270)** | 0.189 | 358 in all 3 |
+
+Development and test agree (0.567 and 0.567; 0.251 and 0.247), as they should when nothing was tuned. These are English-only numbers from datasets under MIT (FinQA) and CC BY 4.0 (QASPER, per its card) and are the first publishable real-model B1 numbers. Read them with the error analysis above: they are lower bounds, because most questions do not identify their document. They were measured on this sandbox (4 vCPU, Python 3.13, fastembed 0.9.1); three loads gave the same recall each time here (the variation seen with the test embedder did not appear with the real model on these runs). **Not verified:** other languages (not measured here, by decision); macOS and Windows; other onnxruntime versions; the effect of the cap on file size or PDFs (both corpora are plain text).
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.
