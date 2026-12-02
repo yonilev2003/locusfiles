@@ -1,5 +1,5 @@
 {
- "commit": "ce5c5b939743d58e04fc4c01bc057c34ca00b511",
+ "commit": "04d2abf8476c912ca0665a61dc996915e6565611",
  "files": [
   {
    "command": "python bench/audit_pdf_coverage.py --embedder hash",
@@ -197,7 +197,7 @@
    "volatile_fields": []
   },
   {
-   "command": "python bench/quantization_check.py",
+   "command": "python bench/quantization_check.py --pages 48 --arguana",
    "file": "quantization-check.json",
    "inputs": [
     {
@@ -212,7 +212,7 @@
    "volatile_fields": []
   },
   {
-   "command": "python bench/throughput.py --embedder local",
+   "command": "not rebuildable from this commit: a copy of `python bench/throughput.py --embedder local` measured before the indexer batched small files (commit 995b8d8); the script now measures the batched path",
    "file": "throughput-local-one-file-at-a-time.json",
    "inputs": [
     {
