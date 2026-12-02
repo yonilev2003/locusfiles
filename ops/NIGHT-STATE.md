@@ -19,3 +19,9 @@ Closed at about 04:00 UTC (limit was 05:00). Everything is integrated on **`clou
 Not done (next night, in this order): H3, H13, H17, H15 (engineering bar, `ops/ENGINEERING-BAR.md`), then the security pack (due 12-09; retrieval, ranking and parsing changes stop 12-08 18:00), then the optional research note. Open decisions are in the brief.
 
 Resume: `git checkout cloud/17-quantization`; read `AGENTS.md`, `ops/STATUS.md`, `ops/REVIEW-LOG.md`, `ops/NIGHT-PLAN.md`, `ops/MORNING-BRIEF.md`. Background runs die when the container restarts (it did twice tonight): the index-building commands resume from the saved index (`bench/b1.py` skips unchanged files), so just start them again.
+
+## Day of 2026-12-02 (loop)
+
+Approved by the maintainer: wire the gates into CI (done on `cloud/18-gates-ci`: `ci.yml` runs `python scripts/gates.py check --expect-hash 278e7992...`, baseline updated to 1,330 tests; the workflow only runs on pull requests and pushes to `main`, so it was verified locally, not in CI); the Codex review order; the Lift check on his Mac; the B1 wording; the next step. Keep the batching and leave the int8 default as it is until his decision on the explanation given in the chat.
+
+Loop contract: `ops/LOOP.md`. **Next block: H3 on branch `cloud/05-h3` (from `cloud/18-gates-ci`).** Resume: take the coverage report (`python -m coverage run --branch --source=src/locus -m pytest -q`, then `coverage report -m --include='*/restrictions.py,*/closed_folders.py,*/service.py,*/mcp_server.py'`), list the uncovered security lines, write tests for them under `tests/hardening/`.
