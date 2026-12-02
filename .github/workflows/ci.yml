@@ -31,6 +31,9 @@ jobs:
       - run: pip install -e ".[dev,relay]" "ruff==0.16.7"
       - run: ruff check src tests
       - run: ruff format --check src tests
+      # Change gates (H1): the protected calls are still there, no test was removed, and the baseline is the one this
+      # line names. Changing gates/baseline.json means changing this hash in the same commit, so a reviewer sees both.
+      - run: python scripts/gates.py check --expect-hash 278e79923026ec077e9d00f458fedb4adab98c2ce4103a075ae0a307b2c4435e
       - run: pytest -q -rs
         env:
           LOCUS_EMBEDDER: hash
