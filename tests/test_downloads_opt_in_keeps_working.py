@@ -260,18 +260,24 @@ def test_A4_watch_keeps_indexing_new_files_and_a_file_moved_in_later(world, tmp_
         try:
             cli.main(["watch", str(downloads), "--yes"])
         except BaseException:  # noqa: BLE001 - the thread is abandoned when the test ends, as in test_watcher.py
-            pass
+            import traceback
 
+            traceback.print_exc()
+
+    # One reader, opened before the watcher starts. Opening a Chroma client for a path from two threads at the same
+    # moment can raise a KeyError inside chromadb (seen under load, in the watcher's thread, which then never
+    # indexed anything); polling with a new client every 50 ms made that race likely.
+    reader = store_of(settings)
     threading.Thread(target=watch, daemon=True).start()
-    assert wait_until(lambda: (settings.data_dir / "chroma").exists() and "lecture1.md" in _names(settings))
+    assert wait_until(lambda: "lecture1.md" in _names(reader), 60)  # imports, opening the store, the first pass
     time.sleep(1.5)  # the initial pass is done; give the observer time to start before anything changes
     (downloads / "created-later.md").write_text("created after the watcher started, about matroids", encoding="utf-8")
     shutil.move(str(elsewhere / "moved-in.md"), str(downloads / "moved-in.md"))
-    assert wait_until(lambda: {"created-later.md", "moved-in.md"} <= _names(settings))
+    assert wait_until(lambda: {"created-later.md", "moved-in.md"} <= _names(reader))
 
 
-def _names(settings: Settings) -> set[str]:
+def _names(store: ChromaStore) -> set[str]:
     try:
-        return {Path(p).name for p in store_of(settings).list_paths()}
+        return {Path(p).name for p in store.list_paths()}
     except Exception:  # noqa: BLE001 - the index may be mid-write
         return set()

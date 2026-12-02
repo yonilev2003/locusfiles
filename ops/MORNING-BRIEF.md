@@ -33,7 +33,8 @@ One page: where everything stands, what the evidence is, what was dropped, what 
 1. **B1 recall on these datasets is a lower bound, not a quality score.** In about 85-90 of 100 sampled misses (one reader, me) the question names no document ("what is the percentage change in interest income from 2014 to 2015?", "What datasets are used?"), so any system can only guess. I made **no retrieval change** because nothing could be told apart from that noise; the hypotheses and the stopping rule were written before any test number existed. Use B1 to catch regressions and to compare settings, not as a headline.
 2. **Batching small files is 2.5 times faster but changes vectors slightly.** The same passage embedded alone and inside a batch differs (cosine 0.997-0.998). Recall and MRR are unchanged within tolerance (235 vs 234 of 342; MRR 0.534 vs 0.529) but only 34% of questions get the identical top-5 list (two one-by-one builds agree on 96%). This was already true for any file with several passages. **Cause found (`cloud/17-quantization`)**: the shipped int8 ONNX file; the full-precision file gives the same vector alone or batched (cosine 1.00000) and reproduces the model card on ArguAna (39.17 against 39.06). The int8 file loses about 1.3-1.7 nDCG points there. It needs your decision (below).
 3. **Four real defects fixed** (each test-first, in its own section): the API/CLI read path returned a file that had become a credential (H8); a file corrupted after indexing gave a raw exception in both doors (H9, 6 of 6 failed before); `locus serve --help` named Claude.ai web and ChatGPT as clients and a help article said "open source" (H10); the watcher indexed a file that grew past the size cap during its debounce (the earlier 1-in-20 flaky test came from the same cause).
-4. The earlier container restarts killed two background runs (QASPER dev, combined); both were resumed from the saved index and finished. Nothing in the results depends on the lost partial runs.
+4. **The second flaky watcher test is explained and fixed** (a race of the test harness with chromadb: it polled with a new client every 50 ms while the watcher opened its own; 5 of 6 failures under load before, 0 of 8 after). Not a product defect.
+5. The earlier container restarts killed two background runs (QASPER dev, combined); both were resumed from the saved index and finished. Nothing in the results depends on the lost partial runs.
 
 ## Branches (all pushed; none merged into anything but `cloud/16-night-all`)
 
@@ -50,7 +51,7 @@ One page: where everything stands, what the evidence is, what was dropped, what 
 
 ## Dropped or not done tonight
 
-H3, H13, H17, H15 and the security pack (planned for the next night); the second flaky watcher-adjacent test `test_A4_watch_keeps_indexing_new_files_and_a_file_moved_in_later` (not investigated); any non-English measurement (by decision); the private evaluation script on a real folder (written and tested offline only; run it yourself with `bench/private_eval.py`).
+H3, H13, H17, H15 and the security pack (planned for the next night); any non-English measurement (by decision); the private evaluation script on a real folder (written and tested offline only; run it yourself with `bench/private_eval.py`).
 
 ## Not verified (short list; the full list is in STATUS)
 
