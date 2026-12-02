@@ -224,6 +224,29 @@ Paired: 5 questions hit only with batching, 4 only without, 302 of 342 had the s
 
 Decision: the change stays (2.5 to 2.7 times faster on many small files, retrieval quality equal within the tolerance on this dataset), and the difference above is disclosed here. **Not verified:** other datasets (PDFs, long documents, the maintainer's own folders, other languages); other fastembed or onnxruntime versions or CPUs (the padding effect may differ); one sample of 1,000 pages, one seed; whether the padding effect costs retrieval quality in general (it would be a separate question: embedding each passage alone is the other possible reference, and nobody has shown it better). A 0.3-point recall difference on 342 questions is not distinguishable from zero.
 
+## B1 on the development split with the real model, error analysis, and what it allows (night run; branch `cloud/14-b1-dev`; written BEFORE any test-split number was produced for the real model)
+
+**Development-split results** (`python bench/b1.py --embedder local --dataset <d> --split dev --loads 3`; model `intfloat/multilingual-e5-small`; `bench/results/b1-local-dev.json`; the index is built from all pages or papers of all splits, the questions are the development ones):
+
+| dataset | questions | recall@1 | recall@5 (Wilson 95%) | MRR@5 | loads |
+|---|---|---|---|---|---|
+| FinQA (2,789 pages) | 883 | 247 (0.280) | 501 (0.567; 0.534 to 0.600) | 0.389 | recall@5 501 to 502 over 3 |
+| QASPER (1,585 papers) | 1,005 | 167 (0.166) | 252 (0.251; 0.225 to 0.278) | 0.197 | 252 in all 3 |
+
+(The QASPER indexing was interrupted by a container restart halfway and resumed from the saved index: the indexer skips unchanged files, the result file shows 819 files indexed in the resumed run and 766 kept.)
+
+**Error analysis** (`bench/miss_report.py`, 100 of the 382 FinQA and 100 of the 753 QASPER misses, drawn with seed 20261201; read by one reader, me, so the classes below are one person's judgement and were not double-checked; the text of the misses stays in the git-ignored `bench/data/misses/`):
+- **FinQA:** the question names no company in 97 of 100 (a company code appears in 3); typical question: "what is the percentage change in interest income from 2014 to 2015?". Many pages of many companies answer such a question equally well; the dataset's label is the one page the writer had in front of them. I count about 85 of 100 as "label is one of many equally valid pages" and about 10 as questions with a distinctive entity (a named subsidiary, a product line) where a real miss is plausible; I did not verify the rest. The mechanical check "answer text inside the expected file" is false in 96 of 100 because FinQA answers are computed numbers, so it says nothing here.
+- **QASPER:** the questions were written about the title and abstract and almost never name the paper ("What datasets are used?", "What was the baseline?", "What is the size of this dataset?"): about 90 of 100 are of that kind. In the ones with distinctive content (the six I read) the file ranked first was on a different topic than the expected paper, and the answer sits deep in a long paper: a real retrieval miss of a small model, not a label problem. "Answer text inside the expected file" is false in 67 of 100 because QASPER's short answers are free-text summaries.
+- Consequence for how B1 is read: **file-level recall@5 on these two datasets is a lower bound on what the product does for a user who asks a question that identifies its document**, and it cannot be pushed close to 1 by any retrieval change, because for most questions no retrieval system can know which document is meant. B1's value is to detect changes and regressions (and to compare configurations on the same questions), not as an absolute quality number.
+
+**Hypotheses considered, and the decision (written before any test number for the real model exists):**
+1. *Prepend the document's title or file name to the text each passage is embedded with* (the plan's example of "a chunk that lacks its document's title"). Not tried: the question does not contain the title or the company in the large majority of misses, so the added words would not meet any question word; in FinQA the file name already holds company and year and the question names neither. A test on these data would measure noise. It may help for folders whose questions name the document (the maintainer's private folders); that needs his own questions (`bench/private_eval.py`), not these datasets.
+2. *Smaller or larger passages (700-token default).* Not tried tonight: one setting per full re-index of QASPER costs about one hour, and with 85 to 90% of misses undecidable by retrieval, a difference of the size a passage setting could make (a point or two) cannot be told from the label noise with 1,005 questions. Each variant tried on the same development questions would count as another test.
+3. *Re-ranking or query rewriting.* Out of scope for tonight (new components, not a tuning of an existing step).
+
+**Stopping rule and decision:** a product change would be kept only if its paired difference on the development split had a 95% interval excluding zero, and then measured once on the test split. No candidate passed the "can the data tell it apart from noise" check above, so **no retrieval, ranking or parsing change was made tonight, and nothing was tried and discarded** (the number of variants tried on the development split is 0). The test split of FinQA and QASPER is run once, unchanged product, to get the headline numbers; the result is reported below when it exists.
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.
