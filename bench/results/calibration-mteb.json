@@ -1,0 +1,11 @@
+{
+ "arguana": {
+  "task": "arguana",
+  "embedder": "local:intfloat/multilingual-e5-small",
+  "documents": 8674,
+  "queries": 1406,
+  "ndcg_at_10": 37.44,
+  "published_on_model_card": 39.06,
+  "difference": -1.62
+ }
+}
