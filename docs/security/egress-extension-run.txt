@@ -1,0 +1,26 @@
+proxy variable set in this run: True
+index: exit 0, guard attempts 0
+status: exit 0, guard attempts 0
+status --json: exit 0, guard attempts 0
+feedback --print: exit 0, guard attempts 0
+setup --list: exit 0, guard attempts 0
+license: exit 0, guard attempts 0
+doctor (stdin not a terminal): exit 0, guard attempts 0
+
+serve over stdio, waiting for each answer:
+initialize: ok
+tools/list: ['locus_search', 'locus_list_sources', 'locus_read_file', 'locus_diagnose_connection', 'locus_help']
+locus_search: answered, 2228 chars, mentions a corpus file: True
+locus_diagnose_connection(check_remote=false): answered
+locus_help: answered
+guard attempts during the whole run above, serve included: 0
+
+no key, no LOCUS_ENABLE_HOSTED, locus_diagnose_connection(check_remote=true):
+tools: ['locus_search', 'locus_list_sources', 'locus_read_file', 'locus_diagnose_connection', 'locus_help']
+guard attempts before any tool call: 0
+guard attempts after the call: 2 ['connect'] (refused by the guard; with a proxy set the recorded target is the proxy)
+
+dummy LOCUS_API_KEY, no LOCUS_ENABLE_HOSTED, locus_account_status:
+tools: ['locus_search', 'locus_list_sources', 'locus_read_file', 'locus_diagnose_connection', 'locus_help', 'locus_account_status']
+guard attempts before any tool call: 0
+guard attempts after the call: 1 ['connect'] (refused by the guard; with a proxy set the recorded target is the proxy)
