@@ -1,0 +1,122 @@
+{
+ "datasets": {
+  "combined": {
+   "consistency": {
+    "all": true,
+    "mrr_at_5_matches_ranks": true,
+    "ranks_cover_every_question": true,
+    "recall_at_1_matches_ranks": true,
+    "recall_at_5_matches_ranks": true,
+    "wilson95_matches_counts": true
+   },
+   "embedder": "local:intfloat/multilingual-e5-small",
+   "files_in_corpus": 2,
+   "files_indexed": 4374,
+   "files_not_indexed": ["finqa", "qasper"],
+   "index_errors": 0,
+   "language": "en",
+   "loads": 3,
+   "mrr_at_5": 0.277445,
+   "mrr_at_5_over_loads": [0.27721, 0.27745, 0.278],
+   "n_questions": 1888,
+   "pdf_no_text": 0,
+   "pdf_truncated": 0,
+   "questions_whose_file_is_not_indexed": 0,
+   "recall_at_1": {
+    "k": 396,
+    "n": 1888,
+    "rate": 0.209746,
+    "wilson95": [0.19198, 0.228691]
+   },
+   "recall_at_5": {
+    "k": 734,
+    "n": 1888,
+    "rate": 0.388771,
+    "wilson95": [0.367029, 0.410965]
+   },
+   "recall_at_5_over_loads": [733, 734, 734],
+   "split": "dev"
+  },
+  "finqa": {
+   "consistency": {
+    "all": true,
+    "mrr_at_5_matches_ranks": true,
+    "ranks_cover_every_question": true,
+    "recall_at_1_matches_ranks": true,
+    "recall_at_5_matches_ranks": true,
+    "wilson95_matches_counts": true
+   },
+   "embedder": "local:intfloat/multilingual-e5-small",
+   "files_in_corpus": 2789,
+   "files_indexed": 2789,
+   "files_not_indexed": [],
+   "index_errors": 0,
+   "language": "en",
+   "loads": 3,
+   "mrr_at_5": 0.388637,
+   "mrr_at_5_over_loads": [0.38845, 0.38864, 0.38901],
+   "n_questions": 883,
+   "pdf_no_text": 0,
+   "pdf_truncated": 0,
+   "questions_whose_file_is_not_indexed": 0,
+   "recall_at_1": {
+    "k": 247,
+    "n": 883,
+    "rate": 0.279728,
+    "wilson95": [0.251124, 0.31024]
+   },
+   "recall_at_5": {
+    "k": 501,
+    "n": 883,
+    "rate": 0.567384,
+    "wilson95": [0.534483, 0.599701]
+   },
+   "recall_at_5_over_loads": [501, 501, 502],
+   "split": "dev"
+  },
+  "qasper": {
+   "consistency": {
+    "all": true,
+    "mrr_at_5_matches_ranks": true,
+    "ranks_cover_every_question": true,
+    "recall_at_1_matches_ranks": true,
+    "recall_at_5_matches_ranks": true,
+    "wilson95_matches_counts": true
+   },
+   "embedder": "local:intfloat/multilingual-e5-small",
+   "files_in_corpus": 1585,
+   "files_indexed": 1585,
+   "files_not_indexed": [],
+   "index_errors": 0,
+   "language": "en",
+   "loads": 3,
+   "mrr_at_5": 0.196866,
+   "mrr_at_5_over_loads": [0.19687, 0.19687, 0.19687],
+   "n_questions": 1005,
+   "pdf_no_text": 0,
+   "pdf_truncated": 0,
+   "questions_whose_file_is_not_indexed": 0,
+   "recall_at_1": {
+    "k": 167,
+    "n": 1005,
+    "rate": 0.166169,
+    "wilson95": [0.144435, 0.190445]
+   },
+   "recall_at_5": {
+    "k": 252,
+    "n": 1005,
+    "rate": 0.250746,
+    "wilson95": [0.224932, 0.278459]
+   },
+   "recall_at_5_over_loads": [252, 252, 252],
+   "split": "dev"
+  }
+ },
+ "evidence_version": 1,
+ "kind": "b1",
+ "name": "b1-local-dev",
+ "quick_run": false,
+ "rebuilt_in_this_run": false,
+ "source": "bench/results/b1-local-dev.json",
+ "source_sha256": "29f59f380084ec690189ae1a002089bd3fec0dff6f9fe2e701dd24b6e13dc58a"
+}
