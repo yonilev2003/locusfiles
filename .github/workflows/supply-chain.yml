@@ -8,7 +8,19 @@ name: Supply chain
 # Runs on pull requests, on main, on a push to any cloud/* branch, manually, and weekly so a new advisory against an
 # unchanged lock shows up without a code change. pip-audit needs network access to fetch advisory data; if that is
 # unavailable the job fails rather than passing on nothing. Actions are pinned to SHAs already used in this
-# repository; pip-audit and uv are installed from PyPI at exact versions.
+# repository.
+#
+# Tool pins: uv==0.11.32 and pip-audit==2.10.1 are exact version pins from PyPI WITHOUT hashes (there is no hash
+# lock for the tools themselves, so the job trusts PyPI for those two packages at install time). They are acceptable
+# here because the jobs have read-only permissions (contents: read), no secrets, and publish nothing; the audited
+# data is the project's own lock. Provenance: 0.11.32 is the uv release the lock and the suite were checked with
+# locally; 2.10.1 is the newest pip-audit release on PyPI when the job was written. Neither version is recorded in
+# any other file of the repository, so changing a pin is a deliberate edit of this file (and of ci-extra.yml for
+# uv); Dependabot's github-actions ecosystem does not update them.
+#
+# Expiry of an allowlist entry is enforced here, in the pip-audit-lock job, by scripts/pip_audit_allowlist.py
+# (and by the weekly schedule). The offline test suite checks only that the allowlist file is well formed, not
+# today's date, so an expiring entry never turns the blocking test job red.
 on:
   push:
     branches: [main, "cloud/**"]

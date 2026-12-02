@@ -3,7 +3,13 @@ name: CI extra
 # Two test jobs that the main CI workflow does not have: the offline suite on macOS, and the offline suite in an
 # environment installed from uv.lock (the locked versions, not whatever pip resolves today). Same triggers as
 # ci.yml, plus a push to any cloud/* branch. Actions are pinned to full commit SHAs that other workflows in this
-# repository already use; uv is installed from PyPI at an exact version.
+# repository already use; uv is installed from PyPI at an exact version (uv==0.11.32, no hash: the tool itself is not
+# hash-locked; it is the uv release the lock was checked with locally, and the job has read-only permissions and no
+# secrets; the same pin is in supply-chain.yml).
+#
+# Reading the result: test-macos is continue-on-error, like test-windows in ci.yml. A failing macOS suite shows as
+# a failed job in the run's job list, but the workflow's own conclusion stays "success". Read the job, not the
+# workflow badge. test-uv-lock is blocking.
 on:
   push:
     branches: [main, "cloud/**"]

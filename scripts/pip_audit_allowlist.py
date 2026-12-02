@@ -11,7 +11,7 @@ Exit 0 when every finding is covered by a valid allowlist entry. Exit 1 when
   * the report holds a finding that no valid entry covers.
 
 An entry that is expired or invalid never suppresses anything: the finding comes back. Entries are matched on the
-advisory id or on any of its aliases (a PYSEC, GHSA or CVE id), and on the package name when the entry names one.
+advisory id or on any of its aliases (a PYSEC, GHSA or CVE id), and on the package name (PEP 503 normalised: case, hyphen, underscore and dot are equivalent) when the entry names one.
 
 Allowlist format (TOML), one table per accepted advisory:
 
@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import tomllib
 from dataclasses import dataclass
@@ -35,6 +36,11 @@ from datetime import date
 from pathlib import Path
 
 MIN_REASON_CHARS = 20
+
+
+def normalize_name(name: str) -> str:
+    """PEP 503 normalisation: runs of `-`, `_` and `.` become one `-`, and case is ignored."""
+    return re.sub(r"[-_.]+", "-", name.strip()).lower()
 
 
 @dataclass(frozen=True)
@@ -72,7 +78,7 @@ def parse_allowlist(text: str) -> tuple[list[Entry], list[str]]:
         expires = _parse_date(item.get("expires"))
         if expires is None:
             problems.append(f"{label}: missing or unparsable `expires` (use an ISO date, YYYY-MM-DD)")
-        entries.append(Entry(advisory, str(item.get("package", "")).strip().lower(), reason, expires))
+        entries.append(Entry(advisory, normalize_name(str(item.get("package", ""))), reason, expires))
     return entries, problems
 
 
@@ -119,7 +125,7 @@ def uncovered(report: dict, entries: list[Entry], today: date) -> list[tuple[str
     live = active(entries, today)
     result = []
     for package, version, advisory, ids in findings(report):
-        covered = any(e.id in ids and (not e.package or e.package == package.lower()) for e in live)
+        covered = any(e.id in ids and (not e.package or e.package == normalize_name(package)) for e in live)
         if not covered and (package, version, advisory) not in result:
             result.append((package, version, advisory))
     return result

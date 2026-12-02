@@ -29,5 +29,7 @@ use the commit it points to), write the SHA and keep the version in the trailing
 
 None of these workflows has run. Open questions to settle on the first run: whether `dependency-review-action`
 accepts `base-ref` and `head-ref` outside a pull-request event as written; whether CodeQL `build-mode: none` is
-accepted for this repository's Python; whether Scorecard on a push to a `cloud/*` branch runs cleanly with
-`publish_results: false`. Code scanning and the dependency graph are repository settings the maintainer controls.
+accepted for this repository's Python; whether `ossf/scorecard-action` runs at all on a push to a `cloud/*` branch (not
+confirmed; the file gates `publish_results` on `main`, and the action may refuse or score nothing on another branch).
+If it does not, drop `cloud/**` from that file's push trigger and keep the schedule and `main`.
+Code scanning and the dependency graph are repository settings the maintainer controls.

@@ -95,9 +95,33 @@ def test_main_exit_codes(tmp_path):
     assert audit.main([*base, "--today", "2027-02-01"]) == 1  # the entry expired on 2027-01-31
 
 
-def test_the_real_allowlist_has_a_reason_and_an_unexpired_date_on_every_entry():
+def test_package_names_are_matched_after_pep_503_normalisation():
+    for spelling in ("Example_Pkg", "example.pkg", "EXAMPLE--pkg", "example-pkg"):
+        allow = GOOD.replace('package = "examplepkg"', f'package = "{spelling}"')
+        report = {
+            "dependencies": [{"name": "example-pkg", "version": "1", "vulns": [{"id": "CVE-2026-0001"}]}],
+        }
+        failures, _ = audit.check(report, allow, TODAY)
+        assert failures == [], spelling
+    # the report may use another spelling than the entry, too
+    report = {"dependencies": [{"name": "Example_Pkg", "version": "1", "vulns": [{"id": "CVE-2026-0001"}]}]}
+    failures, _ = audit.check(report, GOOD.replace("examplepkg", "example-pkg"), TODAY)
+    assert failures == []
+    # a different package is still not covered
+    report = {"dependencies": [{"name": "examplepkg2", "version": "1", "vulns": [{"id": "CVE-2026-0001"}]}]}
+    failures, _ = audit.check(report, GOOD.replace("examplepkg", "example-pkg"), TODAY)
+    assert failures == ["unallowed: examplepkg2 1 CVE-2026-0001"]
+
+
+def test_the_real_allowlist_is_well_formed():
+    """Structure only, and independent of today's date, so this blocking test cannot start failing because time
+    passed. Expiry is enforced where it belongs: scripts/pip_audit_allowlist.py in the pip-audit-lock job of
+    .github/workflows/supply-chain.yml (which also runs weekly), covered by the injected-date tests above."""
     text = ALLOWLIST.read_text(encoding="utf-8")
     entries, problems = audit.parse_allowlist(text)
     assert entries, "the allowlist file has no entries"
-    assert problems == []
-    assert audit.expired_problems(entries, date.today()) == [], "an allowlist entry has expired: renew or remove it"
+    assert problems == []  # a reason of at least MIN_REASON_CHARS and a parseable ISO expiry date on every entry
+    for entry in entries:
+        assert entry.id
+        assert len(entry.reason) >= audit.MIN_REASON_CHARS
+        assert isinstance(entry.expires, date)
