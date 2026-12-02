@@ -6,10 +6,10 @@
     python bench/reproduce.py --quick          # B1 with 2 loads, B3 at 1,000 files only; for checking the machinery
     python bench/reproduce.py --embedder local # the product's model; needs huggingface.co, compares if a table exists
 
-What it does: fetches and verifies the datasets (pinned digests), reruns B1, B3 and B4, redraws the B2 questions,
+What it does: fetches and verifies the datasets (pinned digests), reruns B1, B3 and B4, redraws the Lift questions,
 runs the offline tests of the kit, writes the fresh results to bench/data/repro/ and compares each number with the
 committed file in bench/results/ under the tolerances below. Exit code 0 only if everything is within tolerance.
-Timings are machine dependent and are shown, never compared. B2's assistant arms cannot be rebuilt here: they need a
+Timings are machine dependent and are shown, never compared. Lift's assistant arms cannot be rebuilt here: they need a
 logged-in assistant.
 
 Tolerances (they exist because the same saved index gives slightly different rankings from process to process; they
@@ -20,7 +20,7 @@ come from what was measured, they are not a statistical bound):
   B3 file and chunk counts, corpus size: exact;  B3 index size on disk: 10%  (4 runs: 574.5 to 574.8 MB at 10,000 files)
   B3 known-item found: 5 percentage points          (4 runs: 86 to 90 of 200 at 1,000 files, 56 to 62 at 10,000)
   B4 pass/fail verdicts and the canaries: exact
-  B2 drawn question ids: byte-identical
+  Lift drawn question ids: byte-identical
 """
 
 from __future__ import annotations
@@ -203,9 +203,10 @@ def main() -> int:
             print(f"{name}: no committed table for embedder '{e}' ({committed_name}); fresh result is in {FRESH}")
             continue
         rows += compare(committed, fresh)
-    drawn_before = (HERE / "b2-drawn.json").read_text("utf-8")
-    sh([py, str(HERE / "b2_kit.py"), "draw"])
-    rows.append(exact("b2 drawn ids byte-identical", True, (HERE / "b2-drawn.json").read_text("utf-8") == drawn_before))
+    drawn_before = (HERE / "lift-drawn.json").read_text("utf-8")
+    sh([py, str(HERE / "lift_kit.py"), "draw"])
+    same = (HERE / "lift-drawn.json").read_text("utf-8") == drawn_before
+    rows.append(exact("lift drawn ids byte-identical", True, same))
     sh(
         [
             py,
