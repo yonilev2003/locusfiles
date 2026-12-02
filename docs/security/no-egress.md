@@ -209,7 +209,7 @@ counts: 0 for the commands and the five-request session, 2 and 1 for the two too
 
 ```
 pip install -e ".[dev,local]"
-python bench/b4_no_egress.py                    # test embedder; writes bench/results/b4-no-egress.json
+python bench/b4_no_egress.py --out <somewhere-outside-the-repo>.json   # test embedder; without --out it overwrites bench/results/b4-no-egress.json
 python bench/b4_no_egress.py --embedder local   # needs the model on disk; stops with exit 3 when it is not
 python scripts/egress_extension_run.py          # section 5; prints the lines of docs/security/egress-extension-run.txt
 ```

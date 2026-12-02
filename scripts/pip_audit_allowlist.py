@@ -11,7 +11,8 @@ Exit 0 when every finding is covered by a valid allowlist entry. Exit 1 when
   * the report holds a finding that no valid entry covers.
 
 An entry that is expired or invalid never suppresses anything: the finding comes back. Entries are matched on the
-advisory id or on any of its aliases (a PYSEC, GHSA or CVE id), and on the package name (PEP 503 normalised: case, hyphen, underscore and dot are equivalent) when the entry names one.
+advisory id or on any of its aliases (a PYSEC, GHSA or CVE id), and on the package name (PEP 503 normalised: case,
+hyphen, underscore and dot are equivalent) when the entry names one.
 
 Allowlist format (TOML), one table per accepted advisory:
 

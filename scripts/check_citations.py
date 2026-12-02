@@ -13,7 +13,8 @@ What counts as a citation (the regular expressions are LINE_RE and TEST_RE below
   ``src/locus/remote_guard.py:109-131,521-602``. Every number or range in a comma list is its own citation.
   A bare file name such as ``config.py:285`` is accepted when exactly one file of that name exists in the
   repository (more than one is reported as ambiguous).
-* ``tests/test_x.py::test_name``, and a following ``::test_other`` in the same cell, which is read against the
+* ``<tests dir>/<file>::test_name`` (a test file in the tests folder, then ``::`` and the function name), and a
+  following ``::test_other`` in the same cell, which is read against the
   same file. The test function must be defined with ``def`` in that file.
 
 A line citation resolves when the file exists and every cited line is between 1 and the file's line count.
@@ -104,7 +105,7 @@ def check_file(md: Path) -> tuple[int, set[str], set[str], list[str]]:
             elif not re.search(rf"^\s*(?:async\s+)?def {re.escape(name)}\b", target.read_text(encoding="utf-8"), re.M):
                 failures.append(f"{label}  no such def in that file")
 
-    # "`tests/test_x.py::test_a`, `::test_b`" : a bare continuation belongs to the last test file named before it.
+    # A bare "`::test_b`" after a cited test file belongs to the last test file named before it.
     last_file = None
     for token in re.finditer(r"(?P<file>tests/[\w/.-]+\.py)(?:::\w+)+|(?P<cont>`::\w+`)", text):
         if token.group("file"):

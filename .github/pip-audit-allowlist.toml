@@ -1,7 +1,8 @@
 # Accepted pip-audit findings for the dependency lock (uv.lock). Applied by scripts/pip_audit_allowlist.py in the
 # `pip-audit-lock` job of .github/workflows/supply-chain.yml. Every entry needs a reason and an expiry date;
-# tests/test_pip_audit_allowlist.py fails on an entry without a reason or with a date that has passed, so an
-# acceptance cannot go stale quietly. An entry matches an advisory by its id or any alias (PYSEC, GHSA, CVE).
+# tests/test_pip_audit_allowlist.py fails on an entry without a reason or a date; scripts/pip_audit_allowlist.py (in the
+# pip-audit-lock job, not in the blocking test suite) fails when a date has passed, so an acceptance cannot go stale
+# quietly. An entry matches an advisory by its id or any alias (PYSEC, GHSA, CVE).
 #
 # These four are the chromadb 1.5.9 advisories already named in .github/workflows/audit.yml. The expiry date is a
 # review date chosen when this file was written, not a statement about when a fix will exist.

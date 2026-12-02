@@ -27,7 +27,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-FORBIDDEN_IN_SRC = re.compile(r"HttpClient|AsyncHttpClient|CloudClient|chromadb\.server|chromadb\.app|trust_remote_code")
+FORBIDDEN_IN_SRC = re.compile(
+    r"HttpClient|AsyncHttpClient|CloudClient|chromadb\.server|chromadb\.app|trust_remote_code"
+)
 
 
 def check_package_text() -> bool:
@@ -41,7 +43,10 @@ def check_package_text() -> bool:
         if path.is_file() and path.suffix in {".py", ".json", ".yaml", ".yml", ".toml", ".txt"}:
             if "trust_remote_code" in path.read_text(encoding="utf-8", errors="ignore"):
                 hits.append(path)
-    print(f"{'ok  ' if not hits else 'FAIL'} trust_remote_code occurs in {len(hits)} text file(s) of the installed chromadb package")
+    print(
+        f"{'ok  ' if not hits else 'FAIL'} trust_remote_code occurs in {len(hits)} text file(s) "
+        "of the installed chromadb package"
+    )
     return not hits
 
 
@@ -51,7 +56,10 @@ def check_src() -> bool:
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if FORBIDDEN_IN_SRC.search(line):
                 hits.append(f"{path.relative_to(ROOT)}:{number}")
-    print(f"{'ok  ' if not hits else 'FAIL'} src/ has {len(hits)} use(s) of a Chroma HTTP/cloud client, server import or trust_remote_code")
+    print(
+        f"{'ok  ' if not hits else 'FAIL'} src/ has {len(hits)} use(s) of a Chroma HTTP/cloud client, "
+        "server import or trust_remote_code"
+    )
     return not hits
 
 
@@ -94,8 +102,9 @@ def check_no_network_socket() -> bool:
         if callable(close):
             close()
     print(
-        f"{'ok  ' if not network else 'FAIL'} after open + create_collection + add: {len(sockets)} socket descriptor(s) "
-        f"held, {len(network)} of them TCP/UDP ({'none' if not network else ', '.join(network)})"
+        f"{'ok  ' if not network else 'FAIL'} after open + create_collection + add: "
+        f"{len(sockets)} socket descriptor(s) held, {len(network)} of them TCP/UDP "
+        f"({'none' if not network else ', '.join(network)})"
     )
     return not network
 

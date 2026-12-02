@@ -98,8 +98,9 @@ b'Bearer caf\xe9' EXC TypeError: comparing strings with non-ASCII characters is 
 ## Acceptance check
 
 Criterion: a reviewer can open every cited line; this file lists the rows, the re-opened citations and the findings.
-Result: passed for the stated method. 223 of 223 line citations resolve to a line that was read, 63 of 63 test
-citations resolve to an existing test function. The first rendering is plain Markdown; the Mermaid block was not
+Result: passed for the stated method. `scripts/check_citations.py` resolves every line citation and every test citation in
+both documents (232 line and 117 test citations, 0 failing, see "Citations"); the 223 and 63 of the first version are
+withdrawn. The first rendering is plain Markdown; the Mermaid block was not
 rendered by any tool here (see Not verified).
 
 ## Findings (details and exact lines are in `docs/security/threat-model.md`, section 8)

@@ -320,11 +320,7 @@ def build(
             **table_for(kind, data, stats),
         }
         files[name] = canonical(body)
-        cmd = (
-            normalise_command(fresh["command"], repo)
-            if rebuilt
-            else producer(stem, data)
-        )
+        cmd = normalise_command(fresh["command"], repo) if rebuilt else producer(stem, data)
         entries.append(
             {
                 "file": name,
