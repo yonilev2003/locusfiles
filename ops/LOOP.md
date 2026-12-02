@@ -8,7 +8,7 @@ By the end of 2026-12-02 (maintainer's local time): engineering-bar items **H3, 
 
 - **Main session loop** (this contract): H3 on `cloud/05-h3`, then integration of the results below.
 - **Parallel workflow** (independent worktrees, one branch each, each independently reviewed): H13+H15, H17, and three parts of the security pack. Their results are in `ops/results/<item>.md` on their own branches; the main session merges them into the integration branch and writes the STATUS sections, so parallel work never edits `ops/STATUS.md`.
-- **Always-on scheduled agents** (fresh session per fire; both obey this file): a daily doctor pass and a three-hourly keeper that continues the next block only when nothing was pushed to any `cloud/*` branch in the last 90 minutes. Both stop after 2026-12-10.
+- **Always-on scheduled agents** (fresh session per fire; both obey this file): a daily doctor pass and a three-hourly keeper that continues the next block only when nothing was pushed to any `cloud/*` branch in the last 90 minutes. Both stop after 2026-12-10. Scheduled-task ids (to disable with `update_trigger enabled=false` or in the claude.ai routines list): `trig_018idvvDRUEuEhQnkZr7n8dq` (daily doctor, 07:17 Asia/Jerusalem, writes `ops/DAILY-<date>.md` on `cloud/daily-doctor`), `trig_012zeAAekNJDHHKBK7TkMRyf` (keeper, every 3 hours from 09:08Z). The first keeper fire is 09:08Z; it does nothing while any `cloud/*` branch was pushed in the last 90 minutes.
 
 The maintainer's laptop access is limited, so work runs as short loops in the cloud session. One iteration is one bounded block; the state lives in git, never in the conversation, because a container restart kills running jobs (it did twice on the night of 12-01).
 
