@@ -1,0 +1,55 @@
+{
+ "evidence_version": 1,
+ "kind": "copy",
+ "name": "batch-equivalence-local",
+ "quick_run": false,
+ "rebuilt_in_this_run": false,
+ "result": {
+  "batched_vs_one_by_one": {
+   "different_files": 137,
+   "identical_top5": 116,
+   "largest_vector_difference": 0.02113112434744835,
+   "passages_compared": 4571,
+   "same_five_files_other_order": 89
+  },
+  "dataset": "finqa",
+  "embedder": "local",
+  "files": 1000,
+  "one_by_one_vs_one_by_one_again (the build-to-build noise, no batching involved)": {
+   "different_files": 11,
+   "identical_top5": 329,
+   "largest_vector_difference": 0.0,
+   "passages_compared": 4571,
+   "same_five_files_other_order": 2
+  },
+  "paired_batched_vs_one_by_one": {
+   "hit_only_batched": 5,
+   "hit_only_one_by_one": 4,
+   "same_rank": 302
+  },
+  "questions": 342,
+  "recall_at_5": {
+   "batched": {
+    "hits_at_5": 235,
+    "mrr_at_5": 0.5343,
+    "of": 342,
+    "wilson95": [0.636, 0.734]
+   },
+   "one_by_one": {
+    "hits_at_5": 234,
+    "mrr_at_5": 0.5285,
+    "of": 342,
+    "wilson95": [0.633, 0.731]
+   },
+   "one_by_one_again": {
+    "hits_at_5": 234,
+    "mrr_at_5": 0.5278,
+    "of": 342,
+    "wilson95": [0.633, 0.731]
+   }
+  },
+  "seed": 20261201
+ },
+ "source": "bench/results/batch-equivalence-local.json",
+ "source_sha256": "01af73bede55543116ee0c87a76c5b3fd23a495aec2386193f98f3f792f4be47"
+}

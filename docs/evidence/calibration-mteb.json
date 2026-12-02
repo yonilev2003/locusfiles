@@ -1,0 +1,29 @@
+{
+ "evidence_version": 1,
+ "kind": "copy",
+ "name": "calibration-mteb",
+ "quick_run": false,
+ "rebuilt_in_this_run": false,
+ "result": {
+  "arguana": {
+   "difference": -1.62,
+   "documents": 8674,
+   "embedder": "local:intfloat/multilingual-e5-small",
+   "ndcg_at_10": 37.44,
+   "published_on_model_card": 39.06,
+   "queries": 1406,
+   "task": "arguana"
+  },
+  "scidocs": {
+   "difference": 0.09,
+   "documents": 25657,
+   "embedder": "local:intfloat/multilingual-e5-small",
+   "ndcg_at_10": 13.99,
+   "published_on_model_card": 13.89,
+   "queries": 1000,
+   "task": "scidocs"
+  }
+ },
+ "source": "bench/results/calibration-mteb.json",
+ "source_sha256": "d8c406ed2f07f28054438af3149084681994e45c8c60b65b83f42f9f57d5063d"
+}
