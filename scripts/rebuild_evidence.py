@@ -55,9 +55,11 @@ PRODUCER = {
     "b1-financebench-coverage": "python bench/audit_pdf_coverage.py --embedder hash",
     "batch-equivalence-local": "python bench/batch_equivalence.py --embedder local",
     "calibration-mteb": "python bench/calibrate_mteb.py --task <arguana|scidocs>",
-    "quantization-check": "python bench/quantization_check.py",
+    "quantization-check": "python bench/quantization_check.py --pages 48 --arguana",
     "throughput-local": "python bench/throughput.py --embedder local",
-    "throughput-local-one-file-at-a-time": "python bench/throughput.py --embedder local",
+    "throughput-local-one-file-at-a-time": "not rebuildable from this commit: a copy of `python bench/throughput.py "
+    "--embedder local` measured before the indexer batched small files (commit 995b8d8); the script now measures "
+    "the batched path",
     "lift-drawn": "python bench/lift_kit.py draw",
 }
 B3_TIMING_FIELDS = (
@@ -236,6 +238,13 @@ def producer(stem: str, data: dict) -> str:
 # ---------------------------------------------------------------- reproduce.py
 
 
+def normalise_command(cmd: list[str], repo: Path) -> str:
+    """The command as written in the manifest: the interpreter first (it may live under the repository, for
+    example in a virtual environment there), then the repository prefix of the remaining paths."""
+    text = " ".join(cmd).replace(sys.executable, "python")
+    return text.replace(str(repo) + "/", "")
+
+
 def parse_check_table(text: str) -> list[dict]:
     """Rows of the table that bench/reproduce.py prints (its `render`): | check | committed | fresh | rule | |."""
     rows = []
@@ -312,7 +321,7 @@ def build(
         }
         files[name] = canonical(body)
         cmd = (
-            " ".join(fresh["command"]).replace(str(repo) + "/", "").replace(sys.executable, "python")
+            normalise_command(fresh["command"], repo)
             if rebuilt
             else producer(stem, data)
         )
@@ -398,7 +407,7 @@ def build(
                 "checks_that_differ": bad,
             }
         )
-        b5_command = " ".join(fresh["command"]).replace(str(repo) + "/", "").replace(sys.executable, "python")
+        b5_command = normalise_command(fresh["command"], repo)
     files["b5-reproduce.json"] = canonical(b5)
     entries.append(
         {

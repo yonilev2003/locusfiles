@@ -76,11 +76,32 @@ def test_manifest_lists_every_file_with_command_commit_and_hashes(tmp_path):
     listed = {e["file"] for e in manifest["files"]}
     assert listed == {p.name for p in tmp_path.glob("*.json")} - {"manifest.json"}
     for e in manifest["files"]:
-        assert e["command"].startswith("python ") and e["inputs"], e["file"]
+        assert e["command"].startswith(("python ", "not rebuildable")) and e["inputs"], e["file"]
         assert re_.sha256_file(tmp_path / e["file"]) == e["sha256"]
         for inp in e["inputs"]:
             assert re_.sha256_file(REPO / inp["path"]) == inp["sha256"]
     assert re_.verify(REPO, tmp_path) == []
+
+
+def test_the_two_throughput_files_and_the_quantization_check_have_their_own_commands(tmp_path):
+    re_.main(["--offline", "--out", str(tmp_path)])
+    by_name = {e["file"]: e["command"] for e in json.loads((tmp_path / "manifest.json").read_text("utf-8"))["files"]}
+    batched = by_name["throughput-local.json"]
+    kept = by_name["throughput-local-one-file-at-a-time.json"]
+    assert batched == "python bench/throughput.py --embedder local" and kept != batched
+    assert kept.startswith("not rebuildable") and "before" in kept
+    assert by_name["quantization-check.json"] == "python bench/quantization_check.py --pages 48 --arguana"
+
+
+def test_the_command_is_normalised_when_the_interpreter_lives_under_the_repository(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    venv_python = repo / ".venv" / "bin" / "python"
+    monkeypatch.setattr(sys, "executable", str(venv_python))
+    cmd = [str(venv_python), str(repo / "bench" / "reproduce.py"), "--embedder", "hash", "--quick"]
+    assert re_.normalise_command(cmd, repo) == "python bench/reproduce.py --embedder hash --quick"
+    elsewhere = [str(tmp_path / "other" / "python"), str(repo / "bench" / "reproduce.py")]
+    monkeypatch.setattr(sys, "executable", elsewhere[0])
+    assert re_.normalise_command(elsewhere, repo) == "python bench/reproduce.py"
 
 
 def test_verify_names_a_changed_evidence_file_a_missing_one_and_an_unlisted_one(tmp_path):
