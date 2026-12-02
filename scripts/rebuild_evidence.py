@@ -266,3 +266,278 @@ def run_reproduce(repo: Path, embedder: str, quick: bool) -> tuple[int, str, lis
     return done.returncode, done.stdout, cmd
 
 
+# ---------------------------------------------------------------- build
+
+
+def build(
+    repo: Path,
+    *,
+    embedder: str = "hash",
+    quick: bool = False,
+    fresh: dict | None = None,
+) -> dict[str, bytes]:
+    """The evidence files and the manifest as {file name: bytes}. `fresh` is None for offline mode, else
+    {"returncode", "stdout", "command"} of a reproduce.py run whose results are in bench/data/repro."""
+    stats = _load_module(repo / "bench" / "stats.py", "_evidence_stats")
+    reproduce = _load_module(repo / "bench" / "reproduce.py", "_evidence_reproduce")
+    results = repo / "bench" / "results"
+    repro_dir = repo / "bench" / "data" / "repro"
+    files: dict[str, bytes] = {}
+    entries: list[dict] = []
+    wanted_fresh = fresh_names(embedder) if fresh is not None else {}
+
+    def rel(p: Path) -> str:
+        return p.relative_to(repo).as_posix()
+
+    pinned = repo / "bench" / "public" / "pinned.json"
+    sources = {p.stem: p for p in sorted(results.glob("*.json"))}
+    for stem in sorted(set(sources) | set(wanted_fresh)):
+        rebuilt = stem in wanted_fresh
+        src = (repro_dir / wanted_fresh[stem]) if rebuilt else sources[stem]
+        if not src.is_file():
+            raise SystemExit(f"missing input {rel(src)} (rebuild did not produce it?)")
+        data = json.loads(src.read_text("utf-8"))
+        kind = kind_of(stem)
+        inputs = [src] + ([pinned] if kind == "b1" and pinned.is_file() else [])
+        name = f"{stem}.json"
+        body = {
+            "evidence_version": EVIDENCE_VERSION,
+            "name": stem,
+            "kind": kind,
+            "source": rel(src),
+            "source_sha256": sha256_file(src),
+            "rebuilt_in_this_run": rebuilt,
+            "quick_run": bool(rebuilt and quick),
+            **table_for(kind, data, stats),
+        }
+        files[name] = canonical(body)
+        cmd = (
+            " ".join(fresh["command"]).replace(str(repo) + "/", "").replace(sys.executable, "python")
+            if rebuilt
+            else producer(stem, data)
+        )
+        entries.append(
+            {
+                "file": name,
+                "kind": kind,
+                "command": cmd,
+                "rebuilt_in_this_run": rebuilt,
+                "volatile_fields": list(B3_TIMING_FIELDS) if kind == "b3" else [],
+                "inputs": [
+                    {"path": rel(p), "sha256": sha256_file(p), "committed": not rebuilt or p == pinned} for p in inputs
+                ],
+                "sha256": hashlib.sha256(files[name]).hexdigest(),
+            }
+        )
+
+    # The Lift draw: reproduce.py redraws the ids and requires them byte-identical.
+    lift = repo / "bench" / "lift-drawn.json"
+    if lift.is_file():
+        name = "lift-drawn.json"
+        body = {
+            "evidence_version": EVIDENCE_VERSION,
+            "name": "lift-drawn",
+            "kind": "copy",
+            "source": rel(lift),
+            "source_sha256": sha256_file(lift),
+            "rebuilt_in_this_run": fresh is not None,
+            "quick_run": False,
+            "result": json.loads(lift.read_text("utf-8")),
+        }
+        files[name] = canonical(body)
+        entries.append(
+            {
+                "file": name,
+                "kind": "copy",
+                "command": PRODUCER["lift-drawn"],
+                "rebuilt_in_this_run": fresh is not None,
+                "volatile_fields": [],
+                "inputs": [{"path": rel(lift), "sha256": sha256_file(lift), "committed": True}],
+                "sha256": hashlib.sha256(files[name]).hexdigest(),
+            }
+        )
+
+    # B5: the comparison table of a rebuild, or only the tolerances offline.
+    tolerances = {
+        "recall_at_1_and_5_percentage_points": reproduce.RECALL_PP,
+        "mrr_at_5_absolute": reproduce.MRR_ABS,
+        "b3_index_size_relative": reproduce.DISK_REL,
+        "b3_known_item_percentage_points": reproduce.KNOWN_ITEM_PP,
+        "counts_verdicts_and_lift_ids": "exact",
+        "timings": "shown, never compared",
+    }
+    b5: dict = {"evidence_version": EVIDENCE_VERSION, "name": "b5-reproduce", "tolerances": tolerances}
+    if fresh is None:
+        b1_consistent = all(
+            d["consistency"]["all"]
+            for stem, p in sources.items()
+            if kind_of(stem) == "b1"
+            for d in b1_table(json.loads(p.read_text("utf-8")), stats).values()
+        )
+        b5.update(
+            {
+                "mode": "offline",
+                "rebuild": None,
+                "note": "No benchmark was run. The tables were regenerated from the committed results; "
+                "`all_b1_tables_consistent` recomputes each B1 headline from its stored per-question ranks.",
+                "all_b1_tables_consistent": b1_consistent,
+            }
+        )
+        b5_command = "python scripts/rebuild_evidence.py --offline"
+    else:
+        rows = parse_check_table(fresh["stdout"])
+        bad = [r["check"] for r in rows if not r["ok"]]
+        b5.update(
+            {
+                "mode": "quick rebuild" if quick else "full rebuild",
+                "embedder": embedder,
+                "reproduce_exit_code": fresh["returncode"],
+                "checks": rows,
+                "checks_total": len(rows),
+                "checks_within_tolerance": len(rows) - len(bad),
+                "checks_that_differ": bad,
+            }
+        )
+        b5_command = " ".join(fresh["command"]).replace(str(repo) + "/", "").replace(sys.executable, "python")
+    files["b5-reproduce.json"] = canonical(b5)
+    entries.append(
+        {
+            "file": "b5-reproduce.json",
+            "kind": "b5",
+            "command": b5_command,
+            "rebuilt_in_this_run": fresh is not None,
+            "volatile_fields": ["checks[].committed", "checks[].fresh (timings and HNSW-dependent rates)"]
+            if fresh is not None
+            else [],
+            "inputs": [
+                {
+                    "path": "bench/reproduce.py",
+                    "sha256": sha256_file(repo / "bench" / "reproduce.py"),
+                    "committed": True,
+                }
+            ],
+            "sha256": hashlib.sha256(files["b5-reproduce.json"]).hexdigest(),
+        }
+    )
+
+    manifest = {
+        "manifest_version": MANIFEST_VERSION,
+        "regenerate_with": "python scripts/rebuild_evidence.py --offline",
+        "rebuild_with": "python scripts/rebuild_evidence.py [--quick] [--embedder hash|local]",
+        "mode": "offline" if fresh is None else ("quick rebuild" if quick else "full rebuild"),
+        **repo_state(repo),
+        "files": sorted(entries, key=lambda e: e["file"]),
+    }
+    files["manifest.json"] = canonical(manifest)
+    return files
+
+
+def write_files(out: Path, files: dict[str, bytes]) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    for name, blob in files.items():
+        (out / name).write_bytes(blob)
+
+
+def _comparable(name: str, blob: bytes):
+    """The manifest records the commit it was made on, which moves with every commit; everything else must match."""
+    if name != "manifest.json":
+        return blob
+    data = json.loads(blob)
+    data.pop("commit", None)
+    data.pop("tracked_files_modified", None)
+    return data
+
+
+def stale(out: Path, files: dict[str, bytes]) -> list[str]:
+    """Names of the files in `out` that differ from `files` (the commit fields of the manifest are ignored)."""
+    differ = [
+        n
+        for n, blob in files.items()
+        if not (out / n).is_file() or _comparable(n, (out / n).read_bytes()) != _comparable(n, blob)
+    ]
+    return sorted(differ) + sorted(p.name for p in out.glob("*.json") if p.name not in files)
+
+
+def verify(repo: Path, out: Path) -> list[str]:
+    """Problems found when the hashes in out/manifest.json are checked against the files on disk."""
+    mpath = out / "manifest.json"
+    if not mpath.is_file():
+        return [f"{mpath} does not exist"]
+    manifest = json.loads(mpath.read_text("utf-8"))
+    problems = []
+    listed = {e["file"] for e in manifest["files"]}
+    for extra in sorted(p.name for p in out.glob("*.json") if p.name != "manifest.json" and p.name not in listed):
+        problems.append(f"{extra}: not listed in the manifest")
+    for e in manifest["files"]:
+        f = out / e["file"]
+        if not f.is_file():
+            problems.append(f"{e['file']}: missing")
+        elif sha256_file(f) != e["sha256"]:
+            problems.append(f"{e['file']}: sha256 differs from the manifest")
+        for inp in e["inputs"]:
+            p = repo / inp["path"]
+            if not p.is_file():
+                if inp["committed"]:
+                    problems.append(f"{e['file']}: input {inp['path']} is missing")
+            elif sha256_file(p) != inp["sha256"]:
+                problems.append(f"{e['file']}: input {inp['path']} changed since the manifest was written")
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--offline", action="store_true", help="regenerate from the committed bench/results only")
+    ap.add_argument(
+        "--check", action="store_true", help="with --offline: write nothing, fail if the files on disk differ"
+    )
+    ap.add_argument("--verify", action="store_true", help="check the hashes in the manifest and exit")
+    ap.add_argument("--quick", action="store_true", help="reproduce.py --quick (2 loads, 1,000 files only)")
+    ap.add_argument("--embedder", default="hash", choices=["hash", "local"])
+    ap.add_argument(
+        "--out", type=Path, help="output directory (default docs/evidence; bench/data/evidence-quick with --quick)"
+    )
+    ap.add_argument("--repo", type=Path, default=DEFAULT_REPO, help=argparse.SUPPRESS)
+    args = ap.parse_args(argv)
+    repo = args.repo.resolve()
+    if args.quick and args.offline:
+        ap.error("--quick and --offline exclude each other (offline runs no benchmark)")
+    if args.check and not args.offline:
+        ap.error("--check needs --offline")
+    out = (args.out or repo / ("bench/data/evidence-quick" if args.quick else "docs/evidence")).resolve()
+
+    if args.verify:
+        problems = verify(repo, out)
+        for p in problems:
+            print("FAIL", p)
+        print(f"manifest in {out}: {'all hashes match' if not problems else f'{len(problems)} problem(s)'}")
+        return 1 if problems else 0
+
+    if args.offline:
+        files = build(repo)
+        if args.check:
+            diff = stale(out, files)
+            print("stale: " + ", ".join(diff) if diff else f"{out} is up to date with the committed results")
+            return 1 if diff else 0
+        write_files(out, files)
+        bad = json.loads(files["b5-reproduce.json"])["all_b1_tables_consistent"] is not True
+        print(f"wrote {len(files)} files to {out}" + ("; a B1 table is NOT consistent with its ranks" if bad else ""))
+        return 1 if bad else 0
+
+    repro = repo / "bench" / "data" / "repro"
+    for fresh_file in fresh_names(args.embedder).values():  # never reuse the results of an earlier run
+        (repro / fresh_file).unlink(missing_ok=True)
+    rc, stdout, cmd = run_reproduce(repo, args.embedder, args.quick)
+    sys.stdout.write(stdout)
+    if not parse_check_table(stdout):
+        print("reproduce.py printed no comparison table (it failed before the end); nothing written", file=sys.stderr)
+        return rc or 1
+    files = build(
+        repo, embedder=args.embedder, quick=args.quick, fresh={"returncode": rc, "stdout": stdout, "command": cmd}
+    )
+    write_files(out, files)
+    print(f"wrote {len(files)} files to {out}; reproduce.py exit code {rc}")
+    return rc
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
