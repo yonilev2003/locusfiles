@@ -1,0 +1,37 @@
+name: CodeQL
+
+# PROPOSED, not active. Needs the commit SHA of github/codeql-action resolved first (see README.md in this folder).
+# Static analysis of the Python code. Results go to the repository's code-scanning alerts.
+on:
+  push:
+    branches: [main, "cloud/**"]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 3" # Wednesdays 04:23 UTC
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@RESOLVE_SHA_BEFORE_USE # v3
+        with:
+          languages: python
+          build-mode: none
+      - uses: github/codeql-action/analyze@RESOLVE_SHA_BEFORE_USE # v3
+        with:
+          category: "/language:python"

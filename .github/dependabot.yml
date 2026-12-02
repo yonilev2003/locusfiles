@@ -1,0 +1,28 @@
+# Version updates. github-actions: the SHA-pinned actions in .github/workflows (Dependabot rewrites the SHA and the
+# version comment together). uv: the dependency lock and pyproject.toml. Weekly, a small number of open PRs, grouped
+# so one run does not open dozens. Security updates are a separate repository setting and are not configured here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      python-dependencies:
+        patterns: ["*"]
+    commit-message:
+      prefix: "deps"

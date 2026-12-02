@@ -1,0 +1,31 @@
+# Accepted pip-audit findings for the dependency lock (uv.lock). Applied by scripts/pip_audit_allowlist.py in the
+# `pip-audit-lock` job of .github/workflows/supply-chain.yml. Every entry needs a reason and an expiry date;
+# tests/test_pip_audit_allowlist.py fails on an entry without a reason or with a date that has passed, so an
+# acceptance cannot go stale quietly. An entry matches an advisory by its id or any alias (PYSEC, GHSA, CVE).
+#
+# These four are the chromadb 1.5.9 advisories already named in .github/workflows/audit.yml. The expiry date is a
+# review date chosen when this file was written, not a statement about when a fix will exist.
+
+[[allow]]
+id = "CVE-2026-45829"
+package = "chromadb"
+reason = "No fixed chromadb release listed by pip-audit (fix versions empty). Locus runs Chroma embedded only, not its HTTP server; the semgrep rule locus-chroma-embedded-only enforces that. Re-check when a fixed release exists."
+expires = "2027-03-01"
+
+[[allow]]
+id = "CVE-2026-45830"
+package = "chromadb"
+reason = "No fixed chromadb release listed by pip-audit (fix versions empty). Locus runs Chroma embedded only, not its HTTP server; the semgrep rule locus-chroma-embedded-only enforces that. Re-check when a fixed release exists."
+expires = "2027-03-01"
+
+[[allow]]
+id = "CVE-2026-45831"
+package = "chromadb"
+reason = "No fixed chromadb release listed by pip-audit (fix versions empty). Locus runs Chroma embedded only, not its HTTP server; the semgrep rule locus-chroma-embedded-only enforces that. Re-check when a fixed release exists."
+expires = "2027-03-01"
+
+[[allow]]
+id = "CVE-2026-45833"
+package = "chromadb"
+reason = "No fixed chromadb release listed by pip-audit (fix versions empty). Locus runs Chroma embedded only, not its HTTP server; the semgrep rule locus-chroma-embedded-only enforces that. Re-check when a fixed release exists."
+expires = "2027-03-01"
