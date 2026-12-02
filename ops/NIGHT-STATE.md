@@ -1,6 +1,6 @@
 # Night state (final for the night of 2026-12-01 to 12-02)
 
-Closed at about 04:05 UTC (limit was 05:00). Everything is integrated on **`cloud/17-quantization`** (it contains `cloud/09-night`, `cloud/10-lift`, `cloud/05-h1` to `05-h9`, `cloud/11-private-eval`, `cloud/12-watcher`, `cloud/13-batch-check`, `cloud/14-b1-dev`, `cloud/15-calibration`, `cloud/16-night-all`); each branch is also pushed alone. Read `ops/MORNING-BRIEF.md` first.
+Closed at about 04:00 UTC (limit was 05:00). Everything is integrated on **`cloud/17-quantization`** (it contains `cloud/09-night`, `cloud/10-lift`, `cloud/05-h1` to `05-h9`, `cloud/11-private-eval`, `cloud/12-watcher`, `cloud/13-batch-check`, `cloud/14-b1-dev`, `cloud/15-calibration`, `cloud/16-night-all`); each branch is also pushed alone. Read `ops/MORNING-BRIEF.md` first.
 
 | Block | State |
 |---|---|
