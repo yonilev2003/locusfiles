@@ -339,6 +339,12 @@ The earlier flaky test `test_watch_respects_max_file_mb` (it writes with `write_
 
 **Limits:** a file that was indexed small and later grows over the cap keeps its old chunks (no removal was added; `locus index --prune` behaves the same way for it); the second time-dependent test noted earlier (`test_A4_watch_keeps_indexing_new_files_and_a_file_moved_in_later` in `tests/test_downloads_opt_in_keeps_working.py`, failing 3 of 4 runs under load) was not investigated and not changed. Not run: the full suite on Python 3.11, macOS and Windows watchers (different event timing).
 
+## Final checks on the integrated branch `cloud/16-night-all` (night run, 2026-12-02)
+
+- **Full suite on Python 3.11.18** with the CI install (`ruff==0.16.7`; the project installed in editable mode): **2,228 passed, 8 skipped, 0 failed** in 220 s; `ruff check src tests` and `ruff format --check src tests` pass. A first run of the integrated tree failed 1 test (`tests/test_cited_tests_exist.py`: STATUS still cited the pre-rename `tests/test_bench_b2_*.py` names, and `tests/test_gates.py` held a string that looked like a citation of a test file that does not exist); both were fixed on the integration branch (`scripts/gates.py` also now writes POSIX paths, so its baseline holds on Windows). The macOS and Windows CI jobs did not run.
+- **B5 (`python bench/reproduce.py`, test embedder), on this branch after the Lift rename, the batching change and the other night changes: 41 of 41 checks within tolerance**, exit 0. The B3 known-item rates (0.450 and 0.335 against 0.450 and 0.305 committed) and sizes are within the tolerances; counts are exact. The index times in that run (35 s and 396 s for 1,000 and 10,000 files against 60 s and 668 s committed) are lower with the test embedder: that is the cross-file batching and the single store write per group, on a machine that was otherwise idle; timings are informational and the two runs are not the same machine state, so the factor (about 1.7) is indicative only.
+- `python scripts/gates.py check`: pass (baseline sha256 `79460ddd306d7dc2a4a09d0f09a8ec66093977ae0f9f9d1eaf1d765797cd99ab`; the integration branch has about 28 tests that are not in the baseline yet: added, none removed).
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.

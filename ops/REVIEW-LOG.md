@@ -14,4 +14,4 @@ Each independent review (`ops/CODEX-BRIEF.md`) is answered here: accept, reject 
 
 ## Not yet reviewed
 
-Ranges 2 to 6 of the review prompt (`cloud/02-b1...cloud/03-b2-public` up to the two proposal branches).
+Ranges 2 to 6 of the review prompt (`cloud/02-b1...cloud/03-b2-public` up to the two proposal branches), and everything from the night of 2026-12-01 to 12-02: `cloud/09-night...cloud/16-night-all` (no Codex findings were pasted for the night, so none were answered here). Suggested order for that range: the small `src/` diffs first (H8 and H9 in `src/locus/service.py` and `src/locus/mcp_server.py`, the watcher check in `src/locus/ingest/watcher.py`, the serve help in `src/locus/cli.py`), then the indexer batching (`src/locus/ingest/indexer.py`, 10 tests in `tests/test_indexer_batching.py`), then `scripts/gates.py` and the interface snapshot. Self-review notes from the night are in `ops/STATUS.md` (the limits paragraph of each section).

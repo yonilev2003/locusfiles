@@ -9,7 +9,7 @@ One page: where everything stands, what the evidence is, what was dropped, what 
 | 1 | Baseline | done (earlier) |
 | 2 | B1 on public datasets | **done with the real model** for the publishable sets (English): FinQA, QASPER, and both in one folder |
 | 3 | Assistant kit, now **Lift** | kit and Claude Code recipe done, renamed; **the arms have not run** (yours: run `check` first) |
-| 4 | B4, B3, B5 | **done with the real model** for B4 and B3; B5 re-run on the test embedder (result below) |
+| 4 | B4, B3, B5 | **done with the real model** for B4 and B3; B5 re-run on the integrated branch: **41 of 41 checks within tolerance** |
 | 5 | Engineering bar | **H1, H10, H2, H8, H9 done**; H3, H13, H17, H15 not started (next night) |
 | 6 | Security pack | not started (due 12-09) |
 | 7 | Research note | not started (optional) |
@@ -25,6 +25,7 @@ One page: where everything stands, what the evidence is, what was dropped, what 
 | B4 with the model on disk | 0 connection attempts in 3 modes (Python guard with and without `HF_HUB_OFFLINE`, network namespace); 6 of 6 commands succeed |
 | B3 real model | 1,000 files: 737 s index, 1.1 GB peak, 90 MB on disk, query median 18 ms; 10,000 files: 7,436 s (about 2 h, 8.6 passages/s), 1.3 GB, 884 MB (13 times the text), median 28 ms; known item 200/200 at both sizes |
 | Indexing speed after batching small files | 200 small files 8.96 s to 3.3-3.6 s (2.5-2.7 times); large files unchanged |
+| Final checks, `cloud/16-night-all` | Python 3.11 full suite with CI's install and `ruff==0.16.7`: **2,228 passed, 8 skipped, 0 failed**; lint and format clean; gates pass; B5 41/41 |
 | Calibration against the model card (nDCG@10) | ArguAna 37.44 against 39.06 published (-1.62); SCIDOCS 13.99 against 13.89 (+0.09). The pipeline is not broken |
 
 ## What the night found that you should know
