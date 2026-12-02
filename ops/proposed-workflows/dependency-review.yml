@@ -1,0 +1,29 @@
+name: Dependency review
+
+# PROPOSED, not active. Needs the commit SHA of actions/dependency-review-action resolved first (see README.md in
+# this folder). Compares the dependencies a change adds or bumps against the advisory database and fails on a known
+# vulnerability. It reads the repository's dependency graph, which must be enabled in the repository settings.
+on:
+  pull_request:
+  push:
+    branches: ["cloud/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@RESOLVE_SHA_BEFORE_USE # v4
+        with:
+          # On a pull request the action compares the PR's base and head by itself. On a push to a cloud/* branch
+          # (or a manual run) there is no pull request, so it compares main with the pushed commit.
+          base-ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          head-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fail-on-severity: high

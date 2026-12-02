@@ -1,0 +1,47 @@
+name: OpenSSF Scorecard
+
+# PROPOSED, not active. Needs the commit SHA of ossf/scorecard-action and of github/codeql-action/upload-sarif
+# resolved first (see README.md in this folder). Scorecard scores the repository's supply-chain practices. Several of
+# its checks (branch protection, for example) read repository settings, which belong to the maintainer: a low score
+# there is a finding to act on, not something this workflow changes.
+on:
+  push:
+    branches: [main, "cloud/**"]
+  branch_protection_rule:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 2" # Tuesdays 06:17 UTC
+
+concurrency:
+  group: scorecard-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions: read-all
+
+jobs:
+  analysis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      security-events: write # upload the SARIF results to code scanning
+      id-token: write # publish results to the public Scorecard API (OIDC)
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@RESOLVE_SHA_BEFORE_USE # v2
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          # Publishing is meant for the default branch only; a cloud/* push gets the scan without publishing.
+          publish_results: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: scorecard-sarif
+          path: results.sarif
+          retention-days: 14
+      - uses: github/codeql-action/upload-sarif@RESOLVE_SHA_BEFORE_USE # v3
+        with:
+          sarif_file: results.sarif
