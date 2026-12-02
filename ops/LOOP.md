@@ -1,5 +1,15 @@
 # Loop contract (the day of 2026-12-02 and after)
 
+## Goal (measurable; every agent and loop iteration works toward it)
+
+By the end of 2026-12-02 (maintainer's local time): engineering-bar items **H3, H13, H15, H17 done**, each with its acceptance check shown in `ops/STATUS.md` (command, output, what was not verified), on its own pushed branch; the **security pack** (threat model and data-flow diagram, pip-audit with each advisory explained, SBOM, licence inventory including model weights, telemetry per operating system, no-egress report) **drafted on pushed branches** and reviewed by an independent agent, to be integrated on `cloud/06-security` and finished by 2026-12-09; the **full suite on Python 3.11** (CI install, `ruff==0.16.7`) green on the integration branch; no rule of `AGENTS.md` broken (cloud/* only, no merge, tag, PR or message, no attribution trailers, public-safe text, at most 300 lines and 8 files per commit). Not in scope today: any retrieval, ranking or parsing change (they stop on 2026-12-08 18:00).
+
+## How the work is run
+
+- **Main session loop** (this contract): H3 on `cloud/05-h3`, then integration of the results below.
+- **Parallel workflow** (independent worktrees, one branch each, each independently reviewed): H13+H15, H17, and three parts of the security pack. Their results are in `ops/results/<item>.md` on their own branches; the main session merges them into the integration branch and writes the STATUS sections, so parallel work never edits `ops/STATUS.md`.
+- **Always-on scheduled agents** (fresh session per fire; both obey this file): a daily doctor pass and a three-hourly keeper that continues the next block only when nothing was pushed to any `cloud/*` branch in the last 90 minutes. Both stop after 2026-12-10.
+
 The maintainer's laptop access is limited, so work runs as short loops in the cloud session. One iteration is one bounded block; the state lives in git, never in the conversation, because a container restart kills running jobs (it did twice on the night of 12-01).
 
 **Each iteration, in this order:**
