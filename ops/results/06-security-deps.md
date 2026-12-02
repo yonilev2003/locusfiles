@@ -1,6 +1,6 @@
 # 06-security-deps: security pack part 2 (dependency advisories, SBOM, licences)
 
-Branch `cloud/06-security-deps` (from `cloud/18-gates-ci`), 2026-12-02. Files are under `docs/security/`; how each was
+Item 06-security-deps, 2026-12-02. Files are under `docs/security/`; how each was
 produced, with exact commands and tool versions, is `docs/security/README.md`.
 
 ## What was done
@@ -64,7 +64,7 @@ pytest (the five paths above)   -> 88 passed in 1.98s
 | pip-audit exit code and counts | Lock: exit 1 and 0 (two files), 5 findings in 1 package = 4 distinct vulnerabilities; installed: exit 1, same 5. |
 | Each advisory explained | 4 of 4 (package, version, id and aliases, fixed version, reachability, exposure, action with expiry date 2027-03-01). |
 | SBOM component count vs the audit's package list | 174 = 174 pairs, set equality (lock); installed 110 = 110 third-party of the 111 audited. |
-| The repository's 4 default-branch vulnerabilities (2 critical, 2 high) | Accounted for by count, package and severity; the alert list itself could not be read (403). |
+| The repository's 4 default-branch vulnerabilities (2 critical, 2 high) | Consistent by count, package and severity only; the advisory-to-alert mapping is not confirmed because the alert list could not be read (403). |
 
 ## Not verified
 
@@ -79,6 +79,41 @@ pytest (the five paths above)   -> 88 passed in 1.98s
 - Model revisions are not pinned in `src/`; the downloaded files can change when the Hub repository changes.
 - The licence strings are text matches over published metadata, not legal advice. Advisory data is live: results hold
   for 2026-12-02.
-- The CI job of branch `cloud/05-h13` (its allowlist's four entries use the same ids and the date 2027-03-01) was not
-  run here; the branch was only read.
+- No allowlist for these advisories is in this tree; one is proposed in a separate change and was not run here.
+  `pip-audit.md` carries the four ids, the reason and the proposed review date 2027-03-01.
 - Platform coverage: the installed audit and the installed SBOM are Linux x86-64, Python 3.11 only.
+- The reachability script `docs/security/check_chroma_embedded.py` was run once in one environment (Linux, Python
+  3.11.18, chromadb 1.5.9). The original "no listening socket" observation was made by hand and is not the same run
+  as the committed script's.
+- The regeneration test (see below) covers one platform and one day; it does not show the same output on another
+  platform or after the advisory data changes.
+
+## Review fixes (2026-12-02)
+
+1. Wording aimed at one kind of reader in `pip-audit.md` and `licences.md`: FIXED. Now "a reviewer or downstream
+   user" and "anyone relying on the weights commercially".
+2. References to a file and branch names that exist only elsewhere (the allowlist on another working branch, the
+   base branch name): FIXED. `pip-audit.md` now says an allowlist for these advisories is proposed in a separate
+   change and is not in this tree, and carries the four CVE ids, the reason and the 2027-03-01 date itself. Branch
+   names removed from `pip-audit.md` and from this file.
+3. "Accounted for" for the repository's 4 alerts: FIXED. Qualified in `pip-audit.md` and in the Acceptance table:
+   count and severity are consistent; the advisory-to-alert mapping is not confirmed (Dependabot endpoint 403).
+4. "Produced on ... from uv.lock as committed" with untested regeneration steps: FIXED by running them. In a fresh copy
+   of the tree: `build_inventory.py pins`, both `pip-audit` runs, `uv sync --frozen --python 3.11 --extra dev --extra
+   local --extra relay`, the installed audit, both `uv export` SBOMs plus `build_inventory.py sbom`, `cyclonedx-py
+   environment` plus `compact`, and `build_inventory.py tables`. Result: `licences.md`, `licences.json` and
+   `pip-audit-lock-2.json` byte-identical; the other five generated files equal as parsed JSON after ignoring the SBOM
+   `serialNumber` and `metadata.timestamp` and the order of each advisory's `aliases` list. `README.md` now states
+   this and its limits. Its example commands no longer use fixed scratch paths (they use `mktemp -d`).
+5. "No listening socket" and "trust_remote_code absent from the installed package" were hand evidence: FIXED.
+   Committed as `docs/security/check_chroma_embedded.py` (output on 2026-12-02: all three checks "ok"; 3 to 4 socket
+   descriptors, none TCP/UDP; the detection was confirmed on a deliberate loopback listener). `pip-audit.md` says
+   the original observation was manual and the script is a re-run.
+6. Why PYSEC-2026-311 appears twice: FIXED. Verified in PyPI's JSON for `chromadb/1.5.9` (8 records, a GHSA and a
+   PYSEC record per vulnerability; only `GHSA-f4j7-r4q5-qw2c` lists the PYSEC id as an alias) and in pip-audit 2.10.1's
+   source (PYSEC-named results are kept without merging in a first pass; the three other GHSA records are named by
+   CVE and merged in a second pass). The reviewer's "GHSA and PYSEC records of the same vulnerability" is right; the
+   incomplete part was why only this one shows twice, now explained in `pip-audit.md`.
+7. One-line SBOM and JSON files (diffs unreviewable): NOT FIXED, deliberate and already disclosed in `README.md`
+   (it keeps each regeneration to one changed line per file and the commits under the 300-line limit);
+   `python3 -m json.tool FILE` reads one.

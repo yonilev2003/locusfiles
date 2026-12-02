@@ -18,10 +18,17 @@ the two files are the 174 `name==version` pairs of the lock: the same 174 pairs 
 `sbom.cdx.json` (checked as set equality, nothing missing either way). No package was skipped by pip-audit.
 
 All findings are in one package: **chromadb 1.5.9**, in the default install. They are **4 distinct vulnerabilities**.
-pip-audit prints 5 entries because it lists PYSEC-2026-311 twice: the advisory service returns each
-vulnerability under both a GHSA and a PYSEC id, and the GHSA record of this one names the PYSEC id as an alias
-while the other three GHSA records do not (observed in the service's JSON; why that yields a duplicate was not
-investigated). The other 173 lock entries (170 packages besides chromadb's one) have no
+pip-audit prints 5 entries because it lists PYSEC-2026-311 twice. Checked on 2026-12-02 against PyPI's JSON for
+`chromadb/1.5.9` (`https://pypi.org/pypi/chromadb/1.5.9/json`, field `vulnerabilities`): it returns 8 records, a GHSA
+record and a PYSEC record for each of the 4 vulnerabilities, with no fixed version in any of them. Each PYSEC record
+lists its CVE and its GHSA id as aliases. Of the four GHSA records, only `GHSA-f4j7-r4q5-qw2c` also lists the PYSEC id
+as an alias (the other three list only their CVE). pip-audit 2.10.1 (`pip_audit/_service/interface.py` and
+`_audit.py`) names each record by its PYSEC id when it has one, keeps every PYSEC-named record in a first pass
+without merging them, and only merges the remaining records by shared alias in a second pass. So the GHSA-f4j7
+record is named PYSEC-2026-311 and kept next to the real PYSEC-2026-311 record (the same vulnerability twice); the
+other three GHSA records are named by their CVE, are merged into their PYSEC record in the second pass, and
+show once. The duplicate is therefore an artefact of how pip-audit combines the two records, not a fifth
+vulnerability. The other 173 lock entries (170 packages besides chromadb's one) have no
 known advisory in the service pip-audit queried. No advisory has a fixed version.
 
 ## The four advisories
@@ -59,7 +66,7 @@ records for CVE-2026-45830 and CVE-2026-45831 point at an upstream pull request
 
 ### Is the vulnerable code reachable from Locus
 
-No. Evidence, each item checked on 2026-12-02 against this branch (base `cloud/18-gates-ci`):
+No. Evidence, each item checked on 2026-12-02 against this tree:
 
 - All four describe the **ChromaDB server** (HTTP endpoints, tenants, its RBAC provider). Locus runs Chroma
   **embedded**: the only place `src/` uses chromadb is `src/locus/ingest/store.py`, which calls
@@ -70,13 +77,19 @@ No. Evidence, each item checked on 2026-12-02 against this branch (base `cloud/1
   endpoints, not Chroma's.
 - The invariant is enforced in CI on the base branch: Semgrep rule `locus-chroma-embedded-only`
   (`.semgrep/locus.yml`, blocking) and `tests/test_chroma_embedded_only.py`.
-- Runtime check: in the installed environment, a `PersistentClient` was opened, a collection created and one
-  vector added; the process then held 2 sockets and none of them was a TCP or UDP socket in `/proc/net/tcp` or
-  `/proc/net/udp` (no listener, no connection). That shows the embedded client opens no network endpoint on this
-  platform and version; it does not show it for other platforms.
-- `trust_remote_code` is not set anywhere in `src/`, and the string does not occur in the installed chromadb
-  Python package either; the mechanism in advisories 1 and 2 needs the server endpoint to receive attacker input,
-  which an embedded client does not expose.
+- Runtime check, committed as `docs/security/check_chroma_embedded.py` (run it with the Python of an environment
+  that has chromadb installed; Linux only, it reads `/proc`). It opens a `PersistentClient` in a throwaway
+  directory, creates a collection, adds one vector, then matches the process's socket descriptors against
+  `/proc/net/tcp`, `tcp6`, `udp` and `udp6`. Re-run on 2026-12-02 in the installed `.[dev,local,relay]`
+  environment (Python 3.11.18, chromadb 1.5.9): 3 to 4 socket descriptors held (it varied between runs), none of
+  them a TCP or UDP socket (no listener, no connection); the script's detection was confirmed on a deliberate
+  loopback listener. That shows the embedded client opens no network endpoint on this platform and version; it
+  does not show it for other platforms. The first version of this result was a one-off manual observation; the
+  committed script is a re-run of the same idea, not that original run.
+- `trust_remote_code` is not set anywhere in `src/`, and the string does not occur in the text files of the
+  installed chromadb Python package either (same script, check 1; the script's check 2 repeats the `src/` search).
+  The mechanism in advisories 1 and 2 needs the server endpoint to receive attacker input, which an embedded
+  client does not expose.
 - Locus passes its own vectors to Chroma (`embeddings=` on add, `query_embeddings=` on query), so no Chroma
   embedding function runs on user data.
 
@@ -85,7 +98,7 @@ No. Evidence, each item checked on 2026-12-02 against this branch (base `cloud/1
 For a person who installs Locus: none from these four, because there is no Chroma server process to connect to,
 no port, no tenant or authorisation layer, and the index is a directory the same user already owns
 (`~/.locus/chroma`). The residual case is someone who can already write to that directory, who can read or
-alter the index directly without any of these flaws. For a buyer or reviewer: the vulnerable code is present in
+alter the index directly without any of these flaws. For a reviewer or downstream user: the vulnerable code is present in
 the installed package (it is a transitive part of every default install and shows in every dependency scanner),
 so the finding is reported and accepted, not absent; the acceptance depends on Locus never running Chroma in
 server mode, which is why the CI guard exists. Not determined: whether a tampered `~/.locus/chroma` could make the
@@ -96,10 +109,13 @@ threat model; not examined).
 
 **Accept, with a guard and an expiry date.** Reason: no fixed release exists; the code path is not reachable
 because Locus uses the embedded client only; a CI rule and a test keep it that way. Expiry (review) date:
-**2027-03-01**, the date already used by the allowlist on branch `cloud/05-h13`
-(`.github/pip-audit-allowlist.toml`, four entries, same ids). That date is a review date, not a prediction of
-when a fix appears. Review sooner if any of these happens: a chromadb release newer than 1.5.9 appears (the
-weekly audit job on that branch will show it), the Semgrep rule is weakened or removed, or Locus adds any mode
+**2027-03-01**. An allowlist for these advisories, with the same four CVE ids (CVE-2026-45829, CVE-2026-45830,
+CVE-2026-45831, CVE-2026-45833), the same reason (the HTTP-server code path is not reachable from the embedded
+client) and that expiry date, is proposed in a separate change; it is **not** in this tree, so nothing here
+suppresses these findings and a plain pip-audit run keeps reporting them. This document is the evidence that
+change relies on. The date is a review date, not a prediction of when a fix appears. Review sooner if any of
+these happens: a chromadb release newer than 1.5.9 appears (a re-run of the commands in `README.md` will show
+it), the Semgrep rule is weakened or removed, or Locus adds any mode
 that starts a Chroma server. Upgrading is not available; pinning does not help (the whole 1.5 series up to
 1.5.9 is affected); replacing the vector store is the only structural remedy (a `lancedb` extra exists in `pyproject.toml`) and is
 out of scope for this pack.
@@ -107,11 +123,11 @@ out of scope for this pack.
 ## The repository's 4 default-branch vulnerabilities
 
 The repository page reported 4 vulnerabilities on the default branch: 2 critical and 2 high. These results
-account for them by count, package and severity: 4 distinct vulnerabilities, all in chromadb, 2 critical
+are consistent with them by count, package and severity: 4 distinct vulnerabilities, all in chromadb, 2 critical
 (CVE-2026-45829, CVE-2026-45833) and 2 high (CVE-2026-45830, CVE-2026-45831). The alert list itself was **not**
 readable from this session (the Dependabot alerts endpoint of the repository returned HTTP 403, "Resource not
-accessible by integration"), so the match rests on the matching count and severities, not on the alert numbers or
-the manifest each alert names. If the page shows a different set, this file does not explain it.
+accessible by integration"), so the advisory-to-alert mapping is **not confirmed**: it rests on the matching count and severities, not on the
+alert numbers or the manifest each alert names. If the page shows a different set, this file does not explain it.
 
 ## What could not be determined
 

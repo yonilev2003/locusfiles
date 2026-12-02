@@ -51,8 +51,8 @@ Notes and what was not determined:
 - The MIT tag is the publisher's licence for the weights. The e5 card lists the training data (filtered mC4,
   CC News, NLLB, Wikipedia, filtered Reddit, S2ORC, Stack Exchange, xP3, MS MARCO, NQ, Trivia QA and others).
   Whether the licences of that data restrict use of the weights was not examined; the model card does not say
-  and the MIT tag does not settle it. A buyer's counsel should look at this before relying on the weights
-  commercially.
+  and the MIT tag does not settle it. Anyone relying on the weights commercially should have counsel look at
+  this first.
 - ChromaDB has a default embedding function of its own (`DefaultEmbeddingFunction`, seen on a collection created in
   the installed environment); it downloads a model only if it is ever invoked. Locus never invokes it: the code
   passes its own vectors to `add` and `query_embeddings` to `query` (`src/locus/ingest/store.py`, lines 455 and
