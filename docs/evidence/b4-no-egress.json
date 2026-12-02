@@ -1,0 +1,114 @@
+{
+ "canaries_caught_as_expected": true,
+ "comparison_rule": {
+  "exact": ["verdicts", "canaries", "attempted_targets"]
+ },
+ "embedder": "hash-256 (deterministic TEST embedder; the real model is not available here)",
+ "evidence_version": 1,
+ "kind": "b4",
+ "name": "b4-no-egress",
+ "quick_run": false,
+ "rebuilt_in_this_run": false,
+ "result": {
+  "canaries": {
+   "caught_as_expected": true,
+   "tests": {
+    "connect to 127.0.0.1:9 (loopback, must NOT be caught)": {
+     "recorded": 0
+    },
+    "connect to 192.0.2.1:9 (documentation address)": {
+     "recorded": 1
+    },
+    "connect to the configured proxy (loopback, must be caught)": {
+     "recorded": 1
+    },
+    "lookup of canary.invalid": {
+     "recorded": 1
+    }
+   }
+  },
+  "embedder": "hash-256 (deterministic TEST embedder; the real model is not available here)",
+  "local_embedder_without_its_model": {
+   "model missing, HF_HUB_OFFLINE unset": {
+    "attempted_targets": ["127.0.0.1:42255"],
+    "exit_code": 2
+   },
+   "model missing, HF_HUB_OFFLINE=1": {
+    "attempted_targets": [],
+    "exit_code": 2
+   }
+  },
+  "network_namespace": {
+   "connection_attempts": [],
+   "passed": true,
+   "steps": {
+    "index": {
+     "exit_code": 0,
+     "stderr_tail": ["seen=12 indexed=12 skipped=0 removed=0 chunks=12 errors=0"]
+    },
+    "query": {
+     "exit_code": 0,
+     "stderr_tail": []
+    },
+    "query --json": {
+     "exit_code": 0,
+     "stderr_tail": []
+    },
+    "read": {
+     "exit_code": 0,
+     "stderr_tail": []
+    },
+    "sources": {
+     "exit_code": 0,
+     "stderr_tail": ["total: 12 file(s) in scope (12 in the whole index)"]
+    },
+    "stats": {
+     "exit_code": 0,
+     "stderr_tail": []
+    }
+   }
+  },
+  "python_guard": {
+   "connection_attempts": [],
+   "passed": true,
+   "steps": {
+    "index": {
+     "exit_code": 0,
+     "stderr_tail": ["seen=12 indexed=12 skipped=0 removed=0 chunks=12 errors=0"]
+    },
+    "query": {
+     "exit_code": 0,
+     "stderr_tail": []
+    },
+    "query --json": {
+     "exit_code": 0,
+     "stderr_tail": []
+    },
+    "read": {
+     "exit_code": 0,
+     "stderr_tail": []
+    },
+    "sources": {
+     "exit_code": 0,
+     "stderr_tail": ["total: 12 file(s) in scope (12 in the whole index)"]
+    },
+    "stats": {
+     "exit_code": 0,
+     "stderr_tail": []
+    }
+   }
+  }
+ },
+ "source": "bench/results/b4-no-egress.json",
+ "source_sha256": "dd7e3c989a0f32942988b718dd315a37dbbf5446127a2f26e11758b0a15bbc4d",
+ "verdicts": {
+  "network_namespace": {
+   "connection_attempts": 0,
+   "passed": true
+  },
+  "python_guard": {
+   "connection_attempts": 0,
+   "passed": true
+  }
+ }
+}
