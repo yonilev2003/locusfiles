@@ -29,6 +29,8 @@ flowchart LR
         STORE[("Data folder ~/.locus<br/>Chroma: chunk text + vectors + metadata<br/>policy.toml, audit/, PAUSED")]
         CLIENT["MCP client on this computer<br/>(Claude Desktop / Code, Cursor...)"]
         API["locus api (127.0.0.1, bearer token)"]
+        AUDIT[("Audit log, owner-only<br/>(in the data folder)")]
+        LOCALPROG["Local program you run<br/>(script, curl)"]
     end
 
     FOLDER -->|"1 file bytes"| WALK --> PARSE -->|"2 chunk text"| EMB
@@ -38,7 +40,9 @@ flowchart LR
     SERVE -->|"5 embed query"| EMB
     SERVE <-->|"6 nearest chunks, paths"| STORE
     SERVE -->|"7 excerpts + paths, labelled untrusted"| CLIENT
-    API <-->|"HTTP 127.0.0.1"| SERVE
+    LOCALPROG <-->|"J search / list / read over HTTP 127.0.0.1"| API
+    API <-->|"calls the same tools"| SERVE
+    SERVE -->|"K one audit line per tool call"| AUDIT
 
     MODELPROVIDER["Model provider of the AI app<br/>(its own policies)"]
     CLIENT ==>|"8 excerpts the assistant received"| MODELPROVIDER
@@ -67,10 +71,14 @@ flowchart LR
 
     PYPI["PyPI<br/>(only: locus status --check-update)"]
     ENGINE -.->|"H one GET"| PYPI
+
+    GITHUB["Browser, then GitHub<br/>(only: locus feedback)"]
+    ENGINE -.->|"I prefilled issue address:<br/>versions, OS, embedder name"| GITHUB
 ```
 
 Solid arrows stay on the computer. Dotted arrows leave it, and each is off, opt-in or limited to the cases the table
-names. The double arrow (8) is the one every mode has.
+names. The double arrow (8) is the one every mode has. The diagram draws every flow of the table below, numbered
+and lettered the same way: 1 to 8 and A to K.
 
 ## The same flows as a table
 
@@ -101,9 +109,12 @@ names. The double arrow (8) is the one every mode has.
 
 ## What each mode sends, in one place
 
+A "No" in the first three columns means "not to that service". It does not mean that no data leaves the computer: in every mode the
+excerpts the assistant retrieves go to the AI app you chose and on to its model provider (flows 7 and 8).
+
 | Mode (how selected) | Chunk text off the computer? | Queries off the computer? | Account key off the computer? | Other outbound requests |
 |---|---|---|---|---|
-| Local (default) | No | No | No | Model download from Hugging Face on first run (A) |
+| Local (default) | Not to an embedding service. The excerpts the assistant retrieves do go to the AI app you chose and on to its model provider (7, 8) | Not to an embedding service. The assistant's question reaches Locus from the app you chose (4) | No | Model download from Hugging Face on first run (A) |
 | Your own key (`LOCUS_EMBEDDER=voyage` or `openai`) | Yes, to that provider (B) | Yes, to that provider (B) | No | None beyond the above; your provider's SDK makes the request |
 | Managed (`LOCUS_EMBEDDER=managed`, `LOCUS_ENABLE_HOSTED=1`) | Yes, via Locus's relay to Voyage AI (C) | Yes (C) | Yes (C) | As above |
 | Remote relay (`--transport relay`, `LOCUS_ENABLE_HOSTED=1`) | Not by itself; the embedder mode decides | The remote model's queries arrive through the relay (D) | Yes (D) | Results go back through the relay (D) |

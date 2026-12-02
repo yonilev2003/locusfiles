@@ -9,7 +9,7 @@ security audit, a penetration test or a certification, and no independent party 
 
 ## How to read it
 
-- Every row of every table names where the mitigation lives: `src/locus/file.py:LINE` (a line a reviewer can
+- Every row of every table names where the mitigation lives: `src/locus/<module>.py:LINE` (a line a reviewer can
   open) or `tests/test_<file>.py::test_<name>` (a test that exercises it). A row with a mitigation that has no test says
   so in its residual-risk cell.
 - "Residual" is what is left after the mitigation. It is written plainly; "none" is never used, because none of
@@ -167,7 +167,7 @@ text only for folders marked trusted. None of these is claimed as present.
 |---|---|---|---|---|---|
 | B4.1 | I | Chunk text goes to a provider without the user knowing | Before indexing with `voyage`, `openai` or `managed`, a screen lists files, bytes, types and the destination and asks; `--yes` is required without a terminal; local embedders ask nothing because nothing is sent; no data-flow sentence claims "nothing leaves" | `src/locus/preflight.py:41-61`; `src/locus/cli.py:130`; `tests/test_preflight.py::test_only_the_hosted_embedders_need_consent`, `::test_no_data_flow_sentence_claims_that_nothing_leaves`, `::test_without_a_terminal_and_without_yes_nothing_is_sent_and_the_rerun_command_is_named` | Each search query also goes to the provider with no prompt (`README.md`). The provider's policies apply |
 | B4.2 | I | Managed mode is switched on by accident | A key alone does not switch it on; `LOCUS_ENABLE_HOSTED=1` is also required, checked when the embedder is built and before any hosted command | `src/locus/config.py:156-165`; `src/locus/ingest/embedder.py:845`; `tests/test_features_off.py::test_a_key_alone_does_not_switch_the_hosted_modes_on`, `::test_setup_managed_is_refused_and_writes_nothing`, `::test_serve_relay_is_refused_before_anything_starts` | A `.env` found in the working directory can set the switch (B2.9) |
-| B4.3 | I | The account key crosses a network in clear, or is sent to the wrong host | `LOCUS_API_BASE` must be https (plain http only to a loopback host); the key goes only in the `Authorization` header | `src/locus/config.py:190-207`; `src/locus/ingest/embedder.py:742-754`; `tests/test_config.py` (the `http://example.com` case, "an API key must never cross a network in clear") | The per-URL overrides `LOCUS_RELAY_URL`, `LOCUS_MCP_RELAY_TOKEN_URL`, `LOCUS_SUPPORT_ACCOUNT_STATUS_URL` skip that check (Finding F1); `urllib` forwards `Authorization` on a redirect (Finding F5) |
+| B4.3 | I | The account key crosses a network in clear, or is sent to the wrong host | `LOCUS_API_BASE` must be https (plain http only to a loopback host); the key goes only in the `Authorization` header | `src/locus/config.py:190-207`; `src/locus/ingest/embedder.py:742-754`; `tests/test_config.py` (the `http://example.com` case, "an API key must never cross a network in clear") | The per-URL overrides `LOCUS_RELAY_URL`, `LOCUS_MCP_RELAY_TOKEN_URL`, `LOCUS_MCP_RELAY_SUPABASE_URL`, `LOCUS_SUPPORT_ACCOUNT_STATUS_URL` skip that check (Finding F1); `urllib` forwards `Authorization` on a redirect (Finding F5) |
 | B4.4 | T | The local model is replaced or tampered with | The model is fetched over HTTPS by the library; once present, only the local copy is used (`local_files_only`); no remote code is trusted by the engine (no `trust_remote_code` anywhere in `src/`) | `src/locus/ingest/embedder.py:591,667` | The engine pins no revision or checksum for the model it downloads (no `revision` or digest appears in `src/`). Model weights and licences are a separate inventory item |
 | B4.5 | I | Hugging Face learns about the user | Only the model name and the IP address, on the first run; the loader looks for a local copy first; telemetry off | `README.md` "What leaves your computer"; `src/locus/ingest/embedder.py:380-392,591` | One-time and unavoidable for the default mode unless the model is copied in by hand (`HF_HUB_OFFLINE`) |
 | B4.6 | I | The offline test embedder is used for real data | `LOCUS_EMBEDDER=hash` is refused unless a test-only switch is set | `src/locus/config.py:168-177` | Integrity rather than confidentiality |
@@ -181,7 +181,7 @@ text only for folders marked trusted. None of these is claimed as present.
 | B5.3 | S | The engine trusts a signing key an attacker supplies | Keys come from the token endpoint over https, are re-read at each refresh (rotation), the key id is recomputed from the key, and `LOCUS_RELAY_VERIFY_KEYS` pins keys instead | `src/locus/mcp_server.py:3144-3161`; `src/locus/relay_signing.py:106-141` | Without a pin, whoever controls the token endpoint controls the trusted keys. The pin is optional |
 | B5.4 | D / S | Two computers answer, or a forged hello evicts the real one | Newest-wins guard; a hello dated far in the future is ignored | `src/locus/mcp_server.py:2192-2252,1878` | No test in this repository exercises it |
 | B5.5 | I | The account key is exposed on the way to getting a token | Sent as a bearer token to the token endpoint, which returns a short-lived token scoped to one account; the engine never holds a long-lived relay credential | `src/locus/mcp_server.py:2019-2026` | The URL can be overridden without an https check (Finding F1) |
-| B5.6 | E | A relay caller calls any registered tool | The call must name a registered tool; arguments are validated by the same schema | `src/locus/mcp_server.py:2305` | The registered set includes `locus_diagnose_connection` and `locus_account_status` here (Finding F4) |
+| B5.6 | E | A relay caller calls any registered tool | The call must name a registered tool; arguments are validated by the same schema | `src/locus/mcp_server.py:2302-2312` | The registered set includes `locus_diagnose_connection` and `locus_account_status` here (Finding F4) |
 | B5.7 | I | The relay operator sees questions and excerpts | By design of a relay; Locus states that it does not store them and that they are encrypted in transit | `README.md` "What leaves your computer" | Not checkable from this repository (`SECURITY.md`, "Hosted services") |
 | B5.8 | I | The relay mode is on without the user choosing it | `locus serve --transport relay` is refused unless `LOCUS_ENABLE_HOSTED=1` | `src/locus/cli.py:535`; `src/locus/mcp_server.py:3262-3263`; `tests/test_features_off.py::test_the_server_entry_point_refuses_relay_too` | As B4.2 |
 
@@ -239,11 +239,12 @@ Where the code does not do what a document or comment in this repository says, o
 its name suggests. All were checked by reading the cited lines; F1, F3, F4 and F5 were also reproduced with the short
 commands shown. None was fixed in this change.
 
-**F1. Three URL overrides skip the https rule that `config.py` says protects the key.**
+**F1. Four URL overrides skip the https rule that `config.py` says protects the key.**
 `src/locus/config.py:190-196` says the managed API key "must never cross a network in clear" and `normalize_api_base`
-enforces it for `LOCUS_API_BASE` (`:203`). The three per-URL overrides read at `src/locus/config.py:293`
-(`LOCUS_RELAY_URL`), `:295` (`LOCUS_MCP_RELAY_TOKEN_URL`) and `:299` (`LOCUS_SUPPORT_ACCOUNT_STATUS_URL`) take any
-string. Reproduced:
+enforces it for `LOCUS_API_BASE` (`:203`). The four per-URL overrides read at `src/locus/config.py:293`
+(`LOCUS_RELAY_URL`), `:295` (`LOCUS_MCP_RELAY_TOKEN_URL`), `:296` (`LOCUS_MCP_RELAY_SUPABASE_URL`) and `:299`
+(`LOCUS_SUPPORT_ACCOUNT_STATUS_URL`) take any string. Reproduced for the first and, with
+`LOCUS_MCP_RELAY_SUPABASE_URL=http://evil.example`, for the third (`get_settings().mcp_relay_supabase_url` returns it):
 
 ```text
 $ LOCUS_RELAY_URL=http://evil.example/x LOCUS_ENABLE_HOSTED=1 python -c \
@@ -254,6 +255,12 @@ http://evil.example/x
 The embedder then sends `Authorization: Bearer <key>` and chunk text to that URL (`src/locus/ingest/embedder.py:742-754`).
 Reaching it needs control of the environment or of a `.env` found from the working directory
 (`src/locus/config.py:269`), and the hosted mode switch, which a `.env` can also set (B2.9).
+
+What each override receives differs. The first, second and fourth get the account key in an `Authorization` header
+(`src/locus/ingest/embedder.py:742-754`, `src/locus/mcp_server.py:2019-2026`, `src/locus/support.py:292-293`).
+The Supabase URL is used only to open the realtime connection (`src/locus/mcp_server.py:3185`) with the public key
+and the short-lived relay token, not the account key. Whether the realtime client accepts a plain `ws://` address was
+not tried, and the signed-request check (B5.1) still applies to what arrives on that connection.
 
 **F2. The README and `SECURITY.md` say the deny-list does not look at contents, and do not mention the content
 refusal that exists.** `README.md:670` ("It looks at names and places, not at what a file says: a password written
@@ -282,16 +289,22 @@ the server task instead of a 401.
 **F4. The relay transport exposes tools that the tunnel transport removes.**
 `src/locus/remote_guard.py:54-55` and `docs/remote-tunnel.md:31` say `locus_diagnose_connection` and
 `locus_account_status` are "not for a tunnel". `configure_remote_tools` (`src/locus/mcp_server.py:1756-1781`) is
-called only on the tunnel path (`:1788`). The relay path (`src/locus/mcp_server.py:3248-3281`, `:2305`) dispatches
-any registered tool. Reproduced with `LOCUS_API_KEY` set:
+called only on the tunnel path (`build_remote_app`, `src/locus/mcp_server.py:1788`). The relay path starts at the
+`relay` branch of `main()` (`src/locus/mcp_server.py:3269-3278`) and answers through `_relay_dispatch`
+(`src/locus/mcp_server.py:2283`), whose `list_tools` branch (`:2295`) and `call_tool` branch (`:2302-2312`) use the
+full registered set of the server object. Reproduced with `LOCUS_API_KEY` set:
 
 ```text
 list_tools over _relay_dispatch -> ['locus_search', 'locus_list_sources', 'locus_read_file',
   'locus_diagnose_connection', 'locus_help', 'locus_account_status']
 ```
 
-Those two tools return setup status and never include key values, file text or paths by their own description
-(`src/locus/mcp_server.py:1443-1470`), so the exposure is small, but the two transports apply different rules.
+Of the two tools, `locus_diagnose_connection` says its report "never contains API key values, file contents or file
+paths" (`src/locus/mcp_server.py:1467-1468`). `locus_account_status` says it reports only the account its key belongs to,
+takes no parameters, and never changes the account (`src/locus/mcp_server.py:1265-1280`); its code returns plan, trial,
+usage and key-count fields from the account endpoint and no key value (`src/locus/mcp_server.py:1308-1375`). The
+`locus_diagnose_connection` statement is its own description; its body was not read line by line for this note. The
+two transports still apply different rules.
 
 **F5. `urllib` forwards the `Authorization` header when the server answers with a redirect.**
 `src/locus/ingest/embedder.py:742-754` and `src/locus/support.py:292-293` call `urllib.request.urlopen` with the
