@@ -206,6 +206,24 @@ The tolerances are constants at the top of `bench/reproduce.py` (B1 recall 2 poi
 - **Proposals, not merged:** `cloud/06-notice-alias` (the copyright notice text; licence tests and the packaging check pass, wheel and sdist rebuilt) and `cloud/07-readme-second-language` (language labels in the README; full suite passes on Python 3.11 with CI's install).
 - **Next session (night):** HeQ, FinQA, QASPER adapters and a combined-folder B1, then steps 5 to 7. The assistant keeps a checkpoint file so a stop costs little.
 
+## Indexing batch change: speed and what it does to retrieval (night run, branch `cloud/13-batch-check`, from `cloud/09-night`)
+
+**Speed** (`bench/throughput.py --embedder local`, three runs after the change; before-change result kept in `bench/results/throughput-local-one-file-at-a-time.json`; same machine as B3): 200 small files (1 passage each) took **8.96 s before, 3.26 / 3.33 / 3.62 s after** (2.5 to 2.7 times faster; embedder calls 200 to 7, store writes 200 to 7; passages per second 22 to 55-61). Three large files (860 passages): 41.8 s before, 39.7 / 41.2 / 40.0 s after: no change, as predicted (they were never limited by call overhead). So the gain exists exactly where the hypothesis said: folders of many small files.
+
+**Retrieval** (`bench/batch_equivalence.py --embedder local --dataset finqa --files 1000`, result `bench/results/batch-equivalence-local.json`; a seeded sample of 1,000 FinQA pages, the 342 development questions whose expected page is in it, indexed three times: batched, one file at a time, one file at a time again as a control; a first run with 300 pages and 104 questions agreed):
+
+| | recall@5 (Wilson 95%) | MRR@5 |
+|---|---|---|
+| batched | 235 of 342 (0.636 to 0.734) | 0.5343 |
+| one file at a time | 234 of 342 (0.633 to 0.731) | 0.5285 |
+| one file at a time, built again | 234 of 342 | 0.5278 |
+
+Paired: 5 questions hit only with batching, 4 only without, 302 of 342 had the same rank. **Within the B5 tolerance (2 points recall, 0.01 MRR): yes** (difference +0.3 points and +0.006).
+
+**But the retrieved lists are not identical, and this is a finding:** only 116 of 342 questions (34%) got the same top-5 list from the batched and the one-by-one index, 89 the same five files in a different order, 137 a different set of files (against 329 identical, 2 reordered, 11 different between the two one-file-at-a-time builds, which are bit-identical in their vectors). The cause is not the batching logic: the stored vectors of the same passages differ between the two indexes (largest component difference 0.021 over 4,571 compared passages). Direct check on 48 pages: the same text embedded alone and inside a batch of 32 has cosine similarity 0.9968 to 0.9976 (batch of 8: 0.9973 to 0.998), and embedding the same text alone twice gives identical vectors. So **in this model stack (fastembed 0.9.1, onnxruntime 1.32.0, multilingual-e5-small) a passage's vector depends slightly on the other passages in its call** (padding to the batch's longest). This was already true before the change for every file with more than one passage (they are embedded together in batches of 32), so the one-at-a-time index is not a "pure" reference either. What the batching changes is which passages share a call.
+
+Decision: the change stays (2.5 to 2.7 times faster on many small files, retrieval quality equal within the tolerance on this dataset), and the difference above is disclosed here. **Not verified:** other datasets (PDFs, long documents, the maintainer's own folders, other languages); other fastembed or onnxruntime versions or CPUs (the padding effect may differ); one sample of 1,000 pages, one seed; whether the padding effect costs retrieval quality in general (it would be a separate question: embedding each passage alone is the other possible reference, and nobody has shown it better). A 0.3-point recall difference on 342 questions is not distinguishable from zero.
+
 ## Not verified
 
 - Anything that needs the real embedding model (blocked, see above). The test suite passing says nothing about retrieval quality with the real model.

@@ -1,0 +1,55 @@
+{
+ "embedder": "local",
+ "dataset": "finqa",
+ "files": 1000,
+ "questions": 342,
+ "batched_vs_one_by_one": {
+  "identical_top5": 116,
+  "same_five_files_other_order": 89,
+  "different_files": 137,
+  "passages_compared": 4571,
+  "largest_vector_difference": 0.02113112434744835
+ },
+ "one_by_one_vs_one_by_one_again (the build-to-build noise, no batching involved)": {
+  "identical_top5": 329,
+  "same_five_files_other_order": 2,
+  "different_files": 11,
+  "passages_compared": 4571,
+  "largest_vector_difference": 0.0
+ },
+ "recall_at_5": {
+  "batched": {
+   "hits_at_5": 235,
+   "of": 342,
+   "wilson95": [
+    0.636,
+    0.734
+   ],
+   "mrr_at_5": 0.5343
+  },
+  "one_by_one": {
+   "hits_at_5": 234,
+   "of": 342,
+   "wilson95": [
+    0.633,
+    0.731
+   ],
+   "mrr_at_5": 0.5285
+  },
+  "one_by_one_again": {
+   "hits_at_5": 234,
+   "of": 342,
+   "wilson95": [
+    0.633,
+    0.731
+   ],
+   "mrr_at_5": 0.5278
+  }
+ },
+ "paired_batched_vs_one_by_one": {
+  "hit_only_batched": 5,
+  "hit_only_one_by_one": 4,
+  "same_rank": 302
+ },
+ "seed": 20261201
+}
