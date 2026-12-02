@@ -1,0 +1,4 @@
+# Code owners: the people GitHub asks to review a change to the matching paths. One maintainer owns everything.
+# Whether a review from an owner is REQUIRED before a merge is a branch-protection setting of the repository,
+# which only the maintainer can change; this file does not turn it on.
+*  @yonilev2003
