@@ -10,6 +10,7 @@ import io
 import re
 import tomllib
 import zipfile
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -218,6 +219,7 @@ def terminal(monkeypatch, tmp_path):
     from locus.config import get_settings
 
     monkeypatch.setenv("LOCUS_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setattr(licence, "_today", lambda: date(2026, 12, 5))  # outside the launch window: a yes stops
     get_settings.cache_clear()
 
     def answer(text: str) -> None:
@@ -301,3 +303,69 @@ def test_the_release_check_accepts_the_real_licence_and_refuses_anything_else(tm
     no_notice = real.replace("Required Notice: Copyright", "Notice: Copyright")
     errors = check.release_errors(_wheel(tmp_path, expression="PolyForm-Noncommercial-1.0.0", licence_text=no_notice))
     assert any("Required Notice" in e for e in errors)
+
+
+# --- the launch window (PR-C; text in COMMERCIAL-LICENSE.md, licensor's decision 2026-12-04) -----------------------
+
+BEFORE, FIRST, LAST, AFTER = date(2026, 12, 5), date(2026, 12, 6), date(2027, 1, 5), date(2027, 1, 6)
+
+
+def test_the_window_dates_are_the_licensors():
+    assert (licence.WINDOW_START, licence.WINDOW_END, licence.CONTINUE_UNTIL) == (
+        date(2026, 12, 6),
+        date(2027, 1, 5),
+        date(2027, 4, 5),
+    )
+    assert not licence.window_open(BEFORE) and licence.window_open(FIRST) and licence.window_open(LAST)
+    assert not licence.window_open(AFTER)
+
+
+@pytest.mark.parametrize("today", [FIRST, LAST])
+def test_a_yes_inside_the_window_goes_on_prints_the_notice_and_records_the_start(tmp_path, today):
+    data = tmp_path / "data"
+    out = io.StringIO()
+    assert licence.ask_once(data, stdin=_Tty("yes\n"), out=out, today=today) is True
+    assert out.getvalue() == licence.QUESTION + licence.LAUNCH_NOTICE + "\n"
+    assert (data / licence.COMMERCIAL_FILE).read_text().startswith(f"commercial {today.isoformat()} ")
+    assert not (data / licence.ACK_FILE).exists()
+
+
+def test_after_a_start_in_the_window_the_question_is_not_asked_until_the_continue_date(tmp_path):
+    data = tmp_path / "data"
+    licence.ask_once(data, stdin=_Tty("y\n"), out=io.StringIO(), today=FIRST)
+    quiet = io.StringIO()
+    assert licence.ask_once(data, stdin=_Tty("y\n"), out=quiet, today=date(2027, 4, 5)) is True
+    assert quiet.getvalue() == ""
+    out = io.StringIO()
+    assert licence.ask_once(data, stdin=_Tty("y\n"), out=out, today=date(2027, 4, 6)) is False
+    assert out.getvalue() == licence.QUESTION + licence.COMMERCIAL_STOP + "\n"
+
+
+def test_a_yes_before_or_after_the_window_still_stops(tmp_path):
+    for today in (BEFORE, AFTER):
+        out = io.StringIO()
+        assert licence.ask_once(tmp_path / str(today), stdin=_Tty("y\n"), out=out, today=today) is False
+        assert out.getvalue() == licence.QUESTION + licence.COMMERCIAL_STOP + "\n"
+        assert not (tmp_path / str(today) / licence.COMMERCIAL_FILE).exists()
+
+
+def test_a_claim_outside_the_window_or_unreadable_is_not_valid(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / licence.COMMERCIAL_FILE).write_text("commercial 2027-02-01 0.2.0\n")  # started after the window
+    assert not licence.claim_valid(data, date(2027, 2, 2))
+    (data / licence.COMMERCIAL_FILE).write_text("garbage")
+    assert not licence.claim_valid(data, FIRST)
+
+
+def test_the_first_claim_is_kept(tmp_path):
+    data = tmp_path / "data"
+    licence._record_commercial(data, FIRST)
+    licence._record_commercial(data, LAST)
+    assert (data / licence.COMMERCIAL_FILE).read_text().split()[1] == FIRST.isoformat()
+
+
+def test_the_licence_text_mentions_the_window_only_until_the_continue_date():
+    assert licence.LAUNCH_LINE in licence.licence_text(BEFORE) and licence.LAUNCH_LINE in licence.licence_text(AFTER)
+    assert licence.LAUNCH_LINE not in licence.licence_text(date(2027, 4, 6))
+    assert licence.SHORT in licence.licence_text(date(2027, 4, 6))
