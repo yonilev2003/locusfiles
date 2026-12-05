@@ -33,7 +33,7 @@ A local-first MCP server: it indexes folders you choose on your own computer and
 ## Quick start
 
 ```bash
-uv tool install --python 3.12 --prerelease allow "locusfiles[local]==0.2.0"   # about 530 MB, no account, no API key
+uv tool install --python 3.12 "locusfiles[local]==0.2.0"   # about 530 MB, no account, no API key
 locus doctor                                  # every line should say OK; the first run asks one question about commercial use
 locus index ~/Documents/notes                 # start with a small folder; `locus estimate <folder>` shows the size first
 claude mcp add --scope user locus -- "$(command -v locus)" serve
@@ -43,10 +43,9 @@ Then ask Claude Code: *"Using Locus, what did I decide about pricing?"* Each sea
 the chunk number, so your assistant can cite where an answer came from. Other assistants:
 [Works with](#works-with). Try it first on the bundled [demo folder](#try-it-on-the-demo-folder).
 
-## Quick start for non-experts (pre-release)
+## Quick start for non-experts
 
-Locus `0.2.0rc3` is a **pre-release**: it is the version we are testing, and the older 0.1.4 is still what PyPI offers
-by default, so the commands below name the version. Tested on one Mac (Apple silicon); Windows is not verified.
+Tested on one Mac (Apple silicon) and a clean Linux x86_64 container (no MCP client session there); Windows is not verified.
 
 1. **Install `uv`**, the tool that installs Locus and brings its own Python
    ([official instructions](https://docs.astral.sh/uv/getting-started/installation/)). On a Mac, open Terminal and run
@@ -56,7 +55,7 @@ by default, so the commands below name the version. Tested on one Mac (Apple sil
 3. **Install Locus** (no account, no API key, about 530 MB in total):
 
    ```bash
-   uv tool install --python 3.12 --prerelease allow "locusfiles[local]==0.2.0"
+   uv tool install --python 3.12 "locusfiles[local]==0.2.0"
    ```
 
 4. **Check the install**: `locus doctor`. The first run downloads the embedding model (134 MB). On a slow
@@ -423,9 +422,8 @@ any FAIL line.
 
 ## Install
 
-`uv` installs its own Python, so you do not need one first. `0.2.0rc3` is a pre-release on PyPI and the PyPI default
-is still the older 0.1.4, so name the version:
-`uv tool install --python 3.12 --prerelease allow "locusfiles[local]==0.2.0"`. To install from this repository
+`uv` installs its own Python, so you do not need one first. The command below installs the current release:
+`uv tool install --python 3.12 "locusfiles[local]==0.2.0"`. To install from this repository
 instead, the commands name the release tag `@v0.2.0`, so you get that release and not whatever the default branch
 holds later (`pipx install "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.0"` works if you
 already have Python 3.11 or newer). To run the server without installing it:

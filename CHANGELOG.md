@@ -5,9 +5,9 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
 0, a minor release may change behaviour and says so here. The version has one source:
 `__version__` in `src/locus/__init__.py`.
 
-## [0.2.0] - unreleased (release date is added when the v0.2.0 tag publishes it)
+## [0.2.0] - 2026-12-05
 
-The release date is added when the `v0.2.0` tag publishes it. Update an existing install with
+Update an existing install with
 `uv tool upgrade locusfiles` (or `pipx upgrade locusfiles`), then restart your AI app.
 
 **Migration:** the default on-device model changed (see below), and a collection records the model it was
