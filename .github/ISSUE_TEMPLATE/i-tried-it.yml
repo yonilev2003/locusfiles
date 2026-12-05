@@ -1,0 +1,44 @@
+name: I tried it
+description: Tell us what you ran and where it stopped (or that it worked). Short is fine.
+labels: [tried-it]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not paste file contents, file names or private paths. The version, OS and what you ran are enough.
+  - type: textarea
+    id: ran
+    attributes:
+      label: What did you run?
+      description: The install command and the AI app you connected it to (Claude Code, Claude Desktop, Cursor, other).
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: For example macOS 15 Apple silicon, Ubuntu 24.04, Windows 11.
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: How far did you get?
+      options:
+        - Installed and got a correct cited answer
+        - Installed, but the answer was wrong or had no source
+        - Installed, but the AI app did not connect
+        - Could not install
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: stopped
+    attributes:
+      label: Where did it stop, or what surprised you?
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Quoting
+      options:
+        - label: Locus may quote my words above, with my GitHub name or anonymously, when describing early feedback.

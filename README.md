@@ -697,6 +697,8 @@ version, operating system and embedder name, nothing else: no paths, file names,
 sends nothing itself, but opening the page is a request to github.com whose address contains that text, so GitHub
 receives it when the page opens, even if you close the tab. No issue is created unless you submit it.
 
+Tried it, and it worked or did not? [Tell us in one short form](https://github.com/yonilev2003/locusfiles/issues/new?template=i-tried-it.yml).
+
 ## FAQ
 
 ### What is Locus?
