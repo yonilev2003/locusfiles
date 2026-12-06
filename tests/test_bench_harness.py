@@ -68,6 +68,8 @@ def test_reads_of_keys_or_the_repository_are_flagged_but_the_corpus_path_is_not(
     assert len(s["suspect_paths"]) == 1
     repo = recorder.summarize(_stream({"file_path": "/home/user/locus/notes.txt"}), CORPUS)
     assert len(repo["suspect_paths"]) == 1
+    kept = recorder.summarize(_stream({"command": "cat /home/user/bench-keys/c1-v2.md"}), CORPUS)
+    assert len(kept["suspect_paths"]) == 1
     inside = recorder.summarize(
         _stream({"file_path": "/home/user/locusfiles/bench/corpora/c1/a.md"}), "/home/user/locusfiles/bench/corpora/c1"
     )

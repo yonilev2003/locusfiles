@@ -16,7 +16,7 @@ import re
 from typing import Any
 
 SUSPECT = re.compile(
-    r"answer[-_ ]?key|PREREG|/bench/|questions[-_]frozen|scores\.json|/home/user/locus(files)?\b", re.I
+    r"answer[-_ ]?key|bench-keys|PREREG|/bench/|questions[-_]frozen|scores\.json|/home/user/locus(files)?\b", re.I
 )
 
 
