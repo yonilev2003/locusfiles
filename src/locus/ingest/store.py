@@ -19,7 +19,7 @@ import threading
 import unicodedata
 import uuid
 from collections import Counter
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -71,6 +71,21 @@ class Hit:
     # collapse.ALSO_IN_MAX of them, `also_in_more` counts the ones left out. Empty when none.
     also_in: tuple[tuple[str, int], ...] = ()
     also_in_more: int = 0
+
+
+@dataclass(frozen=True)
+class StoredChunk:
+    """One stored chunk as `ChromaStore.read_chunks` returns it: its id, file, position, text and the two values the
+    indexer recorded for the file (content hash, modified time), for a caller that keeps a second index beside this
+    one (the lexical sidecar's backfill). `root` is the folder the file was indexed under, None when not recorded."""
+
+    chunk_id: str
+    path: str
+    chunk_index: int
+    text: str
+    file_hash: str | None = None
+    mtime: float | None = None
+    root: str | None = None
 
 
 class VectorStore(Protocol):
@@ -736,6 +751,46 @@ class ChromaStore:
                             None if stale else _as_mtime(meta.get("mtime")),
                         )
         return states
+
+    def read_chunks(self, paths: Sequence[str]) -> list[StoredChunk]:
+        """Every stored chunk of the named files, with its text: grouped by file in the order *paths* gives, then by
+        chunk index. Read-only. One `$in` read per IN_BATCH paths (paged), so no statement nears SQLite's variable
+        limit; a path that is not indexed contributes nothing, and a chunk with no path is never returned. The chunks
+        of a file being re-indexed by another process at that moment may be a mix of its old and new ones: a caller
+        keeping a second index compares `file_states()` again afterwards (the lexical sidecar's `reconcile` does)."""
+        order = {str(p): n for n, p in enumerate(dict.fromkeys(paths))}
+        found: list[tuple[int, int, StoredChunk]] = []
+        wanted = list(order)
+        for start in range(0, len(wanted), IN_BATCH):
+            with self._lock:
+                self._sync()
+                for res in self._pages({"path": {"$in": wanted[start : start + IN_BATCH]}}, ["documents", "metadatas"]):
+                    docs, metas = res.get("documents") or [], res.get("metadatas") or []
+                    for cid, doc, meta in zip(res["ids"], docs, metas, strict=True):
+                        if not meta or not meta.get("path") or str(meta["path"]) not in order:
+                            continue
+                        path = str(meta["path"])
+                        index = meta.get("chunk_index")
+                        index = int(index) if isinstance(index, int | float) and not isinstance(index, bool) else 0
+                        value = meta.get("file_hash")
+                        root = meta.get("root")
+                        found.append(
+                            (
+                                order[path],
+                                index,
+                                StoredChunk(
+                                    chunk_id=str(cid),
+                                    path=path,
+                                    chunk_index=index,
+                                    text=str(doc or ""),
+                                    file_hash=str(value) if value else None,
+                                    mtime=_as_mtime(meta.get("mtime")),
+                                    root=str(root) if root else None,
+                                ),
+                            )
+                        )
+        found.sort(key=lambda item: (item[0], item[1]))
+        return [chunk for _, _, chunk in found]
 
     def list_paths(self) -> list[str]:
         with self._lock:
