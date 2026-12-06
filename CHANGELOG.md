@@ -9,6 +9,7 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
 
 First-use fixes (nothing here is released yet):
 
+- **The tunnel guide's Claude rows are corrected.** They said Claude's custom connectors take only a sign-in flow or no sign-in. Anthropic's help article, re-read on 2026-12-06, lists "OAuth", "API key" (as `Authorization: Bearer` or an approved custom header) and "No sign-in" on every plan it names. Locus has not been run through a tunnel against Claude: the table still says "Not tested".
 - **Where it has been tested, with the numbers.** The README has a table of what ran on macOS, Linux and Windows (the nightly install-to-answer journey, the repository's own tests, the weekly package smoke, and whether anyone tried it with an assistant), each cell linked to a public run. The Windows wording now gives the counts of the 2026-12-06 run (213 failed and 27 errors of 1,895 tests) in place of "about 200". Windows stays "not verified".
 - **An optional exact-text tool, `locus_find` (off by default: set `LOCUS_FIND=1`).** Finds an exact word, name, number
   or phrase in the stored text of every indexed file in scope and lists each file that holds it, with line numbers for

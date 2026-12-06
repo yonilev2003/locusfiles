@@ -100,13 +100,13 @@ If ngrok does not pass your public host name on to Locus, `locus doctor --remote
 
 ## What each assistant says, and what has been tested
 
-"Not tested" means what it says: Locus has not been run against that assistant through a tunnel, so nothing here should be read as "it works". The "What its documentation says" column is the vendor's own description as read on 2026-11-17 and may have changed.
+"Not tested" means what it says: Locus has not been run against that assistant through a tunnel, so nothing here should be read as "it works". The "What its documentation says" column is the vendor's own description as read on 2026-11-17 (the two Claude rows were re-read on 2026-12-06) and may have changed.
 
 | Client | Needs a tunnel? | What its documentation says about connecting | Tested with Locus through a tunnel |
 |---|---|---|---|
 | Claude Code | No: it runs on your computer, so it can use Locus's normal local connection | Not checked for this page | Not tested through a tunnel. Locus's help article on other apps lists one recorded Claude Code run on Locus 0.2.0 (2026-11-14) over the normal local connection, which is not this mode |
-| Claude Desktop, custom connector | Yes: Claude's cloud makes the call, on port 443 | Sign-in (OAuth) or "no sign-in"; fixed request headers are described as available only to some organizations, so check in the app | Not tested |
-| claude.ai (web) and Claude on phones | Yes | As above | Not tested |
+| Claude Desktop, custom connector | Yes: Claude's cloud makes the call, on port 443 | Sign-in method "OAuth", "API key" (sent as `Authorization: Bearer`, or in a custom header name the app approves) or "No sign-in", on every plan the help article lists (Free to Enterprise; Free accounts can add one connector). Re-read on 2026-12-06 | Not tested |
+| claude.ai (web) and Claude on phones | Yes | As above; the article says the call comes from Anthropic's cloud for every Claude client, claude.ai and the mobile apps included | Not tested |
 | ChatGPT (custom MCP server, web) | Yes | Sign-in (OAuth) or no authentication; a fixed token is not offered. Locus has no OAuth yet | Not tested |
 | Codex CLI and the ChatGPT desktop app's Codex | No: runs on your computer | Accepts a fixed token from an environment variable | Not tested through a tunnel |
 | OpenAI and Anthropic developer APIs (remote MCP tools) | Yes | A token field per server | Not tested |
