@@ -302,26 +302,40 @@ class LexicalIndex:
                 f"SQLite {caps.sqlite_version} cannot create an FTS5 table with tokenize='{tokenizer}', "
                 f"which the {flavour!r} tokenisation needs (it is fixed, not substituted)"
             )
+        if name_leg == "trigram" and not caps.trigram:
+            raise LexicalUnavailable(
+                f"SQLite {caps.sqlite_version} has no working trigram tokeniser"
+            )  # before any file
         self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.private = self._make_private()
+        created = self._create_private_file()
         self._lock = threading.RLock()
         self._db = sqlite3.connect(str(self.path), check_same_thread=False, timeout=30)
-        self.private = self._make_private() and self.private
         try:
             with self._lock:
                 self.name_leg = self._open_schema(flavour, tokenizer, caps, name_leg)
         except BaseException:
             self._db.close()
+            if created:  # this call made the file and it did not become an index: leave nothing behind
+                self.path.unlink(missing_ok=True)
             raise
         self.flavour = flavour
+        # Only now that the file is known to be ours: a foreign file that was refused keeps its own mode.
+        self.private = self._make_private()
+
+    def _create_private_file(self) -> bool:
+        """Create the file with mode 0600 when it does not exist (True), so it is never readable by others, not even for
+        the moment before a chmod. An existing file is left exactly as it is until it has been recognised as ours."""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600))
+        except FileExistsError:
+            return False
+        return True
 
     def _make_private(self) -> bool:
-        """Mode 0600 from the moment the file exists. False when the platform or the folder would not allow it (the
-        caller can look at `private`); the file's content is derived chunk text, so it is as private as the index."""
+        """Mode 0600 on our own file. False when the platform or the folder would not allow it (the caller can look at
+        `private`); the file's content is derived chunk text, so it is as private as the index."""
         try:
-            fd = os.open(self.path, os.O_CREAT | os.O_RDWR, 0o600)
-            os.close(fd)
             os.chmod(self.path, 0o600)
             return True
         except OSError:

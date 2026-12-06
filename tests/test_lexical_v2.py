@@ -109,9 +109,10 @@ def test_an_index_built_with_trigram_cannot_be_opened_where_trigram_is_missing(t
         _index(tmp_path, capabilities=_caps(trigram=False))
 
 
-def test_asking_for_trigram_on_a_build_without_it_is_unavailable(tmp_path):
+def test_asking_for_trigram_on_a_build_without_it_is_unavailable_and_leaves_no_file(tmp_path):
     with pytest.raises(LexicalUnavailable, match="trigram"):
         _index(tmp_path, capabilities=_caps(trigram=False), name_leg="trigram")
+    assert not list(tmp_path.glob("*"))
 
 
 def test_unknown_name_leg_is_a_value_error(tmp_path):
@@ -150,6 +151,34 @@ def test_a_foreign_sqlite_file_is_refused_and_left_alone(tmp_path):
     db.close()
     with pytest.raises(LexicalSchemaError, match="not a Locus lexical index"):
         LexicalIndex(target, "heb")
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_a_refused_foreign_file_keeps_its_own_mode_and_bytes(tmp_path):
+    target = tmp_path / "c.lexical.sqlite"
+    db = sqlite3.connect(str(target))
+    db.execute("create table something_else(x)")
+    db.commit()
+    db.close()
+    target.chmod(0o644)
+    before = target.read_bytes()
+    with pytest.raises(LexicalSchemaError):
+        LexicalIndex(target, "heb")
+    assert (target.stat().st_mode & 0o777) == 0o644 and target.read_bytes() == before
+    junk = tmp_path / "junk.sqlite"
+    junk.write_bytes(b"not a database" * 20)
+    junk.chmod(0o640)
+    with pytest.raises(LexicalSchemaError):
+        LexicalIndex(junk, "heb")
+    assert (junk.stat().st_mode & 0o777) == 0o640
+
+
+def test_a_file_created_by_a_failed_open_is_removed(tmp_path, monkeypatch):
+    monkeypatch.setitem(lexical._TOKENIZER, "heb", "nosuchtokenizer")  # a probe that was wrong about this build
+    caps = _caps(tokenizers=frozenset({"nosuchtokenizer"}))
+    with pytest.raises(LexicalQueryError):
+        _index(tmp_path, capabilities=caps)
+    assert not (tmp_path / "c.lexical.sqlite").exists()
 
 
 def test_a_file_that_is_not_sqlite_is_refused(tmp_path):
