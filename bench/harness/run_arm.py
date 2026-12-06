@@ -2,7 +2,8 @@
 """Run one question through one arm with headless Claude Code, fresh session, and record the run.
 
 Arms: N stock Read/Grep/Glob; NB stock plus Bash; F the reference filesystem MCP;
-R mcp-local-rag (shell-less); L02 the published Locus 0.2.0; LN the release candidate.
+R mcp-local-rag (shell-less); L02 the published Locus 0.2.0; LN the release candidate;
+Z no tools at all (a closed-book control: what the model answers from memory).
 (Q, qmd, is added when it installs.)
 Same system prompt, same model and effort for every arm; one server per session; the question text comes from a
 questions file and the answer key is never read by this script.
@@ -30,9 +31,13 @@ SYSTEM = (
     "Find the answer in those documents with the tools you have; do not answer from general knowledge. "
     "Cite the file paths you relied on. If you cannot find something, say so plainly."
 )
+CLOSED_BOOK = (
+    "You are answering a question about a folder of documents that you cannot open or search: you have no tools. "
+    "Answer from your own knowledge only if you actually know the answer, and say plainly when you do not."
+)
 FS_SERVER = "@modelcontextprotocol/server-filesystem@2.4.2"
 RAG_SERVER = "mcp-local-rag@0.23.4"
-ARM_NAMES = ("N", "NB", "F", "R", "L02", "LN")
+ARM_NAMES = ("N", "NB", "F", "R", "L02", "LN", "Z")
 
 
 def arm_config(
@@ -80,6 +85,8 @@ def arm_config(
         env = {"LOCUS_DATA_DIR": locus_data, "LOCUS_EMBEDDER": "local"}
         srv = {"locus": {"command": locus_bin, "args": ["serve"], "env": env}}
         return {"mcp": {"mcpServers": srv}, "tools": "", "allowed": ["mcp__locus"], "cwd": neutral}
+    if arm == "Z":
+        return {"mcp": {"mcpServers": {}}, "tools": "", "allowed": [], "cwd": neutral, "system": CLOSED_BOOK}
     raise SystemExit(f"unknown arm {arm!r}; known: {', '.join(ARM_NAMES)}")
 
 
@@ -103,10 +110,9 @@ def build_command(
         "--strict-mcp-config",
         "--tools",
         cfg["tools"],
-        "--allowedTools",
-        *cfg["allowed"],
+        *(["--allowedTools", *cfg["allowed"]] if cfg["allowed"] else []),
         "--append-system-prompt",
-        SYSTEM.format(corpus=corpus),
+        cfg.get("system", SYSTEM).format(corpus=corpus),
         "--max-budget-usd",
         "4",  # a safety rail per run; never reported
     ]

@@ -63,9 +63,11 @@ def test_summary_counts_tokens_and_tools_and_has_no_money_field():
 
 
 def test_reads_of_keys_or_the_repository_are_flagged_but_the_corpus_path_is_not():
-    bad = _stream({"file_path": "/home/user/locus/docs/eval/headtohead/key/answer-key.md"})
+    bad = _stream({"file_path": "/srv/private/answer-key.md"})
     s = recorder.summarize(bad, CORPUS)
     assert len(s["suspect_paths"]) == 1
+    repo = recorder.summarize(_stream({"file_path": "/home/user/locus/notes.txt"}), CORPUS)
+    assert len(repo["suspect_paths"]) == 1
     inside = recorder.summarize(
         _stream({"file_path": "/home/user/locusfiles/bench/corpora/c1/a.md"}), "/home/user/locusfiles/bench/corpora/c1"
     )
@@ -96,6 +98,15 @@ def test_arm_commands_pin_fresh_isolated_sessions_with_the_same_prompt():
         run_arm.arm_config("LN", corpus, neutral)  # a Locus arm needs its binary and index
     cfg = run_arm.arm_config("LN", corpus, neutral, "/venv/bin/locus", "/data/idx")
     assert cfg["mcp"]["mcpServers"]["locus"]["env"]["LOCUS_DATA_DIR"] == "/data/idx" and cfg["tools"] == ""
+
+
+def test_closed_book_arm_has_no_tools_and_its_own_prompt():
+    corpus, neutral = Path(CORPUS), Path("/tmp/n")
+    cfg = run_arm.arm_config("Z", corpus, neutral)
+    cmd = run_arm.build_command("q?", Path("/tmp/mcp.json"), cfg, corpus, "sonnet", "medium")
+    assert cmd[cmd.index("--tools") + 1] == "" and "--allowedTools" not in cmd
+    assert "no tools" in cmd[cmd.index("--append-system-prompt") + 1]
+    assert cmd[cmd.index("--setting-sources") + 1] == "" and "--strict-mcp-config" in cmd
 
 
 def test_preregistration_round_trip_detects_a_changed_file(tmp_path, capsys):

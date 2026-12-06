@@ -7,7 +7,7 @@
   "C1V2-D02": {
     "corpus": "c1",
     "split": "dev",
-    "type": "newest"
+    "type": "latest-overall"
   },
   "C1V2-D03": {
     "corpus": "c1",
@@ -17,17 +17,17 @@
   "C1V2-D04": {
     "corpus": "c1",
     "split": "dev",
-    "type": "no-shared-words"
+    "type": "paraphrase"
   },
   "C1V2-D05": {
     "corpus": "c1",
     "split": "dev",
-    "type": "no-shared-words"
+    "type": "paraphrase"
   },
   "C1V2-D06": {
     "corpus": "c1",
     "split": "dev",
-    "type": "filename-lookup"
+    "type": "latest-in-subset"
   },
   "C1V2-H01": {
     "corpus": "c1",
@@ -37,7 +37,7 @@
   "C1V2-H02": {
     "corpus": "c1",
     "split": "heldout",
-    "type": "oldest"
+    "type": "earliest-overall"
   },
   "C1V2-H03": {
     "corpus": "c1",
@@ -47,17 +47,17 @@
   "C1V2-H04": {
     "corpus": "c1",
     "split": "heldout",
-    "type": "no-shared-words"
+    "type": "paraphrase"
   },
   "C1V2-H05": {
     "corpus": "c1",
     "split": "heldout",
-    "type": "no-shared-words"
+    "type": "paraphrase"
   },
   "C1V2-H06": {
     "corpus": "c1",
     "split": "heldout",
-    "type": "newest-in-subset"
+    "type": "earliest-in-subset"
   },
   "C2V2-D01": {
     "corpus": "c2",
@@ -67,7 +67,7 @@
   "C2V2-D02": {
     "corpus": "c2",
     "split": "dev",
-    "type": "newest"
+    "type": "newest-supersedes"
   },
   "C2V2-D03": {
     "corpus": "c2",
@@ -77,7 +77,7 @@
   "C2V2-D04": {
     "corpus": "c2",
     "split": "dev",
-    "type": "no-shared-words"
+    "type": "paraphrase"
   },
   "C2V2-D05": {
     "corpus": "c2",
@@ -92,17 +92,17 @@
   "C2V2-D07": {
     "corpus": "c2",
     "split": "dev",
-    "type": "pdf-other-producer"
+    "type": "pdf-chromium"
   },
   "C2V2-D08": {
     "corpus": "c2",
     "split": "dev",
-    "type": "near-duplicates"
+    "type": "near-duplicates-year-named"
   },
   "C2V2-H01": {
     "corpus": "c2",
     "split": "heldout",
-    "type": "filename-lookup"
+    "type": "near-duplicates-year-unnamed"
   },
   "C2V2-H02": {
     "corpus": "c2",
@@ -117,22 +117,22 @@
   "C2V2-H04": {
     "corpus": "c2",
     "split": "heldout",
-    "type": "no-shared-words-cross-language"
+    "type": "paraphrase-cross-language"
   },
   "C2V2-H05": {
     "corpus": "c2",
     "split": "heldout",
-    "type": "spreadsheet-aggregate"
+    "type": "spreadsheet-aggregate-across-files"
   },
   "C2V2-H06": {
     "corpus": "c2",
     "split": "heldout",
-    "type": "enumeration"
+    "type": "enumeration-across-formats"
   },
   "C2V2-H07": {
     "corpus": "c2",
     "split": "heldout",
-    "type": "pdf-other-producer"
+    "type": "pdf-reportlab"
   },
   "C2V2-H08": {
     "corpus": "c2",
