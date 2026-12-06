@@ -1,0 +1,71 @@
+{
+  "manifest_version": "0.3",
+  "name": "locus-files",
+  "display_name": "Locus",
+  "version": "0.2.0",
+  "description": "Search one folder on your own computer from Claude; every result names the file it came from.",
+  "long_description": "Locus indexes the folder you choose on your own computer with an on-device embedding model and lets Claude search it, citing the file path of every result. You pick the folder when you install; nothing is indexed until you do. Indexing and embeddings stay on your computer; the excerpts Claude retrieves are sent to Claude as part of your conversation, which is how the feature works. First run downloads the Python packages and an on-device model (several hundred MB) and needs the free tool `uv` to be installed. Free for noncommercial use under the PolyForm Noncommercial 1.0.0 licence; a commercial licence is available.",
+  "author": {
+    "name": "Yonathan Levy",
+    "url": "https://locusfiles.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yonilev2003/locusfiles"
+  },
+  "homepage": "https://locusfiles.com",
+  "support": "https://github.com/yonilev2003/locusfiles/issues",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "keywords": ["search", "files", "local-first", "rag", "notes", "documents"],
+  "server": {
+    "type": "node",
+    "entry_point": "server/launcher.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/launcher.js"],
+      "env": {
+        "LOCUS_FOLDER": "${user_config.folder}",
+        "LOCUSFILES_SPEC": "locusfiles[local]==0.2.0",
+        "LOCUS_EMBEDDER": "local"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "locus_search",
+      "description": "Search the indexed folder by meaning; every result carries its file path and chunk index."
+    },
+    {
+      "name": "locus_list_sources",
+      "description": "List the files that are indexed."
+    },
+    {
+      "name": "locus_read_file",
+      "description": "Read an indexed file (only files already in the index)."
+    },
+    {
+      "name": "locus_diagnose_connection",
+      "description": "Check that Locus is installed and the index is usable."
+    },
+    {
+      "name": "locus_help",
+      "description": "Answer questions about installing and troubleshooting Locus, offline."
+    }
+  ],
+  "tools_generated": true,
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "node": ">=16.0.0"
+    }
+  },
+  "user_config": {
+    "folder": {
+      "type": "directory",
+      "title": "Folder to index",
+      "description": "The one folder Locus will read and index on this computer. Nothing is scanned until you choose one. Pick a notes or documents folder, not your whole home folder.",
+      "required": true,
+      "multiple": false
+    }
+  }
+}
