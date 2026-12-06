@@ -395,7 +395,7 @@ def guarded(tool: str) -> Callable[[Any], Any]:
         async def wrapper(*args: Any, **kwargs: Any) -> Any:
             call = Call(tool)
             call.client, call.client_version = _client_of(kwargs.get("ctx"))
-            asked = kwargs.get("query")
+            asked = kwargs.get("query", kwargs.get("pattern"))  # locus_find's pattern is its query
             call.query = asked if isinstance(asked, str) else None
             token = _CALL.set(call)
             out: Any = None

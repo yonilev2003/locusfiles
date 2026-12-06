@@ -9,6 +9,13 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
 
 First-use fixes (nothing here is released yet):
 
+- **An optional exact-text tool, `locus_find` (off by default: set `LOCUS_FIND=1`).** Finds an exact word, name, number
+  or phrase in the stored text of every indexed file in scope and lists each file that holds it, with line numbers for
+  plain-text files and chunk number and page for other formats, so "which files mention X" and "how many" get an
+  answer a top-k search cannot give. The answer states how many files it checked and which it did not (hidden by your
+  folder rules, left out of the index, skipped because their indexed text looks like a credential, or not reached
+  before the 25-second limit). Same folder rules and read checks as `locus_read_file`. Local connection only: never
+  listed over a tunnel or the relay.
 - **What an index run left out is now said, to you and to the assistant.** `locus index` ends with a line for scanned
   or image-only PDFs, files over the size limit, files cut at the page or chunk limit, symbolic links (never followed)
   and file types Locus does not read. The same is written to `not-indexed.json` in the data folder, and

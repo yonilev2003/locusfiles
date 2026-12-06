@@ -77,7 +77,8 @@ class Hit:
 class StoredChunk:
     """One stored chunk as `ChromaStore.read_chunks` returns it: its id, file, position, text and the two values the
     indexer recorded for the file (content hash, modified time), for a caller that keeps a second index beside this
-    one (the lexical sidecar's backfill). `root` is the folder the file was indexed under, None when not recorded."""
+    one (the lexical sidecar's backfill) or reads the stored text itself (`locus_find`). `root` is the folder the file
+    was indexed under, None when not recorded; `page` is the 1-based page a PDF chunk starts on, None otherwise."""
 
     chunk_id: str
     path: str
@@ -86,6 +87,7 @@ class StoredChunk:
     file_hash: str | None = None
     mtime: float | None = None
     root: str | None = None
+    page: int | None = None  # the page the chunk's own text starts on (PDFs); None for text with no pages
 
 
 class VectorStore(Protocol):
@@ -786,6 +788,7 @@ class ChromaStore:
                                     file_hash=str(value) if value else None,
                                     mtime=_as_mtime(meta.get("mtime")),
                                     root=str(root) if root else None,
+                                    page=_as_page(meta.get("page")),
                                 ),
                             )
                         )

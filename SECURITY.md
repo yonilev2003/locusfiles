@@ -87,6 +87,13 @@ described here is welcome.
 - **A file swapped for a link during a read.** `locus_read_file` refuses a path that is not in the index or that
   has become a link, and checks again after reading and drops the text if the path changed. A swap that is undone
   before the second check is not detected.
+- **The optional exact-text tool.** `locus_find` (off unless `LOCUS_FIND=1`; never listed over a tunnel or the relay)
+  scans the stored text of every indexed file in scope for an exact phrase, so it can list in one call every file
+  that holds a string a ranked search might not surface. It applies the same folder rules as the other tools and
+  skips a file whose indexed text looks like a credential (the count is shown, the name never), whatever the pattern
+  is; for plain-text files it then reads the file under the gates `locus_read_file` uses and falls back to chunk
+  numbers, without saying why, when any of them refuses. Anything the content check does not recognise is findable
+  by its exact words, as it is by any other search.
 - **Hosted services.** The relay and the managed-embedding endpoint run on Locus's servers, whose code is not in
   this repository. What this repository states about their behaviour (no storage of text, encryption in transit)
   is Locus's statement and cannot be checked from here.

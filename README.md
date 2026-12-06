@@ -501,6 +501,19 @@ client, not enforcement: `locus_search` and `locus_list_sources` first update Lo
 files) before they answer. We found no code path in the tools that writes to a file you indexed; that was a code
 search, not a full audit.
 
+**Exact-text search (optional, off by default).** With `LOCUS_FIND=1`, `locus serve` over stdio also lists
+`locus_find`. It looks for an exact word, name, number or phrase (case ignored, not a regular expression, and a space
+in the pattern matches any run of spaces or line breaks) in the stored text of every indexed file in scope and lists
+each file that holds it: line numbers for plain-text files, chunk number and page for other formats. It is for
+"which files mention X" and "how many", where a ranked search cuts the list at its top results. Its answer says how
+many files it checked and which it did not (hidden by your folder rules, left out of the index, or not reached before
+its 25-second limit), and it skips a file whose indexed text looks like a credential (counted, never named). It uses
+the same folder rules as the other tools and reads a file for line numbers only under the checks `locus_read_file`
+applies. It matches words, not meaning, and it only sees what was indexed: a file edited since then is found by the
+text it had when it was indexed. A phrase that a chunk boundary cuts is found when it fits in the overlap between
+neighbouring chunks (up to 400 characters at the default settings; the pattern limit is 200). It is never listed over
+a tunnel or the relay. Tested here with an offline test client; not tried with real MCP clients yet.
+
 ## How it works
 
 <picture>

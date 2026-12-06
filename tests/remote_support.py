@@ -28,6 +28,7 @@ def preserved_server_state() -> Iterator[None]:
     tools = dict(manager._tools)
     instructions = srv.mcp._lowlevel_server.instructions
     registered = srv._account_tool_registered
+    find_registered = srv._find_tool_registered
     try:
         yield
     finally:
@@ -35,6 +36,7 @@ def preserved_server_state() -> Iterator[None]:
         manager._tools.update(tools)
         srv.mcp._lowlevel_server.instructions = instructions
         srv._account_tool_registered = registered
+        srv._find_tool_registered = find_registered
 
 
 @contextmanager
