@@ -1462,8 +1462,23 @@ def _boot(args: argparse.Namespace) -> None:
         pass
 
 
+def _utf8_text_streams() -> None:
+    """Hebrew and other non-ASCII text must not depend on the terminal's code page: a redirected stdout on Windows is
+    cp1252, and a raw print of a Hebrew result then dies with UnicodeEncodeError. Write UTF-8 and never raise on a
+    character the stream cannot encode. Not for `serve`: its stdout carries only the protocol and the SDK wraps it."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
+    if args.command != "serve":
+        _utf8_text_streams()
     try:
         _boot(args)
         sys.exit(args.func(args))

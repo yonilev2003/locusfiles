@@ -13,6 +13,7 @@ import aggregate  # noqa: E402
 import prereg  # noqa: E402
 import recorder  # noqa: E402
 import run_arm  # noqa: E402
+import scoresheet  # noqa: E402
 
 CORPUS = "/data/corpus/c1"
 
@@ -135,3 +136,98 @@ def test_aggregate_reports_medians_and_worst_case(tmp_path, capsys):
     row = capsys.readouterr().out.splitlines()[1].split(",")
     assert row[0] == "N" and row[1] == "3"
     assert "200" in row and "300" in row
+
+
+def _write_run(runs: Path, arm: str, qid: str, answer: str, complete: bool = True) -> None:
+    d = runs / arm
+    d.mkdir(parents=True, exist_ok=True)
+    summary = {"arm": arm, "qid": qid, "complete": complete, "answer": answer}
+    (d / f"{qid}.summary.json").write_text(json.dumps(summary), encoding="utf-8")
+
+
+def test_scoresheet_hides_the_arm_shuffles_deterministically_and_scores_an_incomplete_run_zero(tmp_path):
+    runs = tmp_path / "runs"
+    for arm in ("LN", "NB"):
+        for qid in ("Q1", "Q2"):
+            _write_run(runs, arm, qid, f"answer {arm} {qid} via mcp__locus__locus_search and Bash")
+    _write_run(runs, "NB", "Q3", "", complete=False)
+    questions = tmp_path / "q.json"
+    questions.write_text(json.dumps({"Q1": "one?", "Q2": "two?", "Q3": "three?"}), encoding="utf-8")
+    key = tmp_path / "key.md"
+    key.write_text("| Q1 | a |\n| Q2 | b |\n| Q3 | c |\n", encoding="utf-8")
+    out_a, out_b = tmp_path / "a", tmp_path / "b"
+    for out in (out_a, out_b):
+        assert (
+            scoresheet.main(
+                [
+                    "make",
+                    "--runs",
+                    str(runs),
+                    "--questions",
+                    str(questions),
+                    "--key",
+                    str(key),
+                    "--out",
+                    str(out),
+                    "--seed",
+                    "7",
+                ]
+            )
+            == 0
+        )
+    sheet = (out_a / "sheet.md").read_text(encoding="utf-8")
+    assert "mcp__" not in sheet and "Bash" not in sheet and "locus_search" not in sheet
+    assert "arm" not in sheet.lower().replace("scoring sheet (arms hidden", "")  # no arm field anywhere on the sheet
+    assert (out_a / "sheet.md").read_text() == (out_b / "sheet.md").read_text()  # same seed, same order
+    blind = json.loads((out_a / "blind-map.json").read_text(encoding="utf-8"))
+    assert sum(1 for v in blind.values() if v.get("auto_zero")) == 1  # the unfinished run is not on the sheet
+
+    template = json.loads((out_a / "scores-template.json").read_text(encoding="utf-8"))
+    one = {"scorer": "a", "scores": {k: {"score": 1, "flags": []} for k in template}}
+    two = {
+        "scorer": "b",
+        "scores": {k: {"score": 1 if i else 0.5, "flags": ["declined"]} for i, k in enumerate(template)},
+    }
+    (tmp_path / "a.json").write_text(json.dumps(one), encoding="utf-8")
+    (tmp_path / "b.json").write_text(json.dumps(two), encoding="utf-8")
+    csv_path = tmp_path / "scores.csv"
+    assert (
+        scoresheet.main(
+            [
+                "merge",
+                "--map",
+                str(out_a / "blind-map.json"),
+                "--scores",
+                str(tmp_path / "a.json"),
+                "--scores",
+                str(tmp_path / "b.json"),
+                "--out",
+                str(csv_path),
+            ]
+        )
+        == 0
+    )
+    rows = csv_path.read_text(encoding="utf-8").splitlines()
+    assert len(rows) == 1 + 5  # four scored items plus the incomplete run
+    assert sum(1 for r in rows if r.endswith(",yes")) == 1  # one disagreement, not averaged away
+    assert any(r.startswith("NB,Q3,") and ",0," in r and "incomplete" in r for r in rows)
+
+
+def test_scoresheet_merge_refuses_a_missing_or_invalid_score(tmp_path):
+    blind = {"S0001": {"arm": "LN", "qid": "Q1"}}
+    (tmp_path / "m.json").write_text(json.dumps(blind), encoding="utf-8")
+    (tmp_path / "s.json").write_text(json.dumps({"scorer": "a", "scores": {"S0001": {"score": 0.7}}}), encoding="utf-8")
+    assert (
+        scoresheet.main(
+            [
+                "merge",
+                "--map",
+                str(tmp_path / "m.json"),
+                "--scores",
+                str(tmp_path / "s.json"),
+                "--out",
+                str(tmp_path / "o.csv"),
+            ]
+        )
+        == 2
+    )
