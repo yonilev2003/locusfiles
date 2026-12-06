@@ -32,6 +32,7 @@ from typing import Any
 
 from ..config import HARD_LINKS_ENV, SKIP_DIRS, Settings, feature_enabled
 from ..policy import DENIED_SKIP_REASONS, Matcher, secret_content
+from . import not_indexed
 from .chunk_policy import effective_chunk_tokens
 from .chunker import Chunk, chunk_pages, chunk_text
 from .embedder import Embedder
@@ -189,6 +190,7 @@ def stop_message(
 
 # Why a file read for indexing ended up with nothing to index (IndexStats.note_skip) -> the words the report uses.
 SKIPPED_LABELS: dict[str, str] = {
+    "scanned_pdf": "scanned or image-only PDF (no text layer; Locus does not read images)",
     "html_no_text": "HTML with no text of its own (only images or scripts)",
     "no_text": "no readable text (empty, a scan, or content Locus cannot read)",
     "unreadable_encoding": "text in an encoding Locus could not read safely",
@@ -197,6 +199,7 @@ SKIPPED_LABELS: dict[str, str] = {
     "only_base64": "nothing but base64 data",
 }
 SKIPPED_NAMES_SHOWN = 5
+LARGE_FILE_CHUNKS = 500  # from this many chunks on (about 0.4 MB of text), say what is being embedded before the wait
 _HTML_SUFFIXES = frozenset({".html", ".htm", ".xhtml"})
 
 
@@ -376,6 +379,7 @@ def index_file(
     text = parsed.text
     if parsed.no_text:
         stats.pdf_no_text += 1
+        stats.note_skip("scanned_pdf", path)
         had_entries = store.file_hash(str(path)) is not None
         log(
             f"no extractable text in {path} (scanned or image-only PDF): not indexed"
@@ -383,6 +387,7 @@ def index_file(
         )
     if parsed.truncated:
         stats.pdf_truncated += 1
+        stats.note_skip("partly_indexed", path)
         log(
             f"{path}: PDF cut at the page or time limit; only the first {parsed.pages_read} of "
             f"{parsed.n_pages} pages are indexed"
@@ -425,6 +430,19 @@ def index_file(
         stats.files_skipped += 1
         stats.note_skip("only_base64", path)
         return 0
+
+    cap = settings.max_chunks_per_file
+    if cap and len(chunks) > cap:
+        # Embedding runs at a few chunks per second per core: one huge export or log would hold the whole run for
+        # an hour. The start of the file is indexed, the rest is not, and the run says so (and the ledger records it).
+        log(
+            f"{path}: {len(chunks):,} chunks, over the limit of {cap:,} per file; only the first {cap:,} are indexed "
+            "(LOCUS_MAX_CHUNKS_PER_FILE=0 removes the limit)"
+        )
+        chunks = chunks[:cap]
+        stats.note_skip("partly_indexed", path)
+    if len(chunks) >= LARGE_FILE_CHUNKS:
+        log(f"embedding {path}: {len(chunks):,} chunks (a large file; this can take a minute or more)")
 
     def _count_retry() -> None:
         stats.retries += 1
@@ -490,9 +508,11 @@ def index_folder(
     hard_linked = 0
     unreadable: list[Path] = []  # folders/files the OS would not list or stat: whether they still exist is unknown
     denied_by_rule: Counter[str] = Counter()  # deny-list rule -> files and folders refused (counts only, no names)
+    left_out = not_indexed.Collector()  # what the walk skipped, for the ledger and the end-of-run lines
 
     def on_skip(reason: str, p: Path) -> None:
         nonlocal not_regular, hard_linked
+        left_out.on_skip(reason, p)
         if reason == "too_large":
             too_large.append(p)
         elif reason in ("unreadable_dir", "unreadable"):
@@ -511,6 +531,7 @@ def index_folder(
     for path in files:
         stats.files_seen += 1
         seen.add(str(path))
+        left_out.saw(path)
         try:
             index_file(path, root, embedder, store, settings, stats, log, retry)
         except Exception as exc:  # noqa: BLE001 - one bad file must not stop the run
@@ -602,6 +623,13 @@ def index_folder(
         )
     for line in skipped_report(stats):
         log(line)
+    if partly := stats.skipped_files.get("partly_indexed"):
+        shown = ", ".join(partly[:SKIPPED_NAMES_SHOWN])
+        more = f", and {len(partly) - SKIPPED_NAMES_SHOWN} more" if len(partly) > SKIPPED_NAMES_SHOWN else ""
+        log(f"indexed only in part (page or chunk limit): {len(partly)} file(s): {shown}{more}")
+    for line in not_indexed.cli_lines(left_out):
+        log(line)
+    not_indexed.record_run(settings.data_dir, root, left_out, stats.skipped_files)
     log(stats.summary())
     return stats
 

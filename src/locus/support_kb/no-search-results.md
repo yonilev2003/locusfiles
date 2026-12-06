@@ -2,8 +2,8 @@
 id: no-search-results
 title: Search returns no results, or not the file I expected
 url: /support
-keywords: no results, empty, nothing found, not found, missing file, wrong results, bad results, irrelevant, outdated, stale, stale index, old version, index empty, empty index, nothing indexed yet, not_indexed, index state, ready, collection, not indexed, file not indexed, search quality, recall, cannot find, no access, permission denied, cannot open its index, index folder, LOCUS_DATA_DIR, privacy, downloads, closed folder, hidden by your folder rules, paused, locus resume, policy.toml
-updated: 2026-11-17
+keywords: no results, empty, nothing found, not found, missing file, wrong results, bad results, irrelevant, outdated, stale, stale index, old version, index empty, empty index, nothing indexed yet, not_indexed, index state, ready, collection, not indexed, file not indexed, search quality, recall, cannot find, no access, permission denied, cannot open its index, index folder, LOCUS_DATA_DIR, privacy, downloads, closed folder, hidden by your folder rules, paused, locus resume, policy.toml, not searchable, left out, scanned pdf, chunk limit
+updated: 2026-12-06
 ---
 When Locus cannot search, it says why and that nothing was searched, so it is not the same as
 "nothing matched". What each message means:
@@ -34,6 +34,12 @@ When Locus cannot search, it says why and that nothing was searched, so it is no
 - **"Stale index":** some results come from files that changed or were deleted after they were
   indexed; the line names them, and their text may be old. Run `locus index <folder> --prune`, or
   keep `locus watch <folder>` running.
+- **"Not searchable (left out of the index at the last run)":** the last index run did not read some files, and
+  the AI app is told so: scanned or image-only PDFs (Locus has no text recognition), files over the size limit,
+  files whose name or content looks like a credential, files cut at the page or chunk limit, and, in the listing
+  only, symbolic links and file types Locus does not read. `locus_list_sources` names them (it counts, and never
+  names, the files the safety rules refuse); `locus index` prints the same at the end of a run. Fix what can be fixed (for a size limit, `LOCUS_MAX_FILE_MB`; for a long file,
+  `LOCUS_MAX_CHUNKS_PER_FILE`; 0 removes that limit) and run `locus index <folder>` again.
 
 `locus_diagnose_connection` shows the index state: `not_indexed` (nothing indexed yet), `stale` (how
 many indexed files changed or are gone) or `ready`, and when the index last changed.

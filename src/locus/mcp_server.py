@@ -60,6 +60,7 @@ from . import __version__, closed_folders, hints, killswitch, remote_guard, supp
 from . import restrictions as _restr
 from .collapse import visible_collapsed_hits
 from .config import DEFAULT_API_BASE, SITE_URL, Settings, get_settings, require_hosted
+from .ingest import not_indexed as _not_indexed
 from .ingest.collection import open_index
 from .ingest.embedder import Embedder, LocalModelUnavailable, input_type_status
 from .ingest.errors import (
@@ -145,8 +146,9 @@ def _instructions_text(account_tool: bool, diagnose_tool: bool = True) -> str:
         else "locus_help with the problem. "
     )
     itself = (
-        "Questions about Locus itself (install, connect, privacy, errors) are not file "
-        "questions: call locus_help and cite the page it returns. Locus not working: "
+        "Questions about using or fixing the Locus software (install, connect, privacy, errors) are not "
+        "file questions: call locus_help and cite the page it returns. A question about what the user's own "
+        "files say is a file question even when those files are about Locus: search them. Locus not working: "
         + not_working
         + INSTRUCTIONS_SENTENCE
     )
@@ -167,7 +169,8 @@ def _instructions_text(account_tool: bool, diagnose_tool: bool = True) -> str:
         "chunks; lower-ranked results come back as path + chunk index only ('text not included'). To "
         "read one, call locus_search again with path_prefix set to that file's exact path, or "
         "locus_read_file; read a whole file only if the returned text is not enough. locus_list_sources "
-        "shows what is indexed. For Hebrew or mixed Hebrew and English material, search with both Hebrew and "
+        "shows what is indexed and what was left out (scanned PDFs, files over the size limit). For Hebrew "
+        "or mixed Hebrew and English material, search with both Hebrew and "
         "English terms and combine the results.\n\n"
         "Every result starts with today's date and timezone. Turn phrases like 'yesterday', 'last week' "
         "or 'since Monday' into dates and pass them as modified_after (inclusive) and modified_before "
@@ -524,8 +527,8 @@ async def locus_search(
     first for the candidate count in scope, then search each sub-folder or candidate file with
     path_prefix (or read it) until every candidate is accounted for before answering.
 
-    Questions about Locus itself (setup, plans, errors) go to locus_help; if this tool returns
-    an error, call locus_diagnose_connection.
+    Setup or errors of the Locus software go to locus_help, but a question about what the files say
+    stays here even when they are about Locus; on a tool error call locus_diagnose_connection.
     """
     if query is None and modified_after is None and modified_before is None:
         return (
@@ -564,6 +567,8 @@ async def locus_search(
     def done(text: str) -> str:
         if extra := _restr.hidden_results_line(hidden):
             text = f"{text}\n\n{extra}"
+        if note := _not_indexed.search_note(_left_out(settings, guard, path_prefix)):
+            text = f"{text}\n\n{note}"
         return f"{text}\n\n{fresh}" if fresh else text
 
     more_files = False
@@ -640,6 +645,26 @@ def _index_error_text(exc: Exception) -> str:
         "right now, retry in a moment; if the error stays, run `locus doctor`, then restart "
         "the MCP server."
     )
+
+
+_USER_RULE_REASONS = frozenset({"closed_folder", "profile_excluded", "user_deny"})  # the user's own folder rules
+
+
+def _left_out(settings: Settings, guard: Any, scope: str | None = None) -> _not_indexed.Summary:
+    """What the last index runs left out (ingest/not_indexed.py), minus what the folder rules keep back. A ledger
+    that cannot be read says nothing: a note must never turn a search into an error."""
+
+    def counted(path: str) -> bool:
+        """A file the built-in deny-list refuses is counted (never named); one the user closed or excluded is not."""
+        verdict = guard.decision(path)
+        return verdict.allowed or verdict.reason not in _USER_RULE_REASONS
+
+    try:
+        return _not_indexed.summarize(
+            _not_indexed.load(settings.data_dir), path_ok=guard.allowed, refused_ok=counted, scope=scope
+        )
+    except Exception:  # noqa: BLE001
+        return _not_indexed.Summary({}, None)
 
 
 def _local_now() -> datetime:
@@ -1092,6 +1117,9 @@ async def locus_list_sources(
     else:
         lines = ["# Indexed files", f"total: {total} file(s) ({source})"]
     lines.append(_COVERAGE_LINE.format(n=len(all_paths)))
+    left_out = _left_out(settings, guard, scope)
+    if counts := _not_indexed.counts_line(left_out):
+        lines.append(counts)
     if extra := _restr.hidden_files_line(hidden):
         lines.append(extra)
     lines.append(_MEMORY_HINT_LINE)
@@ -1107,6 +1135,10 @@ async def locus_list_sources(
         lines += [f"- {p}" for p in shown]
         if total > len(shown):
             lines.append(f"… {total - len(shown)} more (raise limit, up to 1000, or narrow path_prefix)")
+    if block := _not_indexed.listing_lines(left_out, settings.max_file_mb):
+        if not shown:
+            lines.append(UNTRUSTED_NOTICE)  # the paths below come from the user's files
+        lines += ["", *block]
     if prefix and not path_prefix:
         lines.append("Note: `prefix` is deprecated; use `path_prefix` (same meaning).")
     if fresh:
@@ -1652,7 +1684,8 @@ async def locus_help(
     what a Locus error means, instead of answering about Locus from memory. Returns the
     best-matching articles in full, each with its page on the Locus website: cite that page.
 
-    Not for: the user's own files (use locus_search); checking this computer's setup (use
+    Not for: the user's own files, even when they are about Locus (use locus_search); checking this computer's
+    setup (use
     locus_diagnose_connection, then call this tool with the problem it reports).
 
     Works offline and without an account: the articles ship with this version of Locus, and they

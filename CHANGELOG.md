@@ -5,6 +5,26 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
 0, a minor release may change behaviour and says so here. The version has one source:
 `__version__` in `src/locus/__init__.py`.
 
+## [Unreleased]
+
+First-use fixes (nothing here is released yet):
+
+- **What an index run left out is now said, to you and to the assistant.** `locus index` ends with a line for scanned
+  or image-only PDFs, files over the size limit, files cut at the page or chunk limit, symbolic links (never followed)
+  and file types Locus does not read. The same is written to `not-indexed.json` in the data folder, and
+  `locus_list_sources` shows it (names for everything except files the safety rules refuse, which are only counted);
+  a search result adds one line when files that should have been searchable were left out, so an assistant no longer
+  answers from three unrelated hits when the file it needs was a scan. Files in folders your folder rules keep closed
+  are not counted.
+- **Indexing a very long file is bounded.** At most `LOCUS_MAX_CHUNKS_PER_FILE` chunks (default 4000, about 3 MB of
+  text; 0 removes the limit) are indexed per file; the rest is left out, said so in the run and in the ledger. A file of
+  500 chunks or more says what it is embedding before the wait.
+- **Questions about files that mention Locus are file questions.** The server instructions and the search and help tool
+  descriptions no longer send a question about what the user's own files say to `locus_help` just because the files
+  are about Locus.
+- Windows: the audit log no longer calls `os.fchmod` (absent before Python 3.13), and text commands no longer fail on
+  Hebrew or other non-Latin text when the console encoding is cp1252.
+
 ## [0.2.0] - 2026-12-05
 
 Update an existing install with

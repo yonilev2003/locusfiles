@@ -227,6 +227,8 @@ class Settings:
     managed_api_key: str | None = None
     # True when LOCUS_CHUNK_TOKENS is set: it then wins over a collection's recorded chunk size.
     chunk_tokens_explicit: bool = False
+    # Chunks indexed per file at most (the rest of a very long file is left out and reported); 0 = no limit.
+    max_chunks_per_file: int = 4000
     api_base: str = DEFAULT_API_BASE
     managed_relay_url: str = api_url(DEFAULT_API_BASE, EMBED_RELAY_PATH)
     mcp_token: str | None = None
@@ -303,5 +305,6 @@ def get_settings() -> Settings:
         chunk_tokens_explicit="LOCUS_CHUNK_TOKENS" in os.environ,
         overlap_tokens=int(os.getenv("LOCUS_OVERLAP_TOKENS", "100")),
         max_file_mb=float(os.getenv("LOCUS_MAX_FILE_MB", "25")),
+        max_chunks_per_file=max(0, int(os.getenv("LOCUS_MAX_CHUNKS_PER_FILE", "4000"))),
         extensions=tuple(_normalize_ext(e) for e in exts.split(",") if e.strip()) if exts else DEFAULT_EXTENSIONS,
     )
