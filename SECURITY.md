@@ -61,10 +61,17 @@ described here is welcome.
   vectors. The code sets it to owner-only (mode 0700) on macOS and Linux; that was tried once on a scratch folder, not
   checked on a live install, and Windows is not verified. Anything that can read the folder, including backups and
   synced drives, can read the text.
-- **The deny-list works on names and places, not contents.** It applies to `locus index <folder>`, `locus watch`,
-  `--prune` and `--roots`, not to `locus sync-notion`, and a password inside an ordinary note is indexed. A file
-  indexed by an earlier version is hidden at once from what an assistant can search, list and read as soon as a rule
-  covers it; its rows stay in the index until `locus index <folder> --prune`.
+- **The deny-list works on names and places; a content check catches known shapes only.** It applies to
+  `locus index <folder>`, `locus watch`, `--prune` and `--roots`, not to `locus sync-notion`. The content check leaves
+  out a file that holds a private key, a credential of a known shape (AWS, GitHub, GitLab, Stripe, Slack and Google
+  keys, `sk-` API keys, JWTs, cookie jars), a password inside a URL or a value written next to a `password`, `secret`
+  or `api_key` label. A password written in a sentence, a passphrase made only of words, a token with no recognisable
+  shape and a secret inside an image or a scanned PDF are not caught and are indexed like any other text. The content
+  check runs when a file is indexed or read, so a file indexed by an earlier version is checked again only when it
+  changes: `locus_read_file` refuses it at once, but chunks already in the index can still be returned by a search. A
+  name or place rule is different: a file indexed by an earlier version is hidden at once from what an assistant can
+  search, list and read as soon as such a rule covers it; its rows stay in the index until
+  `locus index <folder> --prune`.
 - **What the folder controls do not do.** Downloads is closed until you open it, `locus pause` stops the file tools
   and the audit log lists what was returned. These limit what an assistant can reach **through Locus**. They do not
   stop other programs running as you: anything that runs as your user can read `~/.locus` (the index, the audit log,

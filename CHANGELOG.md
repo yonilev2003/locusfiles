@@ -22,6 +22,15 @@ First-use fixes (nothing here is released yet):
 - **Questions about files that mention Locus are file questions.** The server instructions and the search and help tool
   descriptions no longer send a question about what the user's own files say to `locus_help` just because the files
   are about Locus.
+- **More secrets are kept out of the index.** The content check now also recognises Stripe, Slack, Google, GitLab and
+  fine-grained GitHub tokens, a password inside a URL (`scheme://user:password@host`) and a value written next to a
+  `password`, `passphrase`, `secret` or `api_key` label (a single token of six or more characters with a digit or a
+  symbol in it; placeholders such as `your-password`, `${DB_PASSWORD}` and `********` are not flagged). The file-name
+  rules add environment files without a leading dot (`prod.env`, `app.env.local`, `env.production`) and the words
+  `logins` and `passphrase`. A flagged file is left out and counted in the end-of-run report. This is pattern
+  matching: a password in a sentence, a passphrase made only of words and a token with no recognisable shape are still
+  indexed (see SECURITY.md). The check runs when a file is indexed or read, so a file indexed earlier is checked again
+  when it changes.
 - Windows: the audit log no longer calls `os.fchmod` (absent before Python 3.13), and text commands no longer fail on
   Hebrew or other non-Latin text when the console encoding is cp1252.
 

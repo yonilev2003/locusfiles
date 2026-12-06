@@ -119,10 +119,22 @@ _SECRET_WORDS = frozenset(
         "password",
         "passwords",
         "passwd",
+        "passphrase",
+        "passphrases",
+        "logins",
         "cookie",
         "cookies",
     }
 )
+# Environment files that do not start with a dot: `prod.env`, `app.env.local`, `env.production`. `env.py` and
+# `environment.md` stay (only `env.<one of these words>` counts); `.env` and `.env.*` have their own rules above.
+_ENV_WORDS = frozenset(
+    {
+        "production", "prod", "live", "staging", "stage", "stg", "development", "dev", "local", "test", "testing",
+        "qa", "uat", "preprod", "sandbox", "secrets", "secret", "private", "backup", "bak", "old", "orig", "save",
+        "example", "sample", "template", "default", "defaults", "docker", "ci",
+    }
+)  # fmt: skip
 # "token" in the name of a Markdown note is not a credential name only when every other word in the name is a topic
 # word from the list below (`design-tokens.md`, `token-economics.md`); content checks (`secret_content`) still apply.
 # A note called just `tokens.md`, any other qualifier (`api-token.md`, `stripe-token.md`, `token-backup.md`), every
@@ -287,12 +299,22 @@ def _foreign_library(parts: tuple[str, ...]) -> bool:
     return any(p == "library" and i >= 2 and parts[i - 2] == "users" for i, p in enumerate(parts))
 
 
+def _env_file_name(low: str) -> bool:
+    """`prod.env`, `app.env.local`, `env.production` (a folded name): an environment file with no leading dot."""
+    parts = low.split(".")
+    if len(parts) < 2:
+        return False
+    if parts[0] == "env" and parts[1] in _ENV_WORDS:
+        return True
+    return any(p == "env" and (i == len(parts) - 1 or parts[i + 1] in _ENV_WORDS) for i, p in enumerate(parts) if i)
+
+
 def secret_name(name: str) -> bool:
     """True for a file name that looks like a secret (kept conservative: a false skip is cheaper than a leak)."""
     low = _fold(name)
     if low in _SECRET_NAMES or low.startswith(".env.") or low.startswith(_SECRET_PREFIXES):
         return True
-    if low.endswith(_SECRET_SUFFIXES):
+    if low.endswith(_SECRET_SUFFIXES) or _env_file_name(low):
         return True
     words = _NON_WORD.split(_CAMEL.sub(" ", name).casefold())
     found = _SECRET_WORDS.intersection(words)
@@ -304,25 +326,128 @@ def secret_name(name: str) -> bool:
     return bool(found) or "apikey" in "".join(words)
 
 
-# Content that is a credential whatever the file is called. Conservative on purpose: each pattern is a fixed,
-# well-known shape (a PEM private key, an AWS access key id, a GitHub token, an `sk-` API key, a JWT, a Netscape
-# cookie jar), so ordinary prose, code and numbers do not match. A false skip is cheaper than a leak.
+# Content that is a credential whatever the file is called, in three kinds. Each is reported by a class label
+# (`secret_content_kind`), never by the match. Conservative on purpose: a false skip is cheaper than a leak.
+#   1. Fixed shapes: a PEM private key, an AWS access key id, GitHub, GitLab, `sk-`, Stripe, Slack and Google tokens, a
+#      JWT, a Netscape cookie jar. Ordinary prose, code and numbers do not match.
+#   2. A password inside a URL (`scheme://user:password@host`) unless the password is a placeholder.
+#   3. A labelled value (`password: <value>`, `DB_SECRET=<value>`, `"api_key": "<value>"`): a single token of at least
+#      six characters with a digit or a symbol in it, to the right of a password, passphrase, secret or api-key label;
+#      a quoted value counts only when the closing quote follows the token.
+# What none of this catches is listed in SECURITY.md (a password in a sentence, one made only of words, a token
+# with no known prefix, a secret inside a PDF image).
 _NETSCAPE_LINE = re.compile(r"^[^\s#][^\t\n]*\t(?:TRUE|FALSE)\t[^\t\n]*\t(?:TRUE|FALSE)\t\d+\t[^\t\n]+\t", re.M)
-_SECRET_CONTENT: tuple[re.Pattern[str], ...] = (
-    re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----"),
-    re.compile(r"(?<![A-Z0-9])(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Z0-9])"),
-    re.compile(r"(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{36,}"),
-    re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{32,}"),
-    re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
-    re.compile(r"^# (?:Netscape )?HTTP Cookie File", re.M),
+# (class label, literal fragments of which at least one must appear in the text before the pattern is tried, pattern).
+# The fragments are a speed-up only (a plain substring test is far cheaper than a regex pass over a 25 MB file); every
+# pattern still decides on its own.
+_SHAPES: tuple[tuple[str, tuple[str, ...], re.Pattern[str]], ...] = (
+    ("private-key", ("PRIVATE KEY",), re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")),
+    ("aws-key-id", ("AKIA", "ASIA"), re.compile(r"(?<![A-Z0-9])(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Z0-9])")),
+    (
+        "github-token",
+        ("ghp_", "gho_", "ghu_", "ghs_", "ghr_"),
+        re.compile(r"(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{36,}"),
+    ),
+    ("github-token", ("github_pat_",), re.compile(r"(?<![A-Za-z0-9_])github_pat_[A-Za-z0-9_]{40,}")),
+    ("gitlab-token", ("glpat-",), re.compile(r"(?<![A-Za-z0-9_-])glpat-[A-Za-z0-9_-]{20,}")),
+    ("api-key-sk", ("sk-",), re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{32,}")),
+    (
+        "jwt",
+        ("eyJ",),
+        re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
+    ),
+    ("cookie-jar", ("HTTP Cookie File",), re.compile(r"^# (?:Netscape )?HTTP Cookie File", re.M)),
+    ("stripe-key", ("k_live_", "k_test_"), re.compile(r"(?<![A-Za-z0-9_])[rs]k_(?:live|test)_[A-Za-z0-9]{20,}")),
+    ("slack-token", ("xox",), re.compile(r"(?<![A-Za-z0-9])xox[abeoprs]-(?:\d+-)+[A-Za-z0-9]{12,}")),
+    ("slack-token", ("xapp-",), re.compile(r"(?<![A-Za-z0-9])xapp-\d-[A-Z0-9]{8,}-\d{8,}-[A-Za-z0-9]{20,}")),
+    (
+        "slack-webhook",
+        ("hooks.slack.com",),
+        re.compile(r"hooks\.slack\.com/services/T[A-Z0-9]{6,}/B[A-Z0-9]{6,}/[A-Za-z0-9]{16,}"),
+    ),
+    ("google-key", ("AIza",), re.compile(r"(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{35}(?![A-Za-z0-9_-])")),
+    (
+        "google-oauth-secret",
+        ("GOCSPX-",),
+        re.compile(r"(?<![A-Za-z0-9_-])GOCSPX-[A-Za-z0-9_-]{28}(?![A-Za-z0-9_-])"),
+    ),
 )
+_SECRET_CONTENT: tuple[re.Pattern[str], ...] = tuple(p for _, _, p in _SHAPES)
+# `://user:password@host`: starts at the literal `://` so the regex engine can skip to it.
+_URL_PASSWORD = re.compile(
+    r"://[^\s:/@?#<>{}\[\]()'\"`|\\]{0,64}:([^\s/@?#<>{}\[\]'\"`|\\]{3,128})@[^\s/?#@<>{}'\"`|\\]{1,255}"
+)
+_LABELLED_VALUE = re.compile(
+    r"(?:pass(?:word|wd|phrase)|secret|api[_-]?key)[A-Za-z0-9_-]{0,24}[\"'`*]{0,2}[ \t]*[:=][ \t]*\**[ \t]*"
+    r"(?P<q>[\"'`]?)(?P<v>[^\s\"'`<>{}()\[\]]{6,200})(?(q)(?P=q)|(?=[\s,;)\]}*]|$))",
+    re.I,
+)
+# Values that are placeholders or references, not secrets: the word itself, "your-...", a variable (`$DB_PASS`,
+# `%s`), an environment variable name (`DB_PASSWORD`), a run of one or two characters (`******`, `xxxxxx`) and a value
+# with a mask or an ellipsis in it (`sk-or-v1-...`, `abcd****`).
+_PLACEHOLDER_WORDS = frozenset(
+    {"pass", "password", "passwd", "pwd", "secret", "token", "changeme", "example", "redacted", "hidden", "masked",
+     "null", "none", "undefined"}
+)  # fmt: skip
+_PLACEHOLDER_PREFIXES = (
+    "your", "example", "changeme", "change-me", "change_me", "placeholder", "redacted", "replace", "insert",
+    "dummy", "sample", "xxx",
+)  # fmt: skip
+_CONSTANT_NAME = re.compile(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+")
+_MASK_RUN = re.compile(r"x{3,}|\*{3,}|\.{3,}|#{3,}|_{3,}|\u2026|\u2022", re.I)  # `xxxx`, `****`, `...`, `…`
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_DIGIT_OR_SYMBOL = re.compile(r"[0-9!@#$%^&*+=?~]")
+
+
+def _is_placeholder(value: str) -> bool:
+    low = value.lower()
+    return (
+        len(set(value)) <= 2
+        or value[0] in "$%"
+        or low in _PLACEHOLDER_WORDS
+        or low.startswith(_PLACEHOLDER_PREFIXES)
+        or _CONSTANT_NAME.fullmatch(value) is not None
+        or _MASK_RUN.search(value) is not None
+    )
+
+
+def _real_url_password(m: re.Match[str]) -> bool:
+    return not _is_placeholder(m.group(1))
+
+
+def _real_labelled_value(m: re.Match[str]) -> bool:
+    value = m.group("v").rstrip(",;")
+    if (
+        len(value) < 6
+        or "://" in value
+        or value[0] in "/~"
+        or value.startswith(("./", "../"))
+        or _ISO_DATE.match(value)
+    ):
+        return False
+    return _DIGIT_OR_SYMBOL.search(value) is not None and not _is_placeholder(value)
+
+
+def secret_content_kind(text: str) -> str | None:
+    """The class of the first credential found in *text* (a label such as "stripe-key"), or None. Never the match."""
+    for kind, needles, pattern in _SHAPES:
+        if any(n in text for n in needles) and pattern.search(text):
+            return kind
+    if "@" in text and "://" in text and any(_real_url_password(m) for m in _URL_PASSWORD.finditer(text)):
+        return "url-password"
+    low = text.lower()
+    if ("pass" in low or "secret" in low or "api" in low) and any(
+        _real_labelled_value(m) for m in _LABELLED_VALUE.finditer(text)
+    ):
+        return "labelled-value"
+    if len(_NETSCAPE_LINE.findall(text)) >= 3:
+        return "cookie-jar"
+    return None
 
 
 def secret_content(text: str) -> bool:
-    """True when *text* holds a credential of a well-known shape (see `_SECRET_CONTENT`); never returns the match."""
-    if any(p.search(text) for p in _SECRET_CONTENT):
-        return True
-    return len(_NETSCAPE_LINE.findall(text)) >= 3
+    """True when *text* holds a credential (see `secret_content_kind` for what counts); never returns the match."""
+    return secret_content_kind(text) is not None
 
 
 class Matcher:

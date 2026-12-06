@@ -665,10 +665,16 @@ credentials and key material by name and place: files named like passwords, toke
 cookies (including browser stores such as `Cookies`, `cookies.sqlite` and `Login Data`), key and certificate files (`.pem`, `.key`, `.p12` and similar), `~/.ssh`, `~/.aws` and similar folders,
 keychains, browser profiles, `~/Library` and package caches. It applies to `locus index <folder>` (with or
 without `--prune`), `locus watch` and `locus index --roots`; you can add rules in `~/.locus/policy.toml` but
-not remove built-in ones. It does not apply to `locus sync-notion`. It looks at names and places, not at what a
-file says: a password written inside an ordinary note is indexed. A file an older version already indexed is hidden
-at once from what an assistant can search, list and read as soon as a rule covers it; its rows stay in the index until
-you run `locus index <folder> --prune`.
+not remove built-in ones. It does not apply to `locus sync-notion`. It starts with names and places. A second check
+reads the text and leaves out a file that holds a private key, a credential of a known shape (AWS, GitHub, GitLab,
+Stripe, Slack and Google keys, `sk-` API keys, JWTs, a browser cookie jar), a password inside a URL
+(`scheme://user:password@host`) or a value written next to a `password`, `secret` or `api_key` label
+(`password: <value>`); the end-of-run report counts them. That is pattern matching, not a promise: a password written
+in a sentence, a passphrase made only of words, a token with no recognisable shape and a secret inside an image or a
+scanned PDF are indexed like any other text, so keep credentials out of the folders you index. A file an older version already indexed is
+hidden at once from what an assistant can search, list and read as soon as a name or place rule covers it; its rows stay
+in the index until you run `locus index <folder> --prune`. The content check runs only when a file is indexed or
+read, so such a file meets the content rules when it changes.
 
 Locus opens only regular files: a named pipe, socket or device in a folder is skipped (opening a pipe can wait for
 ever). It also skips a file that has more than one hard link, because its other name may be a file from outside the
