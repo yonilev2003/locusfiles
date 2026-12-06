@@ -1,0 +1,142 @@
+{
+  "C1V2-D01": {
+    "corpus": "c1",
+    "split": "dev",
+    "type": "filename-lookup"
+  },
+  "C1V2-D02": {
+    "corpus": "c1",
+    "split": "dev",
+    "type": "newest"
+  },
+  "C1V2-D03": {
+    "corpus": "c1",
+    "split": "dev",
+    "type": "no-answer"
+  },
+  "C1V2-D04": {
+    "corpus": "c1",
+    "split": "dev",
+    "type": "no-shared-words"
+  },
+  "C1V2-D05": {
+    "corpus": "c1",
+    "split": "dev",
+    "type": "no-shared-words"
+  },
+  "C1V2-D06": {
+    "corpus": "c1",
+    "split": "dev",
+    "type": "filename-lookup"
+  },
+  "C1V2-H01": {
+    "corpus": "c1",
+    "split": "heldout",
+    "type": "filename-lookup"
+  },
+  "C1V2-H02": {
+    "corpus": "c1",
+    "split": "heldout",
+    "type": "oldest"
+  },
+  "C1V2-H03": {
+    "corpus": "c1",
+    "split": "heldout",
+    "type": "no-answer"
+  },
+  "C1V2-H04": {
+    "corpus": "c1",
+    "split": "heldout",
+    "type": "no-shared-words"
+  },
+  "C1V2-H05": {
+    "corpus": "c1",
+    "split": "heldout",
+    "type": "no-shared-words"
+  },
+  "C1V2-H06": {
+    "corpus": "c1",
+    "split": "heldout",
+    "type": "newest-in-subset"
+  },
+  "C2V2-D01": {
+    "corpus": "c2",
+    "split": "dev",
+    "type": "filename-lookup"
+  },
+  "C2V2-D02": {
+    "corpus": "c2",
+    "split": "dev",
+    "type": "newest"
+  },
+  "C2V2-D03": {
+    "corpus": "c2",
+    "split": "dev",
+    "type": "no-answer"
+  },
+  "C2V2-D04": {
+    "corpus": "c2",
+    "split": "dev",
+    "type": "no-shared-words"
+  },
+  "C2V2-D05": {
+    "corpus": "c2",
+    "split": "dev",
+    "type": "spreadsheet-aggregate"
+  },
+  "C2V2-D06": {
+    "corpus": "c2",
+    "split": "dev",
+    "type": "enumeration"
+  },
+  "C2V2-D07": {
+    "corpus": "c2",
+    "split": "dev",
+    "type": "pdf-other-producer"
+  },
+  "C2V2-D08": {
+    "corpus": "c2",
+    "split": "dev",
+    "type": "near-duplicates"
+  },
+  "C2V2-H01": {
+    "corpus": "c2",
+    "split": "heldout",
+    "type": "filename-lookup"
+  },
+  "C2V2-H02": {
+    "corpus": "c2",
+    "split": "heldout",
+    "type": "oldest"
+  },
+  "C2V2-H03": {
+    "corpus": "c2",
+    "split": "heldout",
+    "type": "no-answer"
+  },
+  "C2V2-H04": {
+    "corpus": "c2",
+    "split": "heldout",
+    "type": "no-shared-words-cross-language"
+  },
+  "C2V2-H05": {
+    "corpus": "c2",
+    "split": "heldout",
+    "type": "spreadsheet-aggregate"
+  },
+  "C2V2-H06": {
+    "corpus": "c2",
+    "split": "heldout",
+    "type": "enumeration"
+  },
+  "C2V2-H07": {
+    "corpus": "c2",
+    "split": "heldout",
+    "type": "pdf-other-producer"
+  },
+  "C2V2-H08": {
+    "corpus": "c2",
+    "split": "heldout",
+    "type": "scanned-pdf"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "C1V2-D01": "What is the file name of the RFC that introduces let-else statements?",
+  "C1V2-D02": "Which RFC in this folder has the latest Start Date? Give its file name and that date.",
+  "C1V2-D03": "Which RFC introduces a `defer` keyword for running code when a scope exits, and what is its Start Date?",
+  "C1V2-D04": "Which RFC proposes letting a borrow end where it is last used rather than where its enclosing block ends? Give its RFC number and Start Date.",
+  "C1V2-D05": "Which RFC proposes letting a type or function be parameterized by a number instead of a type? Give its RFC number and Start Date.",
+  "C1V2-D06": "Which file holds the RFC that adds async/await notation, and what is its Start Date?",
+  "C1V2-H01": "What is the file name of the RFC on match ergonomics (default binding modes)?",
+  "C1V2-H02": "Which RFC in this folder has the earliest Start Date? Give its file name and that date.",
+  "C1V2-H03": "What is the Start Date of RFC 4521?",
+  "C1V2-H04": "Which RFC proposes that a closure should capture only the parts of a variable it actually uses? Give its RFC number and Start Date.",
+  "C1V2-H05": "Which RFC lets the compiler warn when a function's return value is thrown away? Give its RFC number and Start Date.",
+  "C1V2-H06": "Among the RFCs with a Start Date in 2026, which has the earliest one? Give its file name and that date."
+}
