@@ -53,10 +53,10 @@ from zoneinfo import ZoneInfo
 
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
-from mcp.types import Icon, ToolAnnotations
+from mcp.types import Annotations, Icon, ToolAnnotations
 from pydantic import Field, ValidationError
 
-from . import __version__, closed_folders, hints, killswitch, remote_guard, support
+from . import __version__, closed_folders, hints, killswitch, remote_guard, skills, support
 from . import restrictions as _restr
 from .collapse import visible_collapsed_hits
 from .config import DEFAULT_API_BASE, SITE_URL, Settings, get_settings, require_hosted
@@ -133,6 +133,27 @@ def _with_announce(instructions: str) -> str:
     if announce_enabled(data_dir=_announce_data_dir()):
         return instructions + "\n\n" + ANNOUNCE_INSTRUCTIONS
     return instructions
+
+
+# Skill over MCP (prototype, off by default; src/locus/skills/ and docs/skill-over-mcp.md). Only while the skill
+# resource is registered does a last paragraph before the announce line point at it, so a client never reads a
+# pointer to a resource that is not there. Off, the instructions are byte-for-byte what 0.2.0 sends.
+SKILL_POINTER = (
+    f"A short guide to using these tools is the MCP resource {skills.SKILL_URI} "
+    f"(also the prompt {skills.SKILL_PROMPT})."
+)
+
+
+def _skill_registered() -> bool:
+    return skills.SKILL_URI in mcp._resource_manager._resources
+
+
+def _finish_instructions(instructions: str) -> str:
+    """The server instructions as sent: plus the skill pointer while the skill resource is registered, plus the
+    announce paragraph when the maintainer's setting is on."""
+    if _skill_registered():
+        instructions = instructions + "\n\n" + SKILL_POINTER
+    return _with_announce(instructions)
 
 
 def _instructions_text(account_tool: bool, diagnose_tool: bool = True) -> str:
@@ -1295,7 +1316,39 @@ def apply_tool_set(settings: Settings | None = None) -> bool:
     elif not wanted and _account_tool_registered:
         mcp.remove_tool(ACCOUNT_TOOL)
         _account_tool_registered = False
-    mcp._lowlevel_server.instructions = _with_announce(_instructions_text(account_tool=wanted))
+    apply_skill()
+    mcp._lowlevel_server.instructions = _finish_instructions(_instructions_text(account_tool=wanted))
+    return wanted
+
+
+def _skill_prompt() -> str:
+    return skills.skill_text()
+
+
+def apply_skill(env: dict[str, str] | None = None, data_dir: Path | None = None) -> bool:
+    """Register the skill resource `skill://locus/search` and the prompt `locus_search_skill` when the skill is switched
+    on (`LOCUS_SKILL=1`, or the file `<data folder>/skill`), remove them when it is not. Off by default: a released
+    client then sees the server it always saw. The text is skills/search/SKILL.md, read when the resource is read, never
+    at import. `apply_tool_set` calls this before the instructions are built. True when the resource is registered."""
+    wanted = skills.skill_enabled(env, _announce_data_dir() if data_dir is None else data_dir)
+    registered = _skill_registered()
+    if wanted and not registered:
+        mcp.resource(
+            skills.SKILL_URI,
+            name=skills.SKILL_NAME,
+            title="How to use Locus on the user's own files",
+            description=skills.skill_description(),
+            mime_type=skills.SKILL_MIME,
+            annotations=Annotations(audience=["assistant", "user"], priority=0.8),
+        )(skills.skill_text)
+        mcp.prompt(
+            name=skills.SKILL_PROMPT,
+            title="Locus: how to answer from my files",
+            description="Loads the Locus usage guide (when to search, how to cite, how to check completeness).",
+        )(_skill_prompt)
+    elif not wanted and registered:
+        mcp._resource_manager._resources.pop(skills.SKILL_URI, None)  # the SDK has no remove_resource
+        mcp.remove_prompt(skills.SKILL_PROMPT)
     return wanted
 
 
@@ -1771,7 +1824,7 @@ def configure_remote_tools(*, all_tools: bool = False, chatgpt_tools: bool = Tru
             "\n\nsearch and fetch give the same files in the shape ChatGPT expects: search returns ids made of a "
             "file path and a chunk number, fetch reads one. Cite the file path."
         )
-    mcp._lowlevel_server.instructions = _with_announce(text)
+    mcp._lowlevel_server.instructions = _finish_instructions(text)
     return [tool.name for tool in manager.list_tools()]
 
 
