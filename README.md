@@ -302,6 +302,23 @@ not a final answer. Run by us; not replicated by anyone else.
   your files; latency and index size at scale; whether an assistant's final answer is correct. We publish no figure
   for how often assistants choose to call Locus or for how good their final answers are.
 
+### Where it has been tested
+
+What ran, where, and the result. Every link is a public GitHub Actions run. A cell is blank only where nothing was
+run; no figure here is estimated.
+
+| System | Install-to-answer journey (17 steps, nightly) | The repository's own tests | Package install smoke (weekly) | Tried with an assistant |
+|---|---|---|---|---|
+| macOS (Apple silicon) | all steps passed in each of the last 11 nightly runs, 2026-11-25 to 2026-12-06, on GitHub's macOS runner (macOS 26 on the [latest run](https://github.com/yonilev2003/locusfiles/actions/runs/47638926833)) | not run in CI | passed on 2026-11-16, 11-23 and 11-30 with Python 3.12 ([latest](https://github.com/yonilev2003/locusfiles/actions/runs/46413267413)) | one Mac: a clean install (2026-11-15) and Claude Code (2026-11-14) |
+| Linux (x86_64, Ubuntu 24.04) | the same 11 runs, all steps passed ([latest run](https://github.com/yonilev2003/locusfiles/actions/runs/47638926833)) | 2106 passed, 5 skipped on 2026-12-06, Python 3.11 ([run](https://github.com/yonilev2003/locusfiles/actions/runs/47626970059)) | passed on the same three dates with Python 3.11 and 3.13 | none; a Debian arm64 container passed the tests and a clean install on 2026-11-17, with no assistant |
+| Windows (Server 2025) | the same 11 runs, all steps passed ([latest run](https://github.com/yonilev2003/locusfiles/actions/runs/47638926833)) | **213 failed and 27 errors; 1,612 passed, 43 skipped (1,895 in all)** on 2026-12-06, Python 3.11 ([run](https://github.com/yonilev2003/locusfiles/actions/runs/47626970059)) | passed on the same three dates with Python 3.12 | none |
+
+The journey is a script, not a person: it installs `locusfiles[local]` from PyPI on a clean runner, indexes the demo
+folder, asks a question and speaks MCP over stdio with a test client; it does not use Claude, Cursor or ChatGPT. The
+repository's own tests use a stand-in embedder and run in CI on Ubuntu and Windows only. **Windows is not verified as
+supported:** 213 tests fail and 27 error there, nobody has sorted them yet, and no one has installed and used Locus on
+Windows with an assistant.
+
 ### Limits worth knowing
 
 - macOS (Apple silicon) was tested on one machine in a clean-install run on 2026-11-15. On Linux (arm64, Debian 13)
@@ -385,7 +402,7 @@ probably hold the answer. It can miss, and it can return the wrong passage.
 
 **Status.** Early software. No independent security audit: the data-flow statements come from our own AI-assisted
 reading of the source on 2026-11-14. Linux was tried inside a container (the tests and a clean install,
-2026-11-17) and on GitHub's Ubuntu runner (the install-to-answer journey, 2026-11-18). On GitHub's Windows runner the same journey passed once (2026-11-18), but about 200 of the repository's own tests fail on Windows and have not been sorted yet, so Windows is not verified as supported.
+2026-11-17) and on GitHub's Ubuntu runner (the install-to-answer journey, 2026-11-18). On GitHub's Windows runner the same journey passed in each of the last 11 nightly runs (2026-11-25 to 2026-12-06), but 213 of the repository's 1,895 tests fail there and 27 more error (2026-12-06; not sorted yet), so Windows is not verified as supported. [Where it has been tested](#where-it-has-been-tested) lists every run.
 
 </details>
 
@@ -744,9 +761,10 @@ inside a product or service need a separate commercial licence, which cannot be 
 No. It is source-available: you can read and modify the code under the licence, and the licence limits commercial use.
 
 ### Does it work on Windows or Linux?
-It was tested on one Mac. The install-to-answer journey (17 checks) also passed on GitHub's Ubuntu and Windows runners (x86_64, one run on
-2026-11-18) and in a Debian arm64 container. About 200 of the repository's own tests fail on Windows and have not
-been sorted yet, so Windows is not verified as supported.
+It was tested on one Mac. The install-to-answer journey (17 checks) also passed on GitHub's Ubuntu and Windows runners
+(x86_64) in each of the last 11 nightly runs (2026-11-25 to 2026-12-06) and in a Debian arm64 container. On the Windows
+runner 213 of the repository's 1,895 tests fail and 27 more error (2026-12-06; not sorted yet), so Windows is not
+verified as supported. [Where it has been tested](#where-it-has-been-tested) lists every run.
 
 ### Does it work with Hebrew and other languages?
 The default on-device model, `intfloat/multilingual-e5-small`, covers about 100 languages. See [Install](#install) for

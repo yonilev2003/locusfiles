@@ -9,6 +9,7 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
 
 First-use fixes (nothing here is released yet):
 
+- **Where it has been tested, with the numbers.** The README has a table of what ran on macOS, Linux and Windows (the nightly install-to-answer journey, the repository's own tests, the weekly package smoke, and whether anyone tried it with an assistant), each cell linked to a public run. The Windows wording now gives the counts of the 2026-12-06 run (213 failed and 27 errors of 1,895 tests) in place of "about 200". Windows stays "not verified".
 - **An optional exact-text tool, `locus_find` (off by default: set `LOCUS_FIND=1`).** Finds an exact word, name, number
   or phrase in the stored text of every indexed file in scope and lists each file that holds it, with line numbers for
   plain-text files and chunk number and page for other formats, so "which files mention X" and "how many" get an
