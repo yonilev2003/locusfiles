@@ -20,6 +20,34 @@ body:
       description: For example macOS 15 Apple silicon, Ubuntu 24.04, Windows 11.
     validations:
       required: true
+  - type: input
+    id: version
+    attributes:
+      label: Locus version
+      description: Output of `locus --version` (for example locus 0.2.0).
+  - type: dropdown
+    id: assistant
+    attributes:
+      label: Which AI app did you connect it to?
+      options:
+        - Claude Code
+        - Claude Desktop
+        - Cursor
+        - ChatGPT
+        - Other
+        - None, I could not connect one
+    validations:
+      required: true
+  - type: dropdown
+    id: folder_kind
+    attributes:
+      label: What kind of folder did you index? (no names or paths, please)
+      options:
+        - Notes
+        - Documents and PDFs
+        - Code or technical docs
+        - A mix
+        - Only the demo folder
   - type: dropdown
     id: outcome
     attributes:
@@ -32,10 +60,49 @@ body:
         - Other
     validations:
       required: true
+  - type: dropdown
+    id: minutes
+    attributes:
+      label: About how long from your first install command to your first cited answer?
+      description: Start a stopwatch at the first command. Count waiting for downloads and indexing too.
+      options:
+        - Under 10 minutes
+        - 10 to 30 minutes
+        - 30 to 60 minutes
+        - Over an hour
+        - I never got an answer
+    validations:
+      required: true
+  - type: dropdown
+    id: right_file
+    attributes:
+      label: Was the cited file the right one?
+      options:
+        - Every time
+        - Mostly
+        - Rarely
+        - Never
+        - I did not check
+  - type: dropdown
+    id: keep
+    attributes:
+      label: If you could no longer use it, how would you feel?
+      options:
+        - Very disappointed
+        - Somewhat disappointed
+        - Not disappointed
+        - I did not use it enough to say
+    validations:
+      required: true
   - type: textarea
     id: stopped
     attributes:
       label: Where did it stop, or what surprised you?
+  - type: textarea
+    id: doctor
+    attributes:
+      label: If something failed, paste the output of `locus doctor`
+      description: Check it for private paths first and remove them.
   - type: checkboxes
     id: consent
     attributes:

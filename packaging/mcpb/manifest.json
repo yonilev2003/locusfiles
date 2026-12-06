@@ -7,13 +7,13 @@
   "long_description": "Locus indexes the folder you choose on your own computer with an on-device embedding model and lets Claude search it, citing the file path of every result. You pick the folder when you install; nothing is indexed until you do. Indexing and embeddings stay on your computer; the excerpts Claude retrieves are sent to Claude as part of your conversation, which is how the feature works. First run downloads the Python packages and an on-device model (several hundred MB) and needs the free tool `uv` to be installed. Free for noncommercial use under the PolyForm Noncommercial 1.0.0 licence; a commercial licence is available.",
   "author": {
     "name": "Yonathan Levy",
-    "url": "https://locusfiles.com"
+    "url": "https://locusfiles.tech"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/yonilev2003/locusfiles"
   },
-  "homepage": "https://locusfiles.com",
+  "homepage": "https://locusfiles.tech",
   "support": "https://github.com/yonilev2003/locusfiles/issues",
   "license": "PolyForm-Noncommercial-1.0.0",
   "keywords": ["search", "files", "local-first", "rag", "notes", "documents"],
