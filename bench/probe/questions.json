@@ -1,0 +1,5 @@
+{
+  "P1": "Which RFC introduced the `?` operator for propagating errors, and what is the title of that RFC?",
+  "P2": "Which RFC proposed async/await syntax for Rust, and which earlier RFC does it say it builds on?",
+  "P3": "How many RFCs in this folder mention the word 'specialization' in their text? Give the count and name three of them."
+}
