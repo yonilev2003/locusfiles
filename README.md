@@ -501,8 +501,9 @@ goes to whatever program asked for it.
 ### Web and phone assistants (claude.ai, ChatGPT, cloud agents)
 
 These cannot start a program on your computer, and Locus offers no hosted service for them in this version: the
-earlier relay is off by default (`LOCUS_ENABLE_HOSTED=1`) and still in testing (see "What leaves your computer"). Claude.ai and ChatGPT ask
-for a kind of sign-in (OAuth) that Locus 0.2.0 does not have, so they are not supported yet. For a client that
+earlier relay is off by default (`LOCUS_ENABLE_HOSTED=1`) and still in testing (see "What leaves your computer"). ChatGPT asks
+for a kind of sign-in (OAuth) that Locus 0.2.0 does not have, and Claude.ai has not been tried with Locus, so neither is supported yet. Claude's
+custom connectors accept an API key (Anthropic's help article, read 2026-12-06). For them and for any client that
 accepts a fixed token, [docs/remote-tunnel.md](docs/remote-tunnel.md) describes how to put `locus serve
 --transport streamable-http` behind a tunnel you run yourself (`locus doctor --remote URL` checks it). Nothing in
 that guide has been tried with a real client yet, and whoever runs the tunnel carries your traffic.
