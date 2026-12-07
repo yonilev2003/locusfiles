@@ -25,6 +25,7 @@ from .ingest.collection import open_index
 from .ingest.embedder import Embedder, input_type_status
 from .ingest.indexer import IndexStats
 from .ingest.store import ChromaStore
+from .ranking import fetcher, search_mode
 
 if TYPE_CHECKING:
     from .policy import Matcher
@@ -384,10 +385,18 @@ def cmd_estimate(args: argparse.Namespace) -> int:
 
 
 def cmd_query(args: argparse.Namespace) -> int:
+    mode = getattr(args, "mode", None)  # the quick start's sample query builds its own Namespace
     if args.json:
         return _run_service(
-            lambda engine: engine.search(args.query, k=args.k, path_prefix=args.prefix), as_json=True, tool="search"
+            lambda engine: engine.search(args.query, k=args.k, path_prefix=args.prefix, mode=mode),
+            as_json=True,
+            tool="search",
         )
+    try:
+        search_mode(mode)  # a misspelt mode is a usage error before anything is opened
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
     settings = get_settings()
     embedder, store = _components(settings)
     try:  # the folder rules apply here too (restrictions.py), as they do to `query --json` and the MCP tools
@@ -396,7 +405,8 @@ def cmd_query(args: argparse.Namespace) -> int:
         print(f"error: {refused.text}", file=sys.stderr)
         return EXIT_REFUSED
     vector = embedder.embed_query(args.query)
-    hits, _ = restrictions.visible_hits(guard, lambda n: store.query(vector, k=n, path_prefix=args.prefix), args.k)
+    fetch, _ = fetcher(store, settings, args.query, vector, path_prefix=args.prefix, mode=mode)
+    hits, _ = restrictions.visible_hits(guard, fetch, args.k)
     if not hits:
         print("no results (is anything indexed? try `locus stats`)")
         return 1
@@ -1106,7 +1116,8 @@ def cmd_quickstart(args: argparse.Namespace) -> int:
     paths = [p for p in store.list_paths() if p == here or p.startswith(here + os.sep)]  # this folder, not an older one
     question = Path(paths[0]).stem.replace("-", " ").replace("_", " ") if paths else ""
     print(f'locus query "{question}"')
-    code = cmd_query(argparse.Namespace(query=question, json=False, k=3, prefix=here, width=100)) if paths else 1
+    sample = argparse.Namespace(query=question, json=False, k=3, prefix=here, width=100, mode=None)
+    code = cmd_query(sample) if paths else 1
     if code:
         return fail("query", t, code)
     stage("query", t)
@@ -1213,6 +1224,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-k", type=int, default=5)
     p.add_argument("--prefix", default=None, help="restrict to an absolute path prefix")
     p.add_argument("--width", type=int, default=200, help="snippet width")
+    p.add_argument(
+        "--mode",
+        default=None,
+        metavar="{dense,hybrid}",
+        help="ranking: dense (meaning only; the default) or hybrid (meaning, words and file names; opt-in); "
+        "the default can be set with LOCUS_SEARCH_MODE",
+    )
     p.add_argument(
         "--json",
         action="store_true",

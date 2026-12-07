@@ -1,4 +1,4 @@
-"""Local lexical (BM25) sidecar, version 2: built, tested and wired into nothing.
+"""Local lexical (BM25) sidecar, version 2: used only by the opt-in hybrid ranking (`locus/hybrid.py`).
 
 A SQLite FTS5 index next to the vector index (`<data_dir>/<collection>.lexical.sqlite`) with three parts:
 
@@ -23,10 +23,11 @@ Two tokenisations, fixed in advance by the 2026-10-25 retrieval experiment and r
          stripped, so "בשולחן" is found by "שולחן". The same function builds the index text and the query terms.
 Text, names and queries are put in Unicode NFC first (macOS can hand over a file name decomposed).
 
-Opt-in: `lexical_enabled()` reads `LOCUS_LEXICAL` (1/true/yes/on). Nothing in the engine calls this module yet:
-`index_file`, `locus query` and `locus_search` neither write nor read it, with or without the variable. Wiring it in
-(an index-time write beside the Chroma upsert, a query-time fusion) is further work that needs its
-own change and a measurement on real files; `reconcile` is how an existing collection gets its sidecar.
+Used by one thing: the opt-in hybrid ranking (`locus/hybrid.py`, `LOCUS_SEARCH_MODE=hybrid` or `locus query --mode
+hybrid`), which builds the sidecar from the vector store with `reconcile` on first use and keeps it equal to the store.
+`index_file`, `locus index`, `locus watch` and the default `locus_search` neither write nor read it, with or without
+`LOCUS_LEXICAL`, and the default engine does not import this module (a test pins both). `lexical_enabled()` and
+`open_if_enabled()` (the older `LOCUS_LEXICAL` switch) remain for callers that want them; the engine calls neither.
 """
 
 from __future__ import annotations

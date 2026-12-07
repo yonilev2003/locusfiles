@@ -58,6 +58,7 @@ from pydantic import Field, ValidationError
 
 from . import __version__, closed_folders, hints, killswitch, remote_guard, support
 from . import find as _find
+from . import ranking as _ranking
 from . import restrictions as _restr
 from .collapse import visible_collapsed_hits
 from .config import DEFAULT_API_BASE, SITE_URL, Settings, feature_enabled, get_settings, require_hosted
@@ -339,6 +340,15 @@ def _warmup_enabled() -> bool:
     return os.getenv("LOCUS_WARMUP", "1").strip().lower() not in _WARMUP_OFF
 
 
+def _hybrid_requested() -> bool:
+    """True when the opt-in hybrid ranking is switched on (LOCUS_SEARCH_MODE=hybrid); a bad value is the search's to
+    report, so it counts as off here."""
+    try:
+        return _ranking.search_mode() == "hybrid"
+    except ValueError:
+        return False
+
+
 def _warm_file_list(store: Any) -> float:
     """Read the store's list of indexed files now (seconds taken). `locus_search` asks for it at every call (freshness);
     the first ask after a start, or after any write by any process, reads the metadata of every chunk: 11 to 18 s
@@ -383,6 +393,12 @@ def _warm_up() -> None:
             queried = time.monotonic()
             store.query(embedder.embed_query("warm-up"), k=1)
             steps.append(f"first query {time.monotonic() - queried:.1f} s")
+            if _hybrid_requested():
+                prepared = time.monotonic()
+                from . import hybrid  # only when asked for: a default install never loads the lexical module
+
+                hybrid.prepare(store, settings)
+                steps.append(f"word index {time.monotonic() - prepared:.1f} s")
         print(f"locus_mcp: warm-up steps: {', '.join(steps)}", file=sys.stderr)
         print(f"locus_mcp: warm-up done in {time.monotonic() - started:.1f} s", file=sys.stderr)
     except NotConfigured as exc:
@@ -594,6 +610,7 @@ async def locus_search(
         return f"{text}\n\n{fresh}" if fresh else text
 
     more_files = False
+    ranking_used = "dense"
     if query is None:
         try:
             hits, hidden = _restr.visible_hits(
@@ -619,9 +636,13 @@ async def locus_search(
         if order == "modified_desc":
             time_kwargs["order"] = "modified_desc"
         try:
-            hits, hidden = visible_collapsed_hits(
-                guard, lambda n: store.query(query_embedding, k=n, path_prefix=path_prefix, **time_kwargs), top_k
+            fetch, ranking_used = _ranking.fetcher(
+                store, settings, query, query_embedding, path_prefix=path_prefix, time_kwargs=time_kwargs
             )
+        except ValueError as exc:  # LOCUS_SEARCH_MODE names no ranking: say so rather than search some other way
+            return f"Error: {exc}"
+        try:
+            hits, hidden = visible_collapsed_hits(guard, fetch, top_k)
         except Exception as exc:  # the local index, not the embedder: never blame the API key for it
             return _index_error_text(exc)
     order_note = None
@@ -634,7 +655,7 @@ async def locus_search(
         hidden=hidden,
         truncated=sum(len(h.text) for h in hits) > SEARCH_CHAR_BUDGET,
     )
-    header = _search_header(after_ts, before_ts, path_prefix, order_note)
+    header = _search_header(after_ts, before_ts, path_prefix, order_note, ranking_used)
     if not hits:
         if timed:
             return done(f"{header}\n\n{_no_hits_in_window_text(store, path_prefix, after_ts, before_ts)}")
@@ -771,10 +792,15 @@ def _parse_when(value: str | None, name: str) -> float | None:
 
 
 def _search_header(
-    after_ts: float | None, before_ts: float | None, path_prefix: str | None, order_note: str | None
+    after_ts: float | None,
+    before_ts: float | None,
+    path_prefix: str | None,
+    order_note: str | None,
+    ranking: str = "dense",
 ) -> str:
     """The first lines of a locus_search result. Today's date and timezone are in
-    the model's context for free (it cannot know them otherwise), then the filters that were applied."""
+    the model's context for free (it cannot know them otherwise), then the filters that were applied, and, only when
+    the opt-in hybrid ranking made the order, a line saying so (the default ranking adds nothing)."""
     now = _local_now()
     lines = [f"Today is {now:%Y-%m-%d} ({_tz_name(now)}, {_utc_offset(now)})."]
     applied: list[str] = []
@@ -788,6 +814,8 @@ def _search_header(
         applied.append(f"order {order_note}")
     if applied:
         lines.append("Filters applied: " + "; ".join(applied) + ".")
+    if ranking == "hybrid":
+        lines.append("Ranking: hybrid (meaning, words and file names); the scores shown are meaning similarity only.")
     return "\n".join(lines)
 
 

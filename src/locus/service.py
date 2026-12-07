@@ -28,7 +28,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from . import __version__, restrictions
+from . import __version__, ranking, restrictions
 from .collapse import visible_collapsed_hits
 from .config import Settings, get_settings
 from .ingest.collection import open_index
@@ -245,10 +245,12 @@ class Engine:
         *,
         max_chars_per_hit: int | None = None,
         freshen: bool = True,
+        mode: str | None = None,
     ) -> SearchResult:
         """The best-matching chunks for `query`, or, with no query and a date filter, the files modified in the window,
         newest first (what `locus_search` does). `modified_after` is inclusive, `modified_before` exclusive; ISO 8601,
-        and no offset means the user's local timezone. `max_chars_per_hit` cuts each chunk's text and says so."""
+        and no offset means the user's local timezone. `max_chars_per_hit` cuts each chunk's text and says so. `mode`
+        is the ranking (ranking.py): "dense", "hybrid", or None for LOCUS_SEARCH_MODE, else dense."""
         if query is None and modified_after is None and modified_before is None:
             raise ServiceError("invalid_request", "Give a query, or a date filter (modified_after or modified_before).")
         if query is not None and not 1 <= len(query) <= MAX_QUERY_CHARS:
@@ -296,9 +298,13 @@ class Engine:
                         f"The query could not be embedded ({type(exc).__name__}). Nothing was searched.",
                     ) from exc
                 try:
-                    hits, hidden = visible_collapsed_hits(
-                        guard, lambda n: store.query(vector, k=n, path_prefix=path_prefix, **time_kwargs), k
+                    fetch, _ = ranking.fetcher(
+                        store, settings, query, vector, path_prefix=path_prefix, time_kwargs=time_kwargs, mode=mode
                     )
+                except ValueError as exc:
+                    raise ServiceError("invalid_request", str(exc)) from None
+                try:
+                    hits, hidden = visible_collapsed_hits(guard, fetch, k)
                 except Exception as exc:  # noqa: BLE001
                     raise _index_error(exc) from exc
             note = None

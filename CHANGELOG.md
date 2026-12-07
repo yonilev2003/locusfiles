@@ -40,6 +40,19 @@ First-use fixes (nothing here is released yet):
   matching: a password in a sentence, a passphrase made only of words and a token with no recognisable shape are still
   indexed (see SECURITY.md). The check runs when a file is indexed or read, so a file indexed earlier is checked again
   when it changes.
+- **An optional hybrid ranking (off by default: `LOCUS_SEARCH_MODE=hybrid`, or `locus query --mode hybrid`).** A search
+  ranks chunks by meaning alone, as before. Hybrid also uses the words of each chunk and of its file path (BM25) and the
+  file's name when the question spells it out ("claims ledger" finds `claims-ledger.md`), combines the three by
+  reciprocal rank, and, when the question asks for "the latest" or "the newest", puts the best few matching files newest
+  first (date in the file name, else the day modified). A date window or `order=modified_desc` keeps the meaning-only
+  ranking, and so does any search where the word index cannot be used. Results still come from the main index and pass
+  the same folder rules. It builds `<collection>.lexical.sqlite` next to the index on the first hybrid search (10 to 13
+  s for 21,000 chunks): **a second copy of the text of your chunks** that is brought level with the index only by the
+  next hybrid search, so delete the file to discard it at once. On nine questions about a private folder, the expected
+  file was among the first five results for 8 with hybrid and 5 by meaning alone, none lost; on the development
+  questions of two public test folders 3 of 5 against 3 of 5 and 6 of 7 against 4 of 7. The weighing constant was set
+  on those nine, the sets are small, and this is not a benchmark result: nothing about the default changed, and hybrid
+  stays opt-in. A search takes about 35 ms instead of about 5 ms at 21,000 chunks.
 - Windows: the audit log no longer calls `os.fchmod` (absent before Python 3.13), and text commands no longer fail on
   Hebrew or other non-Latin text when the console encoding is cp1252.
 

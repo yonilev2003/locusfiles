@@ -1,7 +1,8 @@
 """Night 3 P3: the local lexical (BM25) leg prototype. Synthetic text only.
 
-It is opt-in (LOCUS_LEXICAL), off by default, and wired into nothing: the last tests assert that indexing and
-searching behave exactly as before whether or not the variable is set.
+It is opt-in (LOCUS_LEXICAL), off by default, and the default engine does not use it (the opt-in hybrid ranking is its
+one caller): the last tests assert that indexing and searching behave exactly as before whether or not the variable
+is set.
 """
 
 from __future__ import annotations
@@ -245,4 +246,4 @@ def test_the_engine_does_not_import_the_lexical_module():
         "sys.exit(1 if 'locus.ingest.lexical' in sys.modules else 0)"
     )
     assert subprocess.run([sys.executable, "-c", code], capture_output=True).returncode == 0
-    assert lexical.__doc__ and "wired into nothing" in lexical.__doc__
+    assert lexical.__doc__ and "used only by the opt-in hybrid ranking" in lexical.__doc__

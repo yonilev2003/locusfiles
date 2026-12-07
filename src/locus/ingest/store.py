@@ -795,6 +795,47 @@ class ChromaStore:
         found.sort(key=lambda item: (item[0], item[1]))
         return [chunk for _, _, chunk in found]
 
+    def generation(self) -> str | None:
+        """The token of the last write any Locus process recorded for this collection (see `_record_write`), None when
+        none was recorded. One small file read and no index access: a caller that keeps a second index beside this one
+        (the lexical sidecar behind the hybrid ranking) compares it with the token it saw last to learn that this
+        store changed."""
+        return self._read_generation()
+
+    def read_hits(self, ids: Sequence[str], embedding: Sequence[float]) -> list[Hit]:
+        """The stored chunks with these ids as hits, scored against *embedding* the way `query` scores them (cosine
+        similarity), in the order of *ids*. An id the store no longer has contributes nothing, and a chunk with no path
+        is never returned. Read-only: for a caller that found candidates elsewhere (the lexical sidecar) and needs
+        them as the same objects `query` returns, so the same folder rules and collapsing apply to them."""
+        order = {str(i): n for n, i in enumerate(dict.fromkeys(ids))}
+        wanted = list(order)
+        found: list[tuple[int, Hit]] = []
+        for start in range(0, len(wanted), IN_BATCH):
+            with self._lock:
+                self._sync()
+                res = self._col.get(
+                    ids=wanted[start : start + IN_BATCH], include=["documents", "metadatas", "embeddings"]
+                )
+            found.extend((order[cid], hit) for cid, hit in _rows_as_hits(res, embedding) if cid in order)
+        found.sort(key=lambda item: item[0])
+        return [hit for _, hit in found]
+
+    def read_first_hits(self, paths: Sequence[str], embedding: Sequence[float]) -> list[Hit]:
+        """Chunk 0 of each named file as a hit (scored as `read_hits` does), in the order of *paths*; a path that is not
+        indexed contributes nothing. For a file picked by its name rather than by its text."""
+        order = {str(p): n for n, p in enumerate(dict.fromkeys(paths))}
+        wanted = list(order)
+        found: list[tuple[int, Hit]] = []
+        for start in range(0, len(wanted), IN_BATCH):
+            where = {"$and": [{"path": {"$in": wanted[start : start + IN_BATCH]}}, {"chunk_index": 0}]}
+            with self._lock:
+                self._sync()
+                for res in self._pages(where, ["documents", "metadatas", "embeddings"]):
+                    rows = _rows_as_hits(res, embedding)
+                    found.extend((order[hit.path], hit) for _, hit in rows if hit.path in order)
+        found.sort(key=lambda item: item[0])
+        return [hit for _, hit in found]
+
     def list_paths(self) -> list[str]:
         with self._lock:
             self._sync()
@@ -905,6 +946,44 @@ def _in_window(mtime: float | None, after: float | None, before: float | None) -
 def _as_page(value: Any) -> int | None:
     """A stored "page" metadata value as a page number, or None when absent (non-PDF, older index)."""
     return int(value) if isinstance(value, int | float) and not isinstance(value, bool) and value >= 1 else None
+
+
+def _cosine(a: Sequence[float], b: Any) -> float:
+    """Cosine similarity of two vectors (what Chroma's cosine space reports as 1 - distance); 0.0 when one is missing
+    or has no length. numpy comes with chromadb, so it is imported where it is used."""
+    if b is None:
+        return 0.0
+    import numpy as np
+
+    x, y = np.asarray(a, dtype="float64"), np.asarray(b, dtype="float64")
+    nx, ny = float(np.linalg.norm(x)), float(np.linalg.norm(y))
+    return float(x @ y) / (nx * ny) if nx and ny else 0.0
+
+
+def _rows_as_hits(res: dict[str, Any], embedding: Sequence[float]) -> Iterator[tuple[str, Hit]]:
+    """(chunk id, hit) for each row of a Chroma `get` that asked for documents, metadatas and embeddings; a row with no
+    metadata or no path is skipped. The score is the cosine similarity between the row's vector and *embedding*."""
+    ids = list(res.get("ids") or [])
+    docs = res.get("documents")
+    metas = res.get("metadatas")
+    vectors = res.get("embeddings")
+    for n, cid in enumerate(ids):
+        meta = metas[n] if metas is not None else None
+        if not meta or not meta.get("path"):
+            continue
+        index = meta.get("chunk_index")
+        index = int(index) if isinstance(index, int | float) and not isinstance(index, bool) else 0
+        yield (
+            str(cid),
+            Hit(
+                path=str(meta["path"]),
+                chunk_index=index,
+                text=str(docs[n] or "") if docs is not None else "",
+                score=round(_cosine(embedding, vectors[n] if vectors is not None else None), 4),
+                mtime=_as_mtime(meta.get("mtime")),
+                page=_as_page(meta.get("page")),
+            ),
+        )
 
 
 def _as_mtime(value: Any) -> float | None:

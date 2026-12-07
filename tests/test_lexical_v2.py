@@ -1,8 +1,9 @@
 """Night block 1, E4: the lexical sidecar v2 (path words, name leg, files table, probe, typed errors, reconcile).
 
-Synthetic text only. The sidecar is still wired into nothing; tests/test_lexical.py keeps the prototype's behaviour and
-its two wiring tests, unedited. Everything here runs on SQLite as it is on the machine, and the capability probe is
-injected to reach the paths a build without FTS5 or without trigram would take.
+Synthetic text only. The sidecar is used only by the opt-in hybrid ranking (tests/test_hybrid.py); tests/test_lexical.py
+keeps the prototype's behaviour and its two wiring tests (E5 changed one assertion in each, the docstring check, and
+nothing else). Everything here runs on SQLite as it is on the machine, and the capability probe is injected to reach
+the paths a build without FTS5 or without trigram would take.
 """
 
 from __future__ import annotations
@@ -556,4 +557,4 @@ def test_backfill_from_an_existing_index_then_follow_it_through_edits_and_deleti
 def test_the_sidecar_is_still_outside_the_engine(tmp_path):
     _, s, _, _ = _indexed(tmp_path)
     assert not list(s.data_dir.glob("*.lexical.sqlite"))  # reading chunks for a backfill writes nothing by itself
-    assert lexical.__doc__ and "wired into nothing" in lexical.__doc__
+    assert lexical.__doc__ and "used only by the opt-in hybrid ranking" in lexical.__doc__
