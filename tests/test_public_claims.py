@@ -20,6 +20,7 @@ PUBLIC_TEXTS = [
     ROOT / "SECURITY.md",
     ROOT / "docs" / "package" / "README.md",
     *sorted((ROOT / "src" / "locus" / "support_kb").glob("*.md")),
+    *sorted((ROOT / "src" / "locus" / "skills").glob("*/SKILL.md")),
 ]
 
 # Overstatements: "nothing leaves" is false for the complete workflow (the assistant receives excerpts), and the
@@ -33,7 +34,9 @@ FORBIDDEN = [
 ]
 
 
-@pytest.mark.parametrize("path", PUBLIC_TEXTS, ids=lambda p: p.name)
+@pytest.mark.parametrize(
+    "path", PUBLIC_TEXTS, ids=lambda p: p.name if p.name != "SKILL.md" else f"skill-{p.parent.name}"
+)
 def test_no_public_text_claims_that_nothing_leaves(path):
     text = path.read_text(encoding="utf-8")
     for pattern in FORBIDDEN:

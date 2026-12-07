@@ -10,10 +10,11 @@ Fails (exit 1) when:
 - a file that looks like a secret (.env, keys, a Chroma index) is in either archive, even inside
   an allowed directory;
 - the wheel is missing a module that exists under src/locus/ (a packaging config that silently
-  drops code), or a help article under src/locus/support_kb/ (locus_help reads them at run time,
-  so a wheel without them imports fine and fails only when someone asks for help);
-- a help article in the wheel mentions private repo context (the articles are public text that
-  locus_help shows to users);
+  drops code), a help article under src/locus/support_kb/ (locus_help reads them at run time,
+  so a wheel without them imports fine and fails only when someone asks for help), or a skill
+  under src/locus/skills/ (the instruction bundle for assistants);
+- a help article or a skill in the wheel mentions private repo context (both are public text:
+  locus_help shows the articles to users, and an assistant reads the skills);
 - either archive lacks the licence, the NOTICE or the third-party licence inventory (LEG-014): the
   sdist under src/locus/, the wheel under its .dist-info/licenses/;
 - the wheel metadata disagrees with pyproject.toml (name, version), lacks the `locus` console
@@ -85,6 +86,8 @@ REQUIRED_LICENCE_FILES = ("LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md")
 EXPECTED_LICENCE = "PolyForm-Noncommercial-1.0.0"  # the SPDX id pyproject.toml declares (decided 2026-11-14)
 # Package data the engine reads at run time: locus_help's articles (src/locus/support.py KB_DIR).
 HELP_ARTICLES_DIR = "support_kb"
+# The skill bundle: src/locus/skills/<name>/SKILL.md, plain instruction text served to assistants (public text).
+SKILLS_DIR = "skills"
 HEAVY_CORE_DEPS = ("torch", "sentence-transformers", "sentence_transformers")
 
 
@@ -157,7 +160,7 @@ def check_wheel(path: Path, name: str, version: str, src: Path | None) -> list[s
                 errors.append(f"wheel: {n} is outside locus/ and {dist_info}/")
             if _secret_like(n):
                 errors.append(f"wheel: {n} looks like a secret or a local index")
-            if n.startswith(f"locus/{HELP_ARTICLES_DIR}/") and n.endswith(".md"):
+            if n.startswith((f"locus/{HELP_ARTICLES_DIR}/", f"locus/{SKILLS_DIR}/")) and n.endswith(".md"):
                 article = whl.read(n).decode("utf-8", "replace")
                 errors.extend(f"wheel: {n} mentions private repo context {hit!r}" for hit in private_markers(article))
         try:
@@ -179,6 +182,8 @@ def check_wheel(path: Path, name: str, version: str, src: Path | None) -> list[s
         errors.extend(f"wheel: missing module {m} (present under src/)" for m in missing)
         articles = {f"locus/{p.relative_to(src).as_posix()}" for p in src.glob(f"{HELP_ARTICLES_DIR}/*.md")}
         errors.extend(f"wheel: missing help article {a} (present under src/)" for a in sorted(articles - set(names)))
+        skills = {f"locus/{p.relative_to(src).as_posix()}" for p in src.glob(f"{SKILLS_DIR}/*/SKILL.md")}
+        errors.extend(f"wheel: missing skill {a} (present under src/)" for a in sorted(skills - set(names)))
 
     meta = email.parser.Parser().parsestr(meta_raw)
     if normalize(meta.get("Name", "")) != normalize(name):
