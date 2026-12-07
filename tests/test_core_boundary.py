@@ -138,7 +138,8 @@ def test_importing_the_engine_and_the_core_leaves_the_mcp_server_unloaded(tmp_pa
     code = (
         "import os, sys, unicodedata\n"
         "import locus.service\n"
-        "from locus.core import confinement, formatting, timeparse\n"
+        "from locus.core import compact, confinement, formatting, timeparse\n"
+        "assert compact.format_compact_results('x', []) and compact.search_format() == 'markdown'\n"
         "assert timeparse.parse_when('2026-10-22', 'x') is not None\n"
         "real = unicodedata.normalize('NFC', os.path.realpath(sys.argv[1]))\n"
         "assert confinement.confinement_refusal(os.path.realpath(sys.argv[1]), {real}) is None\n"

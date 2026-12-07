@@ -60,6 +60,7 @@ from . import ranking as _ranking
 from . import restrictions as _restr
 from .collapse import visible_collapsed_hits
 from .config import DEFAULT_API_BASE, SITE_URL, Settings, feature_enabled, get_settings, require_hosted
+from .core import compact as _compact
 from .core import confinement as _confinement
 from .core import formatting as _formatting
 from .core import timeparse as _timeparse
@@ -572,6 +573,10 @@ async def locus_search(
             f"({_iso_local(before_ts)}), so the window is empty. modified_after is inclusive and "
             "modified_before exclusive."
         )
+    try:  # the opt-in compact format (E3): a setting that is not one of the two is refused, not guessed
+        compact_cap = _compact.max_tokens() if _compact.search_format() == "compact" else None
+    except ValueError as exc:
+        return f"Error: {exc}"
     timed = after_ts is not None or before_ts is not None
     time_kwargs: dict[str, Any] = {}
     if after_ts is not None:
@@ -641,20 +646,36 @@ async def locus_search(
     _restr.note(
         paths=[p for h in hits for p in (h.path, *(p for p, _ in h.also_in))],
         hidden=hidden,
-        truncated=sum(len(h.text) for h in hits) > SEARCH_CHAR_BUDGET,
+        truncated=sum(len(h.text) for h in hits)
+        > (SEARCH_CHAR_BUDGET if compact_cap is None else compact_cap * _compact.CHARS_PER_TOKEN),
     )
-    header = _search_header(after_ts, before_ts, path_prefix, order_note, ranking_used)
+    header = _search_header(
+        after_ts, before_ts, path_prefix, order_note, ranking_used,
+        date_line=compact_cap is None or timed or newest_first,
+    )  # fmt: skip
     if not hits:
         if timed:
             return done(f"{header}\n\n{_no_hits_in_window_text(store, path_prefix, after_ts, before_ts)}")
         return done(_no_hits_text(store, path_prefix))
-    text = _format_search_results(
-        query,
-        hits,
-        scored=query is not None,
-        title_newest_first=newest_first,
-        untrusted=guard.untrusted([p for h in hits for p in (h.path, *(p for p, _ in h.also_in))]),
-    )
+    shown_untrusted = guard.untrusted([p for h in hits for p in (h.path, *(p for p, _ in h.also_in))])
+    if compact_cap is None:
+        text = _format_search_results(
+            query,
+            hits,
+            scored=query is not None,
+            title_newest_first=newest_first,
+            untrusted=shown_untrusted,
+        )
+    else:
+        text = _compact.format_compact_results(
+            query,
+            hits,
+            compact_cap,
+            scored=query is not None,
+            title_newest_first=newest_first,
+            untrusted=shown_untrusted,
+            whole_chunks=bool(path_prefix) and len({h.path for h in hits}) == 1,  # a read of one file: no cutting
+        )
     if query is None and more_files:
         try:
             total = _restr.count_visible_modified(guard, store, path_prefix, **time_kwargs)
@@ -666,7 +687,8 @@ async def locus_search(
             "narrow the window to see the rest. Do not report these as all of them."
         )
     stale = _stale_note(hits)
-    return done(f"{header}\n\n{text}\n{stale}" if stale else f"{header}\n\n{text}")
+    top = f"{header}\n\n" if header else ""
+    return done(f"{top}{text}\n{stale}" if stale else f"{top}{text}")
 
 
 def _index_error_text(exc: Exception) -> str:
@@ -726,9 +748,12 @@ def _search_header(
     path_prefix: str | None,
     order_note: str | None,
     ranking: str = "dense",
+    date_line: bool = True,
 ) -> str:
     """The first lines of a locus_search result (core/formatting.py), with this module's clock."""
-    return _formatting.search_header(after_ts, before_ts, path_prefix, order_note, ranking, now=_local_now())
+    return _formatting.search_header(
+        after_ts, before_ts, path_prefix, order_note, ranking, now=_local_now(), date_line=date_line
+    )
 
 
 _no_hits_in_window_text = _formatting.no_hits_in_window_text

@@ -589,6 +589,33 @@ texts, 3 of 5 for both rankings (the same three), with one right answer that mea
 hybrid; and a small Hebrew and English office folder, 4 of 7 by meaning against 6 of 7 with hybrid. This is not a
 benchmark result and we make no claim beyond it: hybrid stays opt-in until more is measured.
 
+### Search results: full markdown by default, compact as an option
+
+`locus_search` returns, by default, the full text of its first chunks in a markdown layout, as every release has. For an
+assistant that pays for every token of a tool result, `LOCUS_SEARCH_FORMAT=compact` (set where the server runs; it
+applies to the MCP `locus_search` tool only, not to `locus query`, the local API or the ChatGPT `search` tool) returns
+the same hits more briefly: one header line per hit (path, chunk, score, page, modified time), the passage of a long
+chunk that holds the words of the question (about 550 characters, with "passage chars a-b of n" in the header) instead of
+its first characters, no closing list of sources (every header already names its file), and a cap on the whole result,
+`LOCUS_SEARCH_MAX_TOKENS` (default 1,500; from 200 to 20,000; a token counted as four characters, so Hebrew, which takes
+more tokens per character, comes out larger). Hits past the cap are listed as `path#chunk` with "text not included (not
+a source yet)", and the closing note says how to read a cut or missing chunk in full: `locus_search` again with
+`path_prefix` set to that file, or `locus_read_file`. A search scoped to one file shows its chunks whole (the cap still applies). What the
+markdown layout guarantees stays: every hit names its file and chunk, the notice that file text is untrusted is the same
+words, and the folder-rule and duplicate lines are the same lines. A setting that is not one of the two formats is an
+error, not a guess. It is a setting of the server, not something an assistant can change per call.
+
+What was measured, on 2026-12-07, by us, on the development questions of two public test folders (6 about the RFC texts,
+8 about the small Hebrew and English office folder; the passage length was chosen on these, so these numbers are
+optimistic), two runs of each question per format, one assistant (Claude Code, one model) with only Locus as a tool,
+answers scored blind by two models: both formats answered 24 of 24 answerable runs correctly, and the two
+scorers never disagreed. The text one `locus_search` call returned was smaller by 39% at the median on the RFC folder
+(7,983 to 4,879 characters; 43 and 30 calls) and by 22% on the office folder (2,904 to 2,273 characters; 34 and 35
+calls), where the chunks are short and most of what is left is the notice and the headers. Whole runs are not a result:
+the number of searches an assistant makes ranged from 2 to 32 between runs, and the median RFC run was larger
+with compact (75,571 tokens processed against 67,912; the mean was smaller, 82,946 against 110,701). So the saving
+per call is measured and the saving per answer is not. The default stays markdown. This is not a benchmark result.
+
 ## Your data on disk, and how to erase it
 
 `~/.locus` (or the folder `LOCUS_DATA_DIR` names; `%USERPROFILE%\.locus` on Windows) holds the index. **The index

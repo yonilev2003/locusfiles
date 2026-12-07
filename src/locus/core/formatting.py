@@ -45,12 +45,14 @@ def search_header(
     ranking: str = "dense",
     *,
     now: datetime | None = None,
+    date_line: bool = True,
 ) -> str:
     """The first lines of a locus_search result. Today's date and timezone are in
     the model's context for free (it cannot know them otherwise), then the filters that were applied, and, only when
-    the opt-in hybrid ranking made the order, a line saying so (the default ranking adds nothing)."""
+    the opt-in hybrid ranking made the order, a line saying so (the default ranking adds nothing). The compact format
+    (compact.py) passes `date_line=False` for a search with no time filter: the header may then be empty."""
     now = now if now is not None else local_now()
-    lines = [f"Today is {now:%Y-%m-%d} ({tz_name(now)}, {utc_offset(now)})."]
+    lines = [f"Today is {now:%Y-%m-%d} ({tz_name(now)}, {utc_offset(now)})."] if date_line else []
     applied: list[str] = []
     if after_ts is not None:
         applied.append(f"modified on or after {iso_local(after_ts)}")
@@ -246,6 +248,17 @@ def stale_note(hits: list[Hit]) -> str | None:
     return " ".join(parts)
 
 
+def hit_marks(hit: Hit, untrusted: frozenset[str]) -> list[str]:
+    """The lines a result may carry under its header: the untrusted-folder line, then the paths that hold the same
+    chunk text (collapse.py). Shared by the markdown and the compact format, so both say it in the same words."""
+    mark = [_restr.UNTRUSTED_FOLDER_LINE] if untrusted.intersection((hit.path, *(p for p, _ in hit.also_in))) else []
+    if hit.also_in:  # the same chunk text sits in these paths too (collapse.py): cite any of them
+        listed = ", ".join(f"{p} (chunk {i})" for p, i in hit.also_in)
+        more = f", and {hit.also_in_more} more" if hit.also_in_more else ""
+        mark.append(f"also in: {listed}{more}")
+    return mark
+
+
 def format_search_results(
     query: str | None,
     hits: list[Hit],
@@ -281,13 +294,7 @@ def format_search_results(
         # PDF chunks only; after the score, so "chunk N, score" still parses as before
         page = f", p.{hit.page}" if hit.page is not None else ""
         head = f"## {i}. {hit.path}  (chunk {hit.chunk_index}{score}{page}{when}, {size:,} chars"
-        mark = (
-            [_restr.UNTRUSTED_FOLDER_LINE] if untrusted.intersection((hit.path, *(p for p, _ in hit.also_in))) else []
-        )
-        if hit.also_in:  # the same chunk text sits in these paths too (collapse.py): cite any of them
-            listed = ", ".join(f"{p} (chunk {i})" for p, i in hit.also_in)
-            more = f", and {hit.also_in_more} more" if hit.also_in_more else ""
-            mark.append(f"also in: {listed}{more}")
+        mark = hit_marks(hit, untrusted)
         if full == i - 1 and used + size <= budget:
             full = i
             used += size
