@@ -10,10 +10,9 @@ Locus answers only from folders the user has indexed. None of its tools can add 
 ## Find out what is indexed
 
 1. Call `locus_list_sources`, with `path_prefix` set to the folder in question if there is one. The `total` line is the exact number of indexed files in scope. The listing also shows what was left out of the index (for example scanned PDFs and files over the size limit).
-2. If it says "Nothing indexed yet", or that no indexed file is inside the folder, nothing from there was indexed: the user has to add the folder (below).
-3. If it says that indexed files are "hidden by your folder rules" (a closed or excluded folder, or the deny-list), those files are not listed and not counted. Tell the user, and do not look for a way around it.
-4. If the folder is listed but a file is missing, check what the listing says was left out. The update before a search has a time limit: when it runs out, the answer says how many changed files it did not reach, and the next call carries on. A file that was deleted, or that a rule now refuses, can stay in the index until the user runs `locus index FOLDER --prune`.
-5. When `locus_diagnose_connection` is among the tools, it reports the index state: not indexed, stale (indexed files changed on disk since) or ready. It is not offered over a tunnel: there, call `locus_help` with the problem instead.
+2. If it says "Nothing indexed yet", or that no indexed file is inside the folder, read the rest of the listing before concluding anything. A line saying that indexed files are "hidden by your folder rules" (a closed or excluded folder, or the deny-list) means that such files exist but are not listed and not counted; its number is for the whole index, not for one folder. Tell the user, and do not look for a way around it. `path_prefix` must be an absolute folder path, as shown by `locus_search` or by `locus_list_sources` without it. Only when neither applies was the folder not indexed: the user has to add it (below).
+3. If the folder is listed but a file is missing, check what the listing says was left out. The update before a search has a time limit: when it runs out, the answer says how many changed files it did not reach, and the next call carries on. A file that was deleted, or that a rule now refuses, can stay in the index until the user runs `locus index FOLDER --prune`.
+4. When `locus_diagnose_connection` is among the tools, it reports the index state: not indexed, stale (indexed files changed on disk since) or ready. It is not offered over a tunnel: there, call `locus_help` with the problem instead.
 
 ## What to tell the user
 
