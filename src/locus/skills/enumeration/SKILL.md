@@ -11,7 +11,7 @@ One `locus_search` does not prove completeness. A top-k cutoff hides matches, an
 
 `locus_find` is optional and off unless the user turned it on. Look at the tool list; if it is not there, use the next section.
 
-1. Call `locus_find` with the exact words: a word, name, number, ID or phrase. Use `path_prefix` when the user named a folder. It matches the literal text, ignoring case, and a space in the pattern matches any run of spaces or line breaks. It does not match synonyms, other wordings or other forms of a word, and it is not a regular expression.
+1. Call `locus_find` with the exact words: a word, name, number, ID or phrase. Use `path_prefix` when the user named a folder. It matches the characters as written, ignoring case, and a space in the pattern matches any run of spaces or line breaks. Without `whole_word` it also matches inside a longer word, so set `whole_word` for names and IDs, or the count is inflated. It does not match synonyms, other wordings or other forms of a word, and it is not a regular expression.
 2. Its answer says how many files it checked, how many contain the text, and what it did not check (hidden by the folder rules, left out of the index, or not reached before its time limit). Repeat all three in your answer. Do not claim more than it reports.
 3. A long list comes in pages: call again with `offset`. `lines_per_file` set to 0 lists only the files and fits the most in one answer.
 4. For other wordings of the same idea, also run `locus_search`. The two answer different questions: the exact text, and the meaning.

@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from locus import cli
+from locus import cli, remote_guard
 from locus import mcp_server as srv
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -149,6 +149,8 @@ FORBIDDEN = [
     re.compile(r"guarantee", re.I),
     re.compile(r"\bsecure(ly)?\b|\bencrypt", re.I),
     re.compile(r"לא (יוצא|עוזב)[^\n.]*מהמחשב"),
+    re.compile(r"\bonly reads?\b", re.I),  # a search also updates Locus's own index first: say what the tools cannot do
+    re.compile(r"\bread[- ]only\b", re.I),
 ]
 
 
@@ -157,6 +159,77 @@ def test_no_overstatement(name):
     _meta, _body, text = read_skill(name)
     for pattern in FORBIDDEN:
         assert not pattern.search(text), f"{name}: {pattern.pattern}"
+
+
+def _sentences(text: str) -> list[str]:
+    return [part.strip() for part in re.split(r"(?<=[.!?])\s+|\n", text) if part.strip()]
+
+
+SECRET_WORD = re.compile(r"\b(private keys?|passwords?|credentials?|secrets?)\b", re.I)
+LEFT_OUT = re.compile(r"left out|not indexed|never indexed|are skipped|excluded|refuse", re.I)
+
+
+@pytest.mark.parametrize("name", SKILL_NAMES)
+def test_a_claim_about_secrets_names_the_known_shapes_and_the_limit(name):
+    """Locus leaves out a file only when a key or credential of a known shape is recognised in it (SECURITY.md), so a
+    skill may not say that keys or passwords are left out, or never indexed, without that qualifier."""
+    _meta, _body, text = read_skill(name)
+    for sentence in _sentences(text):
+        if SECRET_WORD.search(sentence) and LEFT_OUT.search(sentence):
+            assert "known shape" in sentence or "does not catch every secret" in sentence, f"{name}: {sentence}"
+    if "known shape" in text:
+        assert "does not catch every secret" in text, f"{name}: names known shapes but not the limit of the check"
+
+
+CONDITIONAL_TOOLS = {srv.FIND_TOOL, *remote_guard.LOCAL_ONLY_TOOLS}
+AVAILABILITY = re.compile(r"among the tools|when it is available|if it is listed|is optional|not offered", re.I)
+
+
+def test_the_tools_that_are_not_always_offered_are_the_ones_the_skills_treat_as_conditional():
+    """`locus_find` is off unless the user turned it on and is never listed over a tunnel; the two local-only tools are
+    removed for a tunnel. A tool added to either list must be checked against the skills before this set changes."""
+    assert CONDITIONAL_TOOLS == {"locus_find", "locus_diagnose_connection", "locus_account_status"}
+
+
+@pytest.mark.parametrize("name", SKILL_NAMES)
+def test_a_tool_that_may_be_absent_is_named_with_its_condition(name):
+    _meta, _body, text = read_skill(name)
+    for tool in sorted(CONDITIONAL_TOOLS & set(re.findall(r"\blocus_[a-z_]+\b", text))):
+        assert any(AVAILABILITY.search(s) for s in _sentences(text) if tool in s), (
+            f"{name}: {tool} is named but nowhere said to be absent in some setups"
+        )
+
+
+def test_the_tools_a_skill_says_bring_the_index_up_to_date_are_the_ones_that_do():
+    tree = ast.parse((ROOT / "src" / "locus" / "mcp_server.py").read_text(encoding="utf-8"))
+    refreshing = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.AsyncFunctionDef | ast.FunctionDef) and node.name.startswith("locus_"):
+            for call in (n for n in ast.walk(node) if isinstance(n, ast.Call)):
+                if getattr(call.func, "id", None) == "freshen_for_serve":
+                    refreshing.add(node.name)
+    assert refreshing == {"locus_search", "locus_list_sources", "locus_find"}
+    _meta, body, _text = read_skill("add-folder")
+    assert "A search or a listing does first bring Locus's own index up to date" in body
+
+
+def test_a_real_yaml_parser_reads_every_front_matter_as_the_strict_reader_does():
+    yaml = pytest.importorskip("yaml")
+    for name in SKILL_NAMES:
+        meta, _body, text = read_skill(name)
+        head = text[4:].partition("\n---\n")[0]
+        assert yaml.safe_load(head) == meta, name
+
+
+def test_the_skill_files_are_pinned_to_unix_line_endings_in_git():
+    """The lint rejects a carriage return and a later release serves the files by checksum: a Windows checkout with
+    automatic conversion must not turn them into CRLF."""
+    attributes = ROOT / ".gitattributes"
+    if not (ROOT / ".git").exists():
+        pytest.skip("not a git checkout")
+    assert attributes.is_file(), ".gitattributes is missing"
+    rules = [ln.split() for ln in attributes.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    assert ["src/locus/skills/**", "text", "eol=lf"] in rules
 
 
 TRIGGERS = {

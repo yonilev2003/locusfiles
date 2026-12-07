@@ -574,7 +574,7 @@ into a vector (embedding it costs the same in both and is not in those figures).
 text of your chunks**, so everything said below about the index applies to it. Text that `locus index` or `locus watch`
 adds or changes reaches it only at the next hybrid search. Text that leaves the index does not wait: when a file is
 pruned, deleted, turns out empty or is found to hold a credential, or when its chunks are replaced, its rows are also
-removed from the word index at that moment, if the file exists. That removal is best effort: if the word index is busy
+removed from the word index at that moment, if the word index file exists. That removal is best effort: if the word index is busy
 or unreadable, one line goes to stderr and the next hybrid search removes the rows. Delete the file to discard the whole
 word index at once (the next hybrid search builds it again), or keep the default ranking and delete it for good.
 

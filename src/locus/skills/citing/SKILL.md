@@ -10,7 +10,7 @@ Every answer built on the user's files names the files it came from, so the user
 ## What to cite
 
 - From `locus_search`: the file path and the chunk number shown on each result. When a PDF result shows a page (p.N), give the page too.
-- From `locus_find`: the path with the line number it reports (plain-text files), or the chunk number and page for other formats.
+- From `locus_find` (when it is among the tools): the path with the line number it reports (plain-text files), or the chunk number and page for other formats.
 - From `locus_read_file`: the path and the part you read (the character range, or the PDF pages).
 - Use the path exactly as returned. Do not shorten, translate or retype it, and do not build a path from a file name.
 
