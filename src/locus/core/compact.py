@@ -3,10 +3,13 @@
 `LOCUS_SEARCH_FORMAT` is `markdown` (the default: the format of every release so far, unchanged, in `formatting.py`)
 or `compact`. Compact is for assistants that pay for every token of a tool result. It keeps one header line per hit,
 shows the passage of a long chunk that matches the question's words instead of its first characters, leaves out the
-closing "Sources:" list (every header already names its file), and caps the whole result at `LOCUS_SEARCH_MAX_TOKENS`
-(default 1,500; a token counted as 4 characters). It takes nothing away that the markdown format guarantees: every hit
-keeps its path and chunk index (constraint 2), the untrusted-content notice is the same text, a hit whose text was not
-delivered says so and is not a source, and the folder-rule and duplicate lines are the same lines.
+closing "Sources:" list (every header already names its file), and caps the text it shows (the title, the notice and,
+for each hit, its header lines and passage) at `LOCUS_SEARCH_MAX_TOKENS` (default 1,500; a token counted as 4
+characters). The cap is not a cap on the string `locus_search` returns: the list of hits left out, the closing note and
+the lines `locus_search` adds around the format (its header and its notes) come after it, so a result can be longer than
+the cap. It takes nothing away that the markdown format guarantees: every hit keeps its path and chunk index
+(constraint 2), the untrusted-content notice is the same text, a hit whose text was not delivered says so and is not a
+source, and the folder-rule and duplicate lines are the same lines.
 
 Pure functions of their arguments: no MCP, network or hosted code (tests/test_core_boundary.py).
 """

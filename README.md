@@ -596,13 +596,17 @@ assistant that pays for every token of a tool result, `LOCUS_SEARCH_FORMAT=compa
 applies to the MCP `locus_search` tool only, not to `locus query`, the local API or the ChatGPT `search` tool) returns
 the same hits more briefly: one header line per hit (path, chunk, score, page, modified time), the passage of a long
 chunk that holds the words of the question (about 550 characters, with "passage chars a-b of n" in the header) instead of
-its first characters, no closing list of sources (every header already names its file), and a cap on the whole result,
-`LOCUS_SEARCH_MAX_TOKENS` (default 1,500; from 200 to 20,000; a token counted as four characters, so Hebrew, which takes
-more tokens per character, comes out larger). Hits past the cap are listed as `path#chunk` with "text not included (not
-a source yet)", and the closing note says how to read a cut or missing chunk in full: `locus_search` again with
-`path_prefix` set to that file, or `locus_read_file`. A search scoped to one file shows its chunks whole (the cap still applies). What the
-markdown layout guarantees stays: every hit names its file and chunk, the notice that file text is untrusted is the same
-words, and the folder-rule and duplicate lines are the same lines. A setting that is not one of the two formats is an
+its first characters, no closing list of sources (every header already names its file), and a cap on the text it shows
+(the title, the notice and, for each hit, its header lines and passage), `LOCUS_SEARCH_MAX_TOKENS` (default 1,500; from
+200 to 20,000; a token counted as four characters, so Hebrew, which takes more tokens per character, comes out larger).
+Hits past the cap are listed as `path#chunk` with "text not included (not a source yet)", and the closing note says how
+to read a cut or missing chunk in full: `locus_search` again with `path_prefix` set to that file, or `locus_read_file`.
+That list, the closing note and the lines `locus_search` puts around the format (its header, the stale-file note) are not
+counted in the cap, so a result can be longer than it: the longest result we replayed, a search for 25 hits, was 6,839
+characters against a cap of 6,000, and the list of left-out hits grows with the number of hits asked for. A search
+scoped to one file shows its chunks whole (the cap still applies). What the markdown layout guarantees stays: every hit
+names its file and chunk, the notice that file text is untrusted is the same words, and the folder-rule and duplicate
+lines are the same lines. A setting that is not one of the two formats is an
 error, not a guess. It is a setting of the server, not something an assistant can change per call.
 
 What was measured, on 2026-12-07, by us, on the development questions of two public test folders (6 about the RFC texts,
@@ -760,7 +764,7 @@ has already received. See [SECURITY.md](SECURITY.md).
 
 Markdown, text, code, CSV, HTML, PDF, DOCX, PPTX, XLSX, ODS, ODT, RTF, EPUB, IPYNB and subtitle files.
 
-Text files are read as UTF-8 (with or without a byte-order mark) or UTF-16 (with one, or without one when the text is Latin or Hebrew) and, when neither fits, as Hebrew Windows (cp1255) or Western (cp1252) text; Windows (CRLF) and Unix line ends both work, and file, folder and data-folder names in Hebrew or with spaces are fine. A file whose bytes are text in none of these is left out and named in the end-of-run report, not indexed as garbage.
+Text files are read as UTF-8 (with or without a byte-order mark) or UTF-16 (with one, or without one when the text is Latin or Hebrew) and, when neither fits, as Hebrew Windows (cp1255) or Western (cp1252) text; Windows (CRLF) and Unix line ends both work, and file, folder and data-folder names in Hebrew or with spaces worked in our test on Linux (the same test has not been run on Windows or macOS yet). A file whose bytes are text in none of these is left out and named in the end-of-run report, not indexed as garbage.
 
 Hidden files and folders (such as `.env` and `.git`) are skipped. A built-in deny-list also refuses
 credentials and key material by name and place: files named like passwords, tokens, secrets, credentials or
