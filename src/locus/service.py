@@ -11,9 +11,9 @@ numbers as the MCP tools, because it runs the same steps in the same order:
 - read_file: only a path the index lists, refused when it is no longer a regular file or resolves outside the
   indexed files, checked again after the bytes are read.
 
-The time parsing and the confinement check are the MCP server's own functions (`_parse_when`, `_iso_local`,
-`_confinement_refusal`), called, not copied: tests/test_mcp_server.py and tests/test_search_time_filter*.py patch
-them where they live, so they stay in `mcp_server.py` and are loaded on first use.
+The time parsing and the confinement check are `core/timeparse.py` and `core/confinement.py`, the same functions the
+MCP server calls (it keeps its old names for them and passes its own clock, which its tests freeze). This module
+imports nothing from the MCP server (tests/test_core_boundary.py).
 
 Nothing here prints to stdout. Every failure a caller can act on is a `ServiceError` with a stable `code`.
 """
@@ -31,6 +31,7 @@ from typing import Any, Literal
 from . import __version__, ranking, restrictions
 from .collapse import visible_collapsed_hits
 from .config import Settings, get_settings
+from .core import confinement, timeparse
 from .ingest.collection import open_index
 from .ingest.embedder import Embedder, LocalModelUnavailable
 from .ingest.freshness import freshen_for_serve
@@ -177,13 +178,6 @@ class Health:
 Components = Callable[[], tuple[Embedder, VectorStore, Settings]]
 
 
-def _mcp() -> Any:
-    """The MCP server module (loaded on first use: it builds the MCP server object, about half a second)."""
-    from . import mcp_server
-
-    return mcp_server
-
-
 def _open_default() -> tuple[Embedder, VectorStore, Settings]:
     try:
         settings = get_settings()
@@ -257,17 +251,16 @@ class Engine:
             raise ServiceError("invalid_request", f"query must be 1 to {MAX_QUERY_CHARS} characters.")
         if not 1 <= k <= MAX_TOP_K:
             raise ServiceError("invalid_request", f"k must be 1 to {MAX_TOP_K}.")
-        mcp = _mcp()
         try:
-            after_ts = mcp._parse_when(modified_after, "modified_after")
-            before_ts = mcp._parse_when(modified_before, "modified_before")
+            after_ts = timeparse.parse_when(modified_after, "modified_after")
+            before_ts = timeparse.parse_when(modified_before, "modified_before")
         except ValueError as exc:
             raise ServiceError("invalid_request", str(exc)) from None
         if after_ts is not None and before_ts is not None and after_ts >= before_ts:
             raise ServiceError(
                 "invalid_request",
-                f"modified_after ({mcp._iso_local(after_ts)}) is not before modified_before "
-                f"({mcp._iso_local(before_ts)}), so the window is empty. modified_after is inclusive and "
+                f"modified_after ({timeparse.iso_local(after_ts)}) is not before modified_before "
+                f"({timeparse.iso_local(before_ts)}), so the window is empty. modified_after is inclusive and "
                 "modified_before exclusive.",
             )
         time_kwargs: dict[str, Any] = {}
@@ -315,7 +308,7 @@ class Engine:
         scored = query is not None
         return SearchResult(
             order="relevance" if scored else "modified_desc",
-            results=[_search_hit(h, mcp, scored, max_chars_per_hit) for h in hits],
+            results=[_search_hit(h, scored, max_chars_per_hit) for h in hits],
             more_files=more_files,
             note=note,
             freshness_note=fresh,
@@ -367,7 +360,6 @@ class Engine:
             raise ServiceError("invalid_request", "start_char must be 0 or more.")
         if not MIN_READ_CHARS <= max_chars <= MAX_READ_CHARS:
             raise ServiceError("invalid_request", f"max_chars must be {MIN_READ_CHARS} to {MAX_READ_CHARS}.")
-        mcp = _mcp()
         with self._busy:
             _, store, settings = self._components()
             guard = _gate(settings)
@@ -383,7 +375,7 @@ class Engine:
                     raise ServiceError("not_indexed", "That path is not an indexed file. List the indexed paths first.")
                 path = match
             indexed_nfc = {unicodedata.normalize("NFC", p) for p in indexed}
-            if refusal := mcp._confinement_refusal(path, indexed_nfc):
+            if refusal := confinement.confinement_refusal(path, indexed_nfc):
                 raise ServiceError("confinement_refused", refusal.removeprefix("Error: "))
             if blocked := guard.read_refusal(path):  # the folder rules, for the path and for where it leads now
                 raise ServiceError(
@@ -416,7 +408,7 @@ class Engine:
                 ) from exc
             # The checks above ran before the read and the path can change in between (swapped for a link to somewhere
             # the index never saw): check again now that the bytes are read, and drop the text if it no longer passes.
-            if refusal := mcp._confinement_refusal(path, indexed_nfc):
+            if refusal := confinement.confinement_refusal(path, indexed_nfc):
                 raise ServiceError(
                     "confinement_refused",
                     f"{refusal.removeprefix('Error: ')} It changed while it was being read, so nothing was returned.",
@@ -473,7 +465,7 @@ def _index_error(exc: Exception) -> ServiceError:
     )
 
 
-def _search_hit(hit: Hit, mcp: Any, scored: bool, max_chars: int | None) -> SearchHit:
+def _search_hit(hit: Hit, scored: bool, max_chars: int | None) -> SearchHit:
     text, cut = hit.text, False
     if max_chars is not None and len(text) > max_chars:
         text, cut = text[:max_chars], True
@@ -481,7 +473,7 @@ def _search_hit(hit: Hit, mcp: Any, scored: bool, max_chars: int | None) -> Sear
         path=hit.path,
         chunk_index=hit.chunk_index,
         score=hit.score if scored else None,
-        modified=None if hit.mtime is None else mcp._iso_local(hit.mtime),
+        modified=None if hit.mtime is None else timeparse.iso_local(hit.mtime),
         page=hit.page,
         text=text,
         truncated=cut,
