@@ -25,9 +25,11 @@ Text, names and queries are put in Unicode NFC first (macOS can hand over a file
 
 Used by one thing: the opt-in hybrid ranking (`locus/hybrid.py`, `LOCUS_SEARCH_MODE=hybrid` or `locus query --mode
 hybrid`), which builds the sidecar from the vector store with `reconcile` on first use and keeps it equal to the store.
-`index_file`, `locus index`, `locus watch` and the default `locus_search` neither write nor read it, with or without
-`LOCUS_LEXICAL`, and the default engine does not import this module (a test pins both). `lexical_enabled()` and
-`open_if_enabled()` (the older `LOCUS_LEXICAL` switch) remain for callers that want them; the engine calls neither.
+`index_file`, `locus index`, `locus watch` and the default `locus_search` neither add to it nor read it, with or without
+`LOCUS_LEXICAL`, and a default search or index never imports this module (a test pins both). The one exception is
+removal: when the vector store forgets a file or replaces its chunks, `ChromaStore.delete_path` removes that file's rows
+here too, best effort, and only if the sidecar file already exists. `lexical_enabled()` and `open_if_enabled()` (the
+older `LOCUS_LEXICAL` switch) remain for callers that want them; the engine calls neither.
 """
 
 from __future__ import annotations
@@ -289,6 +291,7 @@ class LexicalIndex:
         flavour: str = "heb",
         capabilities: Capabilities | None = None,
         name_leg: str | None = None,
+        timeout: float = 30.0,
     ) -> None:
         if flavour not in FLAVOURS:
             raise ValueError(f"flavour must be one of {FLAVOURS}, not {flavour!r}")
@@ -310,7 +313,7 @@ class LexicalIndex:
         self.path = Path(path)
         created = self._create_private_file()
         self._lock = threading.RLock()
-        self._db = sqlite3.connect(str(self.path), check_same_thread=False, timeout=30)
+        self._db = sqlite3.connect(str(self.path), check_same_thread=False, timeout=timeout)
         try:
             with self._lock:
                 self.name_leg = self._open_schema(flavour, tokenizer, caps, name_leg)

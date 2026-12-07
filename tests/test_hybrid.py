@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import time
@@ -86,17 +87,17 @@ def names(paths) -> list[str]:
     return [Path(p).name for p in paths]
 
 
-# a corpus where the meaning-only ranking buries the file the question names: thirty files that talk about claims and
-# ledgers, and one file called claims-ledger.md whose text uses none of those words
-LEDGER_FILES = {
+# a corpus where the meaning-only ranking buries the file the question names: thirty files that talk about expenses
+# and registers, and one file called expense-register.md whose text uses none of those words
+REGISTER_FILES = {
     **{
-        f"notes/n{i:02d}.md": ("Our ledger of claims and the claims process. " * 6)
-        + "Item about claims ledger. "
+        f"notes/n{i:02d}.md": ("Our register of expenses and the expense process. " * 6)
+        + "Item about expense register. "
         + "filler " * i
         for i in range(30)  # one more filler word each: no two of them tie, so a ranking of them has one right order
     },
-    "grant/claims-ledger.md": "Public statements register: zebra giraffe quokka wombat. " * 6,
-    "grant/other.md": "Budget for the autumn: spend caps, travel, and tools. " * 6,
+    "finance/expense-register.md": "Quarterly figures: zebra giraffe quokka wombat. " * 6,
+    "finance/other.md": "Budget for the autumn: spend caps, travel, and tools. " * 6,
 }
 
 
@@ -106,13 +107,13 @@ LEDGER_FILES = {
 @pytest.mark.parametrize(
     "query",
     [
-        "latest handoff",
+        "latest status report",
         "what is the newest ADR about pricing",
         "the most recent decision",
         "Most Recently updated plan",
         "which file was last updated",
         "last modified meeting notes",
-        "מה ההנדאוף האחרון",
+        "מה הדוח האחרון",
         "הגרסה העדכנית של התוכנית",
         "המסמך הכי חדש",
     ],
@@ -126,7 +127,7 @@ def test_questions_about_the_newest_are_recognised(query):
     [
         "recent decisions",
         "what happened last year",
-        "the first handoff",
+        "the first status report",
         "the lateness policy",
         "a latestly named thing",
         "newestfirst sorting algorithm notes",
@@ -139,7 +140,7 @@ def test_other_uses_of_recent_and_last_are_not_taken_for_a_question_about_the_ne
 
 def test_a_date_in_a_file_name_is_read_in_the_usual_spellings_and_nothing_else():
     day = date(2026, 12, 5).toordinal() - date(1970, 1, 1).toordinal()
-    assert hybrid.name_date("/n/handoff/2026-12-05-evening-close.md") == day
+    assert hybrid.name_date("/n/notes/2026-12-05-weekly-review.md") == day
     assert hybrid.name_date("/n/20261205.txt") == day
     assert hybrid.name_date("/n/notes_2026_12_05.md") == day
     assert hybrid.name_date("C:\\n\\2026.12.05 minutes.docx") == day
@@ -161,13 +162,13 @@ def test_a_file_counts_from_the_date_in_its_name_else_its_modified_day():
 @pytest.mark.parametrize(
     ("query", "candidates", "expected"),
     [
-        ("claims ledger", ["/n/grant/claims-ledger.md", "/n/plan.md"], ["/n/grant/claims-ledger.md"]),
-        ("where is the claims ledger", ["/n/claims-ledger.md"], ["/n/claims-ledger.md"]),
-        ("claims ledger removed items", ["/n/claims-ledger.md"], ["/n/claims-ledger.md"]),
-        ("ledger", ["/n/claims-ledger.md", "/n/ledger.md"], []),  # one plain word names nothing
+        ("expense register", ["/n/finance/expense-register.md", "/n/plan.md"], ["/n/finance/expense-register.md"]),
+        ("where is the expense register", ["/n/expense-register.md"], ["/n/expense-register.md"]),
+        ("expense register removed items", ["/n/expense-register.md"], ["/n/expense-register.md"]),
+        ("register", ["/n/expense-register.md", "/n/register.md"], []),  # one plain word names nothing
         ("plan", ["/n/plan.md", "/n/a/plan.md"], []),  # so "plan" does not lift every plan.md
-        ("the claims in the grant", ["/n/claims-ledger.md"], []),  # half of the name is not enough
-        ("evening close", ["/n/handoff/2026-12-05-evening-close.md"], ["/n/handoff/2026-12-05-evening-close.md"]),
+        ("the expense in the finance", ["/n/expense-register.md"], []),  # half of the name is not enough
+        ("weekly review", ["/n/notes/2026-12-05-weekly-review.md"], ["/n/notes/2026-12-05-weekly-review.md"]),
         (
             "SPEC 071",
             ["/n/spec-071-launch-coupon.md", "/n/spec-072-launch-coupon.md"],
@@ -180,7 +181,7 @@ def test_a_file_counts_from_the_date_in_its_name_else_its_modified_day():
             ["/n/מצגות/סקירת-רבעון-3.pptx"],
         ),
         ("בסקירת רבעון 3", ["/n/מצגות/סקירת-רבעון-3.pptx"], ["/n/מצגות/סקירת-רבעון-3.pptx"]),  # one-letter prefix
-        ("", ["/n/claims-ledger.md"], []),
+        ("", ["/n/expense-register.md"], []),
     ],
 )
 def test_a_file_is_named_when_the_question_spells_out_most_of_its_name(query, candidates, expected):
@@ -286,17 +287,49 @@ sys.exit(0 if used == "dense" and not loaded else 1)
     assert subprocess.run([sys.executable, "-c", code], capture_output=True).returncode == 0
 
 
+def test_indexing_and_pruning_on_a_default_install_never_load_or_create_the_word_index(tmp_path):
+    code = """
+import sys
+from pathlib import Path
+from locus.config import DEFAULT_EXTENSIONS, Settings
+from locus.ingest.embedder import HashEmbedder
+from locus.ingest.indexer import index_folder
+from locus.ingest.store import ChromaStore
+
+root = Path(sys.argv[1])
+notes = root / "notes"
+notes.mkdir()
+(notes / "a.md").write_text("alpha beta gamma. " * 20, encoding="utf-8")
+(notes / "b.md").write_text("delta epsilon zeta. " * 20, encoding="utf-8")
+settings = Settings(
+    data_dir=root / "data", collection="plain", embedder="hash", voyage_model="", openai_model="",
+    local_model="", chunk_tokens=100, overlap_tokens=10, max_file_mb=5, extensions=DEFAULT_EXTENSIONS,
+)
+embedder = HashEmbedder()
+store = ChromaStore(settings.data_dir, settings.collection, embedder.name)
+index_folder(notes, embedder, store, settings, log=lambda _m: None)
+(notes / "b.md").unlink()
+(notes / "a.md").write_text("alpha changed text. " * 20, encoding="utf-8")
+index_folder(notes, embedder, store, settings, prune=True, log=lambda _m: None)  # a removal and a replacement
+loaded = [m for m in ("locus.ingest.lexical", "locus.hybrid") if m in sys.modules]
+made = list((root / "data").glob("*.lexical.sqlite"))
+sys.exit(0 if not loaded and not made else 1)
+"""
+    done = subprocess.run([sys.executable, "-c", code, str(tmp_path)], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr[-400:]
+
+
 def test_a_date_window_or_a_store_that_cannot_read_chunks_back_keeps_the_meaning_only_ranking(tmp_path, monkeypatch):
-    _, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
-    vector = embedder.embed_query("claims ledger")
-    fetch, used = ranking.fetcher(store, settings, "claims ledger", vector, mode="hybrid")
+    _, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
+    vector = embedder.embed_query("expense register")
+    fetch, used = ranking.fetcher(store, settings, "expense register", vector, mode="hybrid")
     assert used == "hybrid" and fetch(3)
     fetch, used = ranking.fetcher(
-        store, settings, "claims ledger", vector, time_kwargs={"modified_after": 1.0}, mode="hybrid"
+        store, settings, "expense register", vector, time_kwargs={"modified_after": 1.0}, mode="hybrid"
     )
     assert used == "dense" and fetch(3)
     fetch, used = ranking.fetcher(
-        store, settings, "claims ledger", vector, time_kwargs={"order": "modified_desc"}, mode="hybrid"
+        store, settings, "expense register", vector, time_kwargs={"order": "modified_desc"}, mode="hybrid"
     )
     assert used == "dense"
 
@@ -312,13 +345,13 @@ def test_a_date_window_or_a_store_that_cannot_read_chunks_back_keeps_the_meaning
 
 
 def test_chunks_read_back_by_id_score_the_way_a_search_scores_them(tmp_path, monkeypatch):
-    _, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
+    _, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
     vector = embedder.embed_query("zebra giraffe")
     searched = store.query(vector, k=40)
     rows = {(h.path, h.chunk_index): h for h in searched}
     ix = lx.LexicalIndex(tmp_path / "x.sqlite")
     ix.reconcile(store)
-    ids = [h.chunk_id for h in ix.query("claims ledger", n=40)]
+    ids = [h.chunk_id for h in ix.query("expense register", n=40)]
     got = store.read_hits(ids + ["no-such-id"], vector)
     assert len(got) == len(ids)  # an unknown id contributes nothing
     for hit in got:
@@ -332,9 +365,9 @@ def test_chunks_read_back_by_id_score_the_way_a_search_scores_them(tmp_path, mon
 
 
 def test_the_first_chunk_of_a_named_file_can_be_read_without_its_text_being_searched(tmp_path, monkeypatch):
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
-    target = str(notes / "grant" / "claims-ledger.md")
-    other = str(notes / "grant" / "other.md")
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
+    target = str(notes / "finance" / "expense-register.md")
+    other = str(notes / "finance" / "other.md")
     got = store.read_first_hits([other, target, "/no/such.md"], embedder.embed_query("anything"))
     assert [(h.path, h.chunk_index) for h in got] == [(other, 0), (target, 0)]
     assert "zebra" in got[1].text
@@ -357,28 +390,28 @@ def test_the_store_says_when_it_was_last_written(tmp_path, monkeypatch):
 
 
 def test_indexing_and_the_default_search_never_write_the_word_index(tmp_path, monkeypatch):
-    _, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
+    _, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
     assert sidecars(settings) == []
-    text = asyncio.run(srv.locus_search(query="claims ledger"))
-    assert "claims" in text and "Ranking:" not in text
+    text = asyncio.run(srv.locus_search(query="expense register"))
+    assert "expense" in text and "Ranking:" not in text
     assert sidecars(settings) == []  # a meaning-only search leaves no second copy of the text
 
 
 def test_a_file_the_question_names_is_found_although_its_text_never_says_so(tmp_path, monkeypatch):
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
-    target = str(notes / "grant" / "claims-ledger.md")
-    vector = embedder.embed_query("claims ledger")
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
+    target = str(notes / "finance" / "expense-register.md")
+    vector = embedder.embed_query("expense register")
     meaning = [h.path for h in store.query(vector, k=10)]
     assert target not in meaning  # the premise: by meaning alone it is not in the first ten
-    top = ranked_paths(store, settings, embedder, "claims ledger", n=10)
+    top = ranked_paths(store, settings, embedder, "expense register", n=10)
     assert top.index(target) < 3
-    assert len(set(top)) > 1  # and the files that talk about claims are still there
+    assert len(set(top)) > 1  # and the files that talk about expenses are still there
 
 
 def test_the_word_index_is_built_on_first_use_from_the_vector_store_and_is_private(tmp_path, monkeypatch):
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
     assert sidecars(settings) == []
-    ranked_paths(store, settings, embedder, "claims ledger")
+    ranked_paths(store, settings, embedder, "expense register")
     (path,) = sidecars(settings)
     ranker = hybrid.ranker_for(store, settings)
     assert ranker.prepare().files().keys() == store.file_mtimes().keys()
@@ -388,10 +421,10 @@ def test_the_word_index_is_built_on_first_use_from_the_vector_store_and_is_priva
 
 
 def test_a_changed_or_added_file_reaches_the_word_index_with_the_next_search(tmp_path, monkeypatch):
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
-    ranked_paths(store, settings, embedder, "claims ledger")
-    (notes / "grant" / "new.md").write_text("quokkaphone launch plan for the winter", encoding="utf-8")
-    (notes / "grant" / "other.md").write_text("A rewritten budget with wombatcoin spend caps. " * 6, encoding="utf-8")
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
+    ranked_paths(store, settings, embedder, "expense register")
+    (notes / "finance" / "new.md").write_text("quokkaphone launch plan for the winter", encoding="utf-8")
+    (notes / "finance" / "other.md").write_text("A rewritten budget with wombatcoin spend caps. " * 6, encoding="utf-8")
     index_folder(notes, embedder, store, settings, log=QUIET)
     top = ranked_paths(store, settings, embedder, "wombatcoin quokkaphone", n=5)
     assert set(names(top[:2])) == {"new.md", "other.md"}
@@ -400,20 +433,121 @@ def test_a_changed_or_added_file_reaches_the_word_index_with_the_next_search(tmp
 
 
 def test_a_deleted_file_leaves_the_word_index_and_the_results(tmp_path, monkeypatch):
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
-    target = notes / "grant" / "claims-ledger.md"
-    assert str(target) in ranked_paths(store, settings, embedder, "claims ledger")
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
+    target = notes / "finance" / "expense-register.md"
+    assert str(target) in ranked_paths(store, settings, embedder, "expense register")
     target.unlink()
     index_folder(notes, embedder, store, settings, prune=True, log=QUIET)
-    assert str(target) not in ranked_paths(store, settings, embedder, "claims ledger")
+    assert str(target) not in ranked_paths(store, settings, embedder, "expense register")
     assert str(target) not in hybrid.ranker_for(store, settings).prepare().files()
 
 
+def sidecar_rows(path: Path, target: str) -> tuple[int, int]:
+    """(file rows, chunk rows) the word index holds for *target*, read straight from its SQLite file."""
+    db = sqlite3.connect(str(path))
+    try:
+        files = db.execute("select count(*) from files where path = ?", (target,)).fetchone()[0]
+        chunks = db.execute(
+            "select count(*) from chunks c join files f on f.id = c.file_id where f.path = ?", (target,)
+        ).fetchone()[0]
+        return files, chunks
+    finally:
+        db.close()
+
+
+def sidecar_matches(path: Path, word: str) -> int:
+    db = sqlite3.connect(str(path))
+    try:
+        return db.execute("select count(*) from t where t match ?", (word,)).fetchone()[0]
+    finally:
+        db.close()
+
+
+def test_a_file_that_leaves_the_store_leaves_the_word_index_at_once(tmp_path, monkeypatch):
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
+    target = str(notes / "finance" / "expense-register.md")
+    keep = str(notes / "finance" / "other.md")
+    ranked_paths(store, settings, embedder, "expense register")  # builds the word index
+    (path,) = sidecars(settings)
+    assert sidecar_rows(path, target)[0] == 1 and sidecar_rows(path, target)[1] > 0
+    assert sidecar_matches(path, "zebra") > 0
+    store.delete_path(target)  # what prune, a closed folder, a credential-looking file and the watcher all call
+    assert sidecar_rows(path, target) == (0, 0)  # the files and chunks rows are gone, with no search in between
+    assert sidecar_matches(path, "zebra") == 0  # and so is the text
+    assert sidecar_rows(path, keep)[0] == 1  # other files are untouched
+
+
+def test_a_file_that_is_pruned_or_turns_into_a_credential_is_purged_from_the_word_index(tmp_path, monkeypatch):
+    files = {**REGISTER_FILES, "finance/keys.md": "Notes for the quarter: giraffe quokka wombat zebra figures. " * 6}
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, files)
+    ranked_paths(store, settings, embedder, "expense register")
+    (path,) = sidecars(settings)
+    pruned = notes / "finance" / "other.md"
+    flagged = notes / "finance" / "keys.md"
+    assert sidecar_rows(path, str(pruned))[0] == 1 and sidecar_rows(path, str(flagged))[0] == 1
+    pruned.unlink()
+    flagged.write_text("api_key = AKIA" + "IOSFODNN7" + "EXAMPLE\n" + "x " * 50, encoding="utf-8")  # now secret content
+    index_folder(notes, embedder, store, settings, prune=True, log=QUIET)
+    assert sidecar_rows(path, str(pruned)) == (0, 0)
+    assert sidecar_rows(path, str(flagged)) == (0, 0)  # E9: a flagged file's earlier entries leave the copy as well
+
+
+def test_a_delete_with_no_word_index_creates_none(tmp_path, monkeypatch):
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
+    assert sidecars(settings) == []
+    store.delete_path(str(notes / "finance" / "other.md"))
+    assert sidecars(settings) == []
+
+
+def test_a_word_index_that_cannot_be_updated_never_stops_a_delete_and_is_reported_once(tmp_path, monkeypatch, capsys):
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
+    ranked_paths(store, settings, embedder, "expense register")
+    (path,) = sidecars(settings)
+    hybrid.close_all()
+    path.write_bytes(b"this is not a database " * 40)  # a file in the word index's place that is not SQLite
+    capsys.readouterr()
+    one, two = str(notes / "finance" / "other.md"), str(notes / "finance" / "expense-register.md")
+    store.delete_path(one)
+    store.delete_path(two)
+    assert one not in store.list_paths() and two not in store.list_paths()  # both deletes happened
+    err = capsys.readouterr().err
+    assert err.count("could not remove a file from the word index") == 1  # once per store, not once per file
+    assert path.name in err and one not in err and two not in err  # and it names no indexed file
+
+
+def test_a_busy_word_index_is_waited_for_only_briefly(tmp_path, monkeypatch, capsys):
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
+    ranked_paths(store, settings, embedder, "expense register")
+    (path,) = sidecars(settings)
+    hybrid.close_all()
+    monkeypatch.setattr("locus.ingest.store.WORD_INDEX_PURGE_WAIT", 0.2)
+    holder = sqlite3.connect(str(path), isolation_level=None)
+    holder.execute("begin immediate")  # another process (a serving hybrid search) holds the write lock
+    try:
+        started = time.monotonic()
+        store.delete_path(str(notes / "finance" / "other.md"))
+        assert time.monotonic() - started < 5.0
+    finally:
+        holder.execute("rollback")
+        holder.close()
+    assert str(notes / "finance" / "other.md") not in store.list_paths()
+    assert "could not remove a file from the word index" in capsys.readouterr().err
+    ranked_paths(store, settings, embedder, "expense register")  # the next hybrid search brings it level
+    assert sidecar_rows(path, str(notes / "finance" / "other.md")) == (0, 0)
+
+
+def test_the_store_and_the_lexical_module_name_the_same_word_index_file(tmp_path):
+    from locus.ingest.store import word_index_path
+
+    assert word_index_path(tmp_path, "locus") == lx.lexical_path(tmp_path, "locus")
+
+
 def test_a_chunk_the_store_no_longer_has_is_dropped_even_if_the_word_index_still_lists_it(tmp_path, monkeypatch):
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
-    target = str(notes / "grant" / "claims-ledger.md")
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
+    target = str(notes / "finance" / "expense-register.md")
     ranker = hybrid.ranker_for(store, settings)
-    assert target in ranked_paths(store, settings, embedder, "claims ledger")
+    assert target in ranked_paths(store, settings, embedder, "expense register")
+    monkeypatch.setattr(ChromaStore, "_forget_in_word_index", lambda self, path: None)  # the purge off: a stale copy
     store.delete_path(target)  # the store forgets it; the word index has not caught up
     monkeypatch.setattr(ranker, "prepare", lambda: ranker._index)  # and this search does not reconcile it
     top = ranked_paths(store, settings, embedder, "zebra giraffe quokka wombat")
@@ -421,14 +555,14 @@ def test_a_chunk_the_store_no_longer_has_is_dropped_even_if_the_word_index_still
 
 
 def test_a_question_about_the_latest_puts_the_newest_dated_file_first(tmp_path, monkeypatch):
-    files = {f"handoff/{d}-close.md": f"Handoff for the next session, written {d}. Plan and open tasks. " * 4
+    files = {f"status/{d}-update.md": f"Status update for the next review, written {d}. Plan and open tasks. " * 4
              for d in ("2026-10-01", "2026-12-05", "2026-11-20", "2026-12-02")}  # fmt: skip
     files["other/pricing.md"] = "Pricing tiers and billing details for the product. " * 4
     notes, settings, embedder, store = make_world(tmp_path, monkeypatch, files)
-    top = names(ranked_paths(store, settings, embedder, "latest handoff next session", n=4))
-    assert top[0] == "2026-12-05-close.md"
-    assert top[:4] == ["2026-12-05-close.md", "2026-12-02-close.md", "2026-11-20-close.md", "2026-10-01-close.md"]
-    plain = names(ranked_paths(store, settings, embedder, "handoff next session", n=4))
+    top = names(ranked_paths(store, settings, embedder, "latest status update next review", n=4))
+    assert top[0] == "2026-12-05-update.md"
+    assert top[:4] == ["2026-12-05-update.md", "2026-12-02-update.md", "2026-11-20-update.md", "2026-10-01-update.md"]
+    plain = names(ranked_paths(store, settings, embedder, "status update next review", n=4))
     assert sorted(plain) == sorted(top)  # the same files; only the order is the question about the latest's
 
 
@@ -464,10 +598,10 @@ def test_files_touched_at_different_hours_of_one_day_come_latest_first(tmp_path,
 
 
 def test_scores_stay_the_meaning_similarity_of_each_chunk(tmp_path, monkeypatch):
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
-    vector = embedder.embed_query("claims ledger")
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
+    vector = embedder.embed_query("expense register")
     everything = {(h.path, h.chunk_index): h.score for h in store.query(vector, k=100)}
-    hits = hybrid.ranker_for(store, settings).rank("claims ledger", vector, 10)
+    hits = hybrid.ranker_for(store, settings).rank("expense register", vector, 10)
     assert hits
     for hit in hits:
         assert hit.score == pytest.approx(everything[(hit.path, hit.chunk_index)], abs=2e-3)
@@ -478,40 +612,40 @@ def test_scores_stay_the_meaning_similarity_of_each_chunk(tmp_path, monkeypatch)
 
 
 def test_the_search_tool_says_when_the_hybrid_ranking_made_the_order(tmp_path, monkeypatch):
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
     monkeypatch.setenv("LOCUS_SEARCH_MODE", "hybrid")
-    text = asyncio.run(srv.locus_search(query="claims ledger", top_k=5))
+    text = asyncio.run(srv.locus_search(query="expense register", top_k=5))
     assert "Ranking: hybrid (meaning, words and file names)" in text
-    assert "claims-ledger.md" in text
+    assert "expense-register.md" in text
     # a date window keeps the meaning-only ranking and says nothing about hybrid
-    windowed = asyncio.run(srv.locus_search(query="claims ledger", modified_after="2000-01-01"))
+    windowed = asyncio.run(srv.locus_search(query="expense register", modified_after="2000-01-01"))
     assert "Ranking:" not in windowed
-    ordered = asyncio.run(srv.locus_search(query="claims ledger", order="modified_desc"))
+    ordered = asyncio.run(srv.locus_search(query="expense register", order="modified_desc"))
     assert "Ranking:" not in ordered
 
 
 def test_a_mode_that_is_not_one_of_the_two_is_an_error_not_a_guess(tmp_path, monkeypatch):
-    make_world(tmp_path, monkeypatch, LEDGER_FILES)
+    make_world(tmp_path, monkeypatch, REGISTER_FILES)
     monkeypatch.setenv("LOCUS_SEARCH_MODE", "hybird")
-    text = asyncio.run(srv.locus_search(query="claims ledger"))
+    text = asyncio.run(srv.locus_search(query="expense register"))
     assert text.startswith("Error: LOCUS_SEARCH_MODE must be one of dense, hybrid")
 
 
 def test_the_folder_rules_hide_a_file_from_the_hybrid_ranking_as_from_the_default_one(tmp_path, monkeypatch):
-    files = {**LEDGER_FILES, "private/claims-ledger.md": "Secret register: zebra giraffe quokka wombat. " * 6}
+    files = {**REGISTER_FILES, "private/expense-register.md": "Secret register: zebra giraffe quokka wombat. " * 6}
     notes, settings, embedder, store = make_world(tmp_path, monkeypatch, files)
     policy = settings.data_dir / "policy.toml"
     policy.parent.mkdir(parents=True, exist_ok=True)
     policy.write_text(f'[deny]\npaths = ["{notes / "private"}"]\n', encoding="utf-8")
     os.utime(policy, ns=(time.time_ns() + 5_000_000_000, time.time_ns() + 5_000_000_000))
     monkeypatch.setenv("LOCUS_SEARCH_MODE", "hybrid")
-    text = asyncio.run(srv.locus_search(query="claims ledger", top_k=8))
-    assert "grant/claims-ledger.md" in text and "private/claims-ledger.md" not in text
+    text = asyncio.run(srv.locus_search(query="expense register", top_k=8))
+    assert "finance/expense-register.md" in text and "private/expense-register.md" not in text
     assert "Secret register" not in text
 
 
 def test_the_query_command_takes_a_mode_and_refuses_a_bad_one(tmp_path, monkeypatch, capsys):
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
     monkeypatch.setattr(cli, "get_settings", lambda: settings)
     monkeypatch.setattr(cli, "_components", lambda s: (embedder, store))
 
@@ -519,31 +653,31 @@ def test_the_query_command_takes_a_mode_and_refuses_a_bad_one(tmp_path, monkeypa
         args = cli.build_parser().parse_args(["query", *argv])
         return args.func(args)
 
-    assert run("claims ledger", "-k", "3", "--mode", "hybrid") == 0
+    assert run("expense register", "-k", "3", "--mode", "hybrid") == 0
     out = capsys.readouterr().out
-    assert "grant/claims-ledger.md" in out
-    assert run("claims ledger", "--mode", "hybird") == cli.EXIT_USAGE
+    assert "finance/expense-register.md" in out
+    assert run("expense register", "--mode", "hybird") == cli.EXIT_USAGE
     assert "--mode must be one of dense, hybrid" in capsys.readouterr().err
     monkeypatch.setenv("LOCUS_SEARCH_MODE", "nope")
-    assert run("claims ledger") == cli.EXIT_USAGE
+    assert run("expense register") == cli.EXIT_USAGE
 
 
 def test_the_json_service_follows_the_mode_without_changing_its_shape(tmp_path, monkeypatch):
     from locus.service import Engine, ServiceError
 
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
     engine = Engine(components=lambda: (embedder, store, settings))
-    plain = engine.search("claims ledger", k=3, freshen=False).to_dict()
-    hybrid_result = engine.search("claims ledger", k=3, freshen=False, mode="hybrid").to_dict()
+    plain = engine.search("expense register", k=3, freshen=False).to_dict()
+    hybrid_result = engine.search("expense register", k=3, freshen=False, mode="hybrid").to_dict()
     assert set(plain) == set(hybrid_result)
     required = {"path", "chunk_index", "score", "text"}
     allowed = required | {"modified", "page", "truncated", "also_in", "also_in_more"}
     for result in (plain, hybrid_result):
         for hit in result["results"]:
             assert required <= set(hit) <= allowed  # the same fields as a meaning-only hit, nothing added
-    assert any(h["path"].endswith("grant/claims-ledger.md") for h in hybrid_result["results"])
+    assert any(h["path"].endswith("finance/expense-register.md") for h in hybrid_result["results"])
     with pytest.raises(ServiceError) as err:
-        engine.search("claims ledger", k=3, freshen=False, mode="hybird")
+        engine.search("expense register", k=3, freshen=False, mode="hybird")
     assert err.value.code == "invalid_request"
     json.dumps(hybrid_result, ensure_ascii=False)
 
@@ -552,7 +686,7 @@ def test_the_json_service_follows_the_mode_without_changing_its_shape(tmp_path, 
 
 
 def test_a_failing_word_index_costs_the_ranking_and_nothing_else(tmp_path, monkeypatch, capsys):
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
     ranker = hybrid.ranker_for(store, settings)
     ranker.prepare()
     calls = []
@@ -563,38 +697,38 @@ def test_a_failing_word_index_costs_the_ranking_and_nothing_else(tmp_path, monke
 
     real_query = lx.LexicalIndex.query
     monkeypatch.setattr(lx.LexicalIndex, "query", boom)
-    vector = embedder.embed_query("claims ledger")
+    vector = embedder.embed_query("expense register")
     dense = [(h.path, h.chunk_index) for h in store.query(vector, k=hybrid.DEPTH)[:5]]
-    got = [(h.path, h.chunk_index) for h in ranker.rank("claims ledger", vector, 5)]
+    got = [(h.path, h.chunk_index) for h in ranker.rank("expense register", vector, 5)]
     assert got == dense  # this search used meaning only
     assert "searching by meaning only" in capsys.readouterr().err
-    again = ranker.rank("claims ledger", vector, 5)
+    again = ranker.rank("expense register", vector, 5)
     assert [(h.path, h.chunk_index) for h in again] == dense
     assert len(calls) == 1  # inside the retry window the word index is not asked again ...
     assert capsys.readouterr().err == ""  # ... and nothing more is logged
     monkeypatch.setattr(lx.LexicalIndex, "query", real_query)  # the word index works again ...
     ranker._off_until = 0.0  # ... and the retry window is over: the next search uses it
-    again = ranker.rank("claims ledger", vector, 10)
-    assert any(h.path.endswith("grant/claims-ledger.md") for h in again)
+    again = ranker.rank("expense register", vector, 10)
+    assert any(h.path.endswith("finance/expense-register.md") for h in again)
 
 
 def test_a_sqlite_without_fts5_means_meaning_only_and_one_log_line(tmp_path, monkeypatch, capsys):
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
     none = lx.Capabilities("3.0.0", False, frozenset(), False)
     monkeypatch.setattr(lx, "default_capabilities", lambda: none)
     ranker = hybrid.ranker_for(store, settings)
-    vector = embedder.embed_query("claims ledger")
+    vector = embedder.embed_query("expense register")
     dense = [(h.path, h.chunk_index) for h in store.query(vector, k=hybrid.DEPTH)[:5]]
-    assert [(h.path, h.chunk_index) for h in ranker.rank("claims ledger", vector, 5)] == dense
+    assert [(h.path, h.chunk_index) for h in ranker.rank("expense register", vector, 5)] == dense
     err = capsys.readouterr().err
     assert err.count("searching by meaning only") == 1 and "FTS5" in err
     assert sidecars(settings) == []  # nothing was left behind
-    ranker.rank("claims ledger", vector, 5)
+    ranker.rank("expense register", vector, 5)
     assert capsys.readouterr().err == ""
 
 
 def test_the_serve_warm_up_prepares_the_word_index_only_when_hybrid_is_asked_for(tmp_path, monkeypatch):
-    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, LEDGER_FILES)
+    notes, settings, embedder, store = make_world(tmp_path, monkeypatch, REGISTER_FILES)
     assert srv._hybrid_requested() is False
     monkeypatch.setenv("LOCUS_SEARCH_MODE", "hybrid")
     assert srv._hybrid_requested() is True

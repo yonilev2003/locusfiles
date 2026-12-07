@@ -50,6 +50,13 @@ QUERY_CAP = 30000
 # touched, in one `$in` list. A write that names more files than this (counting those not yet re-read) drops it
 # instead: a full read is then no dearer. Keep it at most IN_BATCH.
 SUMMARY_DIRTY_LIMIT = IN_BATCH
+WORD_INDEX_PURGE_WAIT = 2.0  # seconds a delete waits for the optional word index before leaving it to the next search
+
+
+def word_index_path(data_dir: Path | str, collection: str) -> Path:
+    """Where the optional word index of *collection* lives: the file `ingest/lexical.py` builds (its `lexical_path`
+    names the same one), named here so a delete can find it without importing that module."""
+    return Path(data_dir).expanduser() / f"{collection}.lexical.sqlite"
 
 
 # Chroma's largest accepted batch is 5,461 on this build; stay well under it (a 14,345-chunk text file failed).
@@ -299,6 +306,7 @@ class ChromaStore:
         self._lock = threading.RLock()
         self._summary: _PathSummary | None = None  # see _path_summary
         self._dirty: set[str] = set()  # files this store wrote since the summary last matched the index
+        self._word_index_warned = False  # one stderr line per store when the word index cannot be updated
         self._open()
 
     # -- cross-process freshness ------------------------------------------------------------
@@ -486,6 +494,33 @@ class ChromaStore:
             self._sync()
             self._col.delete(where={"path": {"$eq": path}})
             self._record_write({path})
+        self._forget_in_word_index(path)
+
+    def _forget_in_word_index(self, path: str) -> None:
+        """Take *path* out of the optional word index too, so text that left this index does not stay readable in that
+        second copy. The word index (`<collection>.lexical.sqlite`, see `hybrid.py`) exists only after an opt-in hybrid
+        search: without the file nothing is imported, opened or created. Best effort and quick: the delete above has
+        already happened, a busy or unreadable word index costs one stderr line per store (not one per file), and the
+        next hybrid search brings it level with this store either way."""
+        sidecar = word_index_path(self.data_dir, self.collection)
+        if not sidecar.exists():
+            return
+        try:
+            from . import lexical  # only when a word index exists
+
+            index = lexical.LexicalIndex(sidecar, timeout=WORD_INDEX_PURGE_WAIT)
+            try:
+                index.delete_path(path)
+            finally:
+                index.close()
+        except Exception as exc:  # noqa: BLE001 - never let the optional copy stop a delete
+            if not self._word_index_warned:
+                self._word_index_warned = True
+                print(
+                    f"locus: could not remove a file from the word index ({type(exc).__name__}); the next hybrid "
+                    f"search updates it, or delete {sidecar.name} to discard it",
+                    file=sys.stderr,
+                )
 
     def refresh_mtime(self, path: str, mtime: float) -> None:
         """Record *mtime* on every chunk of *path*: its content is unchanged (same hash) but its

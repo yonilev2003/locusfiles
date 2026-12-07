@@ -5,7 +5,7 @@ Set `LOCUS_SEARCH_MODE=hybrid` (or `locus query --mode hybrid`) to rank by three
   * meaning: the vector store's nearest chunks, exactly as the default ranking returns them;
   * words: BM25 over the chunk text and the words of the file's path (the lexical sidecar,
     `ingest/lexical.py`), so a question that uses a file's own words or names it finds it;
-  * file names: a file whose name the question spells out ("claims ledger" and `claims-ledger.md`) is lifted.
+  * file names: a file whose name the question spells out ("expense register" and `expense-register.md`) is lifted.
 
 The rankings are combined by reciprocal rank (each leg adds weight / (30 + rank) to a chunk), so no score has to be
 comparable with another. When the question asks for "the latest" or "the newest" of something, the best few files
@@ -19,9 +19,13 @@ meaning-only ranking (the word index has no time filter), and so does one whose 
 build lacks FTS5, or the sidecar cannot be written): the search says nothing different and a line goes to stderr.
 
 The sidecar (`<data_dir>/<collection>.lexical.sqlite`, mode 0600) holds a second copy of the indexed text. It is built
-from the vector store on first use (a few seconds per ten thousand chunks) and rebuilt for the files that changed
-after any write the store records. It is not written by `locus index`, `watch` or the freshness pass, and nothing
-removes it when a file is forgotten; deleting the file is how to discard it (it is rebuilt by the next hybrid search).
+from the vector store on first use (a few seconds per ten thousand chunks) and brought level with the store, for the
+files that changed, after any write the store records. Text that `locus index`, `watch` or the freshness pass adds or
+changes reaches it only at the next hybrid search. Text that leaves the store does not wait: when a file is forgotten
+(pruned, deleted, emptied, or found to hold a credential) or its chunks are replaced, the store also removes that
+file's rows from the sidecar, if the sidecar exists, best effort (`ingest/store.py`, `delete_path`): a busy or
+unreadable sidecar costs one line on stderr and the next hybrid search removes the rows. Deleting the file discards the
+whole sidecar (the next hybrid search rebuilds it).
 """
 
 from __future__ import annotations

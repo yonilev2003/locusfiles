@@ -552,9 +552,11 @@ live.
 A search ranks the stored chunks by meaning: the vector store's nearest chunks to your question. That is the default
 and it has not changed.
 
-`LOCUS_SEARCH_MODE=hybrid` (or `locus query --mode hybrid`) adds two more signals and combines the three by reciprocal
-rank: the words of each chunk and of its file path (BM25), and the file's own name when your question spells it out
-("claims ledger" finds `claims-ledger.md`). When the question asks for "the latest" or "the newest" (or the Hebrew
+`LOCUS_SEARCH_MODE=hybrid` (or `locus query --mode hybrid`) adds two more signals to meaning and combines the three by
+reciprocal rank. The environment setting applies to every way of searching: the MCP `locus_search` tool, the `search`
+tool the ChatGPT connector uses, the local API and `locus query` (with or without `--json`); the flag is for one query.
+The two added signals are the words of each chunk and of its file path (BM25), and the file's own name when your
+question spells it out ("expense register" finds `expense-register.md`). When the question asks for "the latest" or "the newest" (or the Hebrew
 equivalents) of something, the best few matching files come newest first, by the date in the file name when it has
 one, else by the day it was modified; it reorders what the search already found and cannot find the newest file of a
 kind the question's words do not match. A search with a date window or `order=modified_desc` always uses the default
@@ -567,20 +569,25 @@ What it costs: the first hybrid search builds a word index from the index you al
 `<collection>.lexical.sqlite` next to it (mode 0600 on macOS and Linux; 10 to 13 seconds for 21,000 chunks on the
 machine we tried it on), and each new process checks that file against the index before its first hybrid search
 (about 3 seconds at that size: `locus serve` does it at start, a one-shot `locus query --mode hybrid` pays it every
-time). A search took about 35 ms instead of about 5 ms at 21,000 chunks. **That file is a second copy of the text of
-your chunks**, so everything said below about the index applies to it. Nothing removes it when a file or folder
-leaves the index: it is brought level with the index only by the next hybrid search. Delete the file to discard it at
-once (the next hybrid search builds it again), or use the default ranking and delete it for good.
+time). Ranking one search took about 35 ms instead of about 5 ms at 21,000 chunks, with the question already turned
+into a vector (embedding it costs the same in both and is not in those figures). **That file is a second copy of the
+text of your chunks**, so everything said below about the index applies to it. Text that `locus index` or `locus watch`
+adds or changes reaches it only at the next hybrid search. Text that leaves the index does not wait: when a file is
+pruned, deleted, turns out empty or is found to hold a credential, or when its chunks are replaced, its rows are also
+removed from the word index at that moment, if the file exists. That removal is best effort: if the word index is busy
+or unreadable, one line goes to stderr and the next hybrid search removes the rows. Delete the file to discard the whole
+word index at once (the next hybrid search builds it again), or keep the default ranking and delete it for good.
 
 What was measured, on small sets, with the local embedder, in one night, by us. On nine questions about a private
 folder of 910 files (is the expected file among the first five results): 5 by meaning alone and 8 with hybrid, none
-lost; the constant that weighs the signals was set on those nine, so that number is optimistic. "claims ledger"
-returned the file of that name first, where meaning alone did not return it in the first ten results. "latest handoff
-next session" returned the newest handoff first, where meaning alone returned older ones and not the newest in its
-first ten. Six questions of the form "newest X of a kind" were not answered by either ranking. On the development
-questions of two public test folders: 3 of 5 for both rankings on a folder of RFC texts, and 4 of 7 by meaning against
-6 of 7 with hybrid on a small Hebrew and English office folder. This is not a benchmark result and we make no claim
-beyond it: hybrid stays opt-in until more is measured.
+lost; the constant that weighs the signals was chosen on those nine, so that number is optimistic. A question that
+spelled out one file's name returned that file first with hybrid, where meaning alone did not return it in the first
+ten results, and a "latest" question returned the newest file of its kind first, where meaning alone returned older
+ones and not the newest in its first ten. Six questions of the form "newest X of a kind" were not answered by either
+ranking. On the development questions of two public test folders, which the constant was not chosen on: a folder of RFC
+texts, 3 of 5 for both rankings (the same three), with one right answer that meaning ranked first moved to fifth by
+hybrid; and a small Hebrew and English office folder, 4 of 7 by meaning against 6 of 7 with hybrid. This is not a
+benchmark result and we make no claim beyond it: hybrid stays opt-in until more is measured.
 
 ## Your data on disk, and how to erase it
 
@@ -593,8 +600,8 @@ Linux the code sets the folder to readable by your account only (mode 0700; trie
 checked on a live install); Windows is not verified. The same folder may also hold your policy file (`policy.toml`,
 once you have a rule or an opened folder), the audit log (`audit/`), the pause flag (`PAUSED`), the answer to the
 first-run licence question (`licence-ack`), a note that the one-time upgrade check for closed folders has run
-(`closed-folders.json`), the optional word index of your chunk text (`<collection>.lexical.sqlite`, only after a hybrid
-search: see Ranking above), a random
+(`closed-folders.json`), the optional word index, a second copy of your chunk text (`<collection>.lexical.sqlite`, only after a
+hybrid search: see Ranking above), a random
 8-character computer tag (`device_id`, only if you used the remote connection) and, if you used `locus sync-notion`,
 your Notion access token (`notion_token.json`) and the pages as plaintext Markdown files (`sources/notion/`).
 

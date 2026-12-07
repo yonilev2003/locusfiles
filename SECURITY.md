@@ -58,7 +58,8 @@ described here is welcome.
   tools for folders that hold files from other people. Whether such wording protects the maintainer in law has
   not been reviewed by a lawyer.
 - **The index is readable text.** `~/.locus` holds the text of every indexed chunk, unencrypted, next to the
-  vectors. The code sets it to owner-only (mode 0700) on macOS and Linux; that was tried once on a scratch folder, not
+  vectors (and, once you turn on the optional hybrid ranking, a second copy of that text in a
+  `<collection>.lexical.sqlite` file beside it, with the same protection). The code sets it to owner-only (mode 0700) on macOS and Linux; that was tried once on a scratch folder, not
   checked on a live install, and Windows is not verified. Anything that can read the folder, including backups and
   synced drives, can read the text.
 - **The deny-list works on names and places; a content check catches known shapes only.** It applies to
