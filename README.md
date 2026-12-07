@@ -733,6 +733,8 @@ has already received. See [SECURITY.md](SECURITY.md).
 
 Markdown, text, code, CSV, HTML, PDF, DOCX, PPTX, XLSX, ODS, ODT, RTF, EPUB, IPYNB and subtitle files.
 
+Text files are read as UTF-8 (with or without a byte-order mark) or UTF-16 (with one, or without one when the text is Latin or Hebrew) and, when neither fits, as Hebrew Windows (cp1255) or Western (cp1252) text; Windows (CRLF) and Unix line ends both work, and file, folder and data-folder names in Hebrew or with spaces are fine. A file whose bytes are text in none of these is left out and named in the end-of-run report, not indexed as garbage.
+
 Hidden files and folders (such as `.env` and `.git`) are skipped. A built-in deny-list also refuses
 credentials and key material by name and place: files named like passwords, tokens, secrets, credentials or
 cookies (including browser stores such as `Cookies`, `cookies.sqlite` and `Login Data`), key and certificate files (`.pem`, `.key`, `.p12` and similar), `~/.ssh`, `~/.aws` and similar folders,

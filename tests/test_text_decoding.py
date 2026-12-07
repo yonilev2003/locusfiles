@@ -40,6 +40,28 @@ def test_utf16_without_a_byte_order_mark_is_decoded(tmp_path: Path):
         assert parse_file(path) == text
 
 
+def test_hebrew_in_utf16_without_a_byte_order_mark_is_decoded(tmp_path: Path):
+    """Hebrew has few NUL bytes (a letter is `xx 05`), so the share that gives Latin UTF-16 away never reached a fifth
+    of the file and such a file was skipped as unreadable (found by the Hebrew vault, tests/test_hebrew_vault.py)."""
+    for codec in ("utf-16-le", "utf-16-be"):
+        path = tmp_path / f"{codec}.txt"
+        path.write_bytes(HEBREW.encode(codec))
+        assert parse_file(path) == HEBREW
+    mixed = "סיכום הפגישה: Q4 launch moved to March 3, באחריות נועה. " * 3  # Hebrew with some Latin and digits
+    path = tmp_path / "mixed.txt"
+    path.write_bytes(mixed.encode("utf-16-le"))
+    assert parse_file(path) == mixed
+
+
+def test_the_hebrew_utf16_guess_takes_neither_cp1255_nor_a_blob_for_text(tmp_path: Path):
+    cp1255 = tmp_path / "cp1255.txt"
+    cp1255.write_bytes(HEBREW.encode("cp1255"))
+    assert parse_file(cp1255) == HEBREW  # its letters are 0xE0-0xFA, never 0x05 or 0x00, in every second byte
+    blob = tmp_path / "blob.txt"  # a 0x05 in every second byte, but no Hebrew text: not read
+    blob.write_bytes(bytes(b for pair in zip(range(0x80, 0xFF), [5] * 127, strict=True) for b in pair))
+    assert parse_file(blob) is None
+
+
 def test_bytes_that_are_no_text_in_any_encoding_are_not_read(tmp_path: Path):
     path = tmp_path / "blob.txt"
     path.write_bytes(bytes([0x81, 0x8D, 0x8F, 0x90, 0x9D, 0x01, 0x02, 0x03, 0x04, 0x05]) * 40)

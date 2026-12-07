@@ -7,11 +7,16 @@ README tells a user to do and checks what a user would see:
   install -> doctor -> index the demo folder -> ask one question -> ask again as JSON -> speak MCP over
   stdio like a client does -> pause and resume -> print a client config.
 
+With `--hebrew` it also indexes a Hebrew vault (Hebrew file, folder and data-folder names; CRLF, UTF-8 with a BOM,
+UTF-16 with and without one, cp1255) and asks it in Hebrew from the command line and over MCP, with no encoding
+variables set (scripts/journey_hebrew.py). It is off by default: the nightly run keeps its 17 steps.
+
 Standard library only, so it runs the same on macOS, Linux and Windows. Exit code 0 only if every step passed.
 
   python scripts/user_journey.py                                    # from this checkout's `locusfiles[local]`
   python scripts/user_journey.py --package "locusfiles[local]==0.2.0" --prerelease   # from PyPI
   python scripts/user_journey.py --report journey.json              # also write a machine-readable report
+  python scripts/user_journey.py --hebrew                            # plus the Hebrew vault steps
 
 The real embedding model is used (first run downloads it); `--fresh-model` also ignores any cached copy.
 """
@@ -31,6 +36,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # journey_hebrew.py sits beside this script
 QUESTION = "why did the annual discount change from two months free, and what is the new Solo annual price"
 EXPECT_FILE = "pricing-review"
 TOOLS = {"locus_search", "locus_list_sources", "locus_read_file"}
@@ -280,6 +286,7 @@ def main() -> int:
     ap.add_argument("--python", default="3.12", help="Python for uv tool install")
     ap.add_argument("--vault", default=str(ROOT / "tests" / "fixtures" / "demo-vault"))
     ap.add_argument("--fresh-model", action="store_true", help="ignore cached model files (downloads again)")
+    ap.add_argument("--hebrew", action="store_true", help="also run the Hebrew vault steps (journey_hebrew.py)")
     ap.add_argument("--report", help="write a JSON report here")
     ap.add_argument("--keep", action="store_true", help="keep the temporary directory")
     args = ap.parse_args()
@@ -328,6 +335,10 @@ def main() -> int:
                 record("ask as JSON: every hit has path and chunk", False, f"{exc}: {r.stdout[:120]}", t)
             mcp_stdio(locus, env)
             http_transport(locus, env)
+            if args.hebrew:
+                import journey_hebrew
+
+                journey_hebrew.run_steps([str(locus)], journey_hebrew.clean_env(env), work, record)
             t = time.time()
             run([str(locus), "pause"], env, 60)
             paused = run([str(locus), "query", "pricing", "--json"], env, 120).returncode

@@ -222,6 +222,23 @@ def _hebrew_share(text: str) -> float:
     return sum(1 for ch in letters if "\u05d0" <= ch <= "\u05ea") / len(letters) if letters else 0.0
 
 
+def _hebrew_utf16_without_bom(raw: bytes) -> str | None:
+    """Hebrew text in UTF-16 with no byte-order mark, or None. Every Hebrew letter, point and mark is U+05xx, so the
+    byte that holds the high half of each character is 0x05, and the high half of a space, a digit or a Latin letter
+    is 0x00: in such a file nearly every second byte is one of the two, and a good part of them are 0x05. That is
+    what tells little-endian from big-endian, and it is the only sign there is, because the share of NUL bytes that
+    gives away Latin text in UTF-16 (a fifth of the file) is far lower in Hebrew, where most characters are letters."""
+    if len(raw) < 16:
+        return None
+    for codec, high in (("utf-16-le", raw[1::2]), ("utf-16-be", raw[0::2])):
+        fives = high.count(5)
+        if fives >= 0.4 * len(high) and fives + high.count(0) >= 0.9 * len(high):
+            text = raw.decode(codec, errors="replace")
+            if _looks_sane(text) and _hebrew_share(text) >= 0.5:
+                return text
+    return None
+
+
 def _legacy_decode(raw: bytes) -> str:
     """Text that is neither UTF-8 nor UTF-16 with a byte-order mark: UTF-16 without one, then cp1255 (Hebrew
     Windows) when most of the letters come out Hebrew, else cp1252. Raises UnreadableText when the result does not
@@ -241,6 +258,8 @@ def _legacy_decode(raw: bytes) -> str:
     for text in candidates:
         if _looks_sane(text):
             return text
+    if (guessed := _hebrew_utf16_without_bom(raw)) is not None:
+        return guessed
     raise UnreadableText("legacy")
 
 
