@@ -108,4 +108,81 @@ if it differs between runs. System prompt text is in `harness/run_arm.py` (hashe
 
 ## Addenda
 
-(none yet; each addendum carries its date, the reason, and the hash change it causes)
+Each addendum carries its date, the reason, and the hash change it causes. Addendum 1 follows. Nothing above this
+section was edited; inside it, the only change is this sentence, which replaces the placeholder "(none yet; ...)".
+
+### Addendum 1 (2026-12-07, written before the first scored run)
+
+**Reason.** The scope of the baseline run (task B3), its driver, its arm-health gate and its scoring route were settled
+after the pre-registration commit (`f9ffaa6`) and before any scored run; no scored result existed when they were chosen.
+
+**Hash change.** The SHA-256 of this file was `98be4f42364f76f4cd409a130b7678cf6b69092255d8b070c2f7b189d3d3efa5` when it
+was pre-registered. Its new value and the hashes of the four new files in item 7 are in `PREREG.md`, regenerated with this
+addendum. The five harness files, the question files, the design file, the corpus manifests and the keys that were hashed
+before are unchanged.
+
+1. **Scope of the first pass.** "C1" in the baseline run means `c1-core`, the frozen ten; `c1-v2` (6 dev and 6 held-out
+   questions) is not part of it and waits for a later run. The run list has 136 runs: `c1-core` with arms N, F, L02 and Z
+   (40) and `c2-v2` (8 dev and 8 held-out) with arms N, NB, F, R, L02 and Z (96). NB and R are not run on C1 in this
+   baseline. The cut keeps the first pass inside the night's token budget; it was made before any result existed. The
+   missing first-pass runs are made later under their own dated addendum. Section 2's "Arm Z runs every question on both
+   corpora" is read as: every question of the sets that are in the run. Headline numbers keep section 2's rule: core and
+   held-out questions, with the dev questions shown apart.
+2. **Execution.** One run at a time, by `bench/harness/b3.py`, which calls `run_arm.py` unchanged. The order is stored in
+   `runlist.json`: questions in file order (`c1-core`, then `c2-v2`), the arms of each question shuffled with Python's
+   `random.Random("1207:<question id>")`. Wall time per run is a reported metric, so no two runs overlap; the driver waits
+   between runs while a pause file exists (used around long test jobs on the same machine). `NODE_USE_ENV_PROXY=1` is set
+   for every run so that `npx` reaches the package registry through the session proxy.
+3. **Arm-health gate, reruns and flags.**
+   - The init event of every run must show exactly the tools of the arm: N: Read, Grep, Glob; NB: those plus Bash; Z:
+     none; F: the filesystem server connected, three or more of its tools, nothing else; R: the RAG server connected,
+     `query_documents` listed, nothing else; L02: the Locus server connected, `locus_search` listed, nothing else.
+   - A run that fails the gate, or ends before the arm acted (not complete, no tool call, no answer), is an infrastructure
+     fault (section 3): its files are kept under `void/`, it is rerun once, and both attempts are in `attempts.jsonl`. If
+     the rerun is also a fault it stays as the result (scored 0 and counted); two runs in a row that end that way stop
+     the driver.
+   - A run with `suspect_paths` is voided and rerun once (section 3). A rerun that is again suspect stays in the results,
+     flagged `suspect`, and the report lists it; section 3 is silent on that case.
+   - A completed answer with zero tool calls on N, NB or F is flagged `zero_tool_answer` and reported, not removed. The gate
+     and the flag exist so that a baseline arm which silently lost its tools cannot answer from memory and flatter Locus.
+   - A run that did not finish has no answer on the blind sheet and is scored 0 by `scoresheet.py merge` (section 3).
+4. **Pinned identities.**
+   - L02 is `locus` 0.2.0 (the binary at `/home/user/venvs/l02/bin/locus` prints it) with its local embedder
+     `intfloat/multilingual-e5-small`. Index of C1: 653 files, 13,540 chunks (three files refused for credential-like
+     names, section 6). Index of C2: 31 files, 31 chunks (the scanned PDF has no text layer and is not indexed).
+   - R is `mcp-local-rag` 0.23.4 with its default model `Xenova/all-MiniLM-L6-v2`, pinned in `run_arm.py`. Its index of C2
+     was built with its own `ingest` command: it found 20 files (DOCX 8, Markdown 6, PDF 4, TXT 2); 19 gave chunks (41 in
+     all) and the scanned PDF gave none. It does not read XLSX (7 files), PPTX (4) or CSV (1), so it cannot answer anything
+     that lives only in those 12 files, and the report says so where it matters.
+   - F is `@modelcontextprotocol/server-filesystem` 2.4.2, pinned in `run_arm.py`. Claude Code 2.1.337, model alias `sonnet`,
+     effort `medium`; the model id each run reports is kept in its summary.
+   - `runlist.json` records the versions of Claude Code, Node, Python and the Locus binary, the file and chunk counts of
+     both indexes, the SHA-256 of this file, `PREREG.md`, the design file, the corpus manifests and the question files of
+     the run, and the git commit it was made at.
+5. **Scorers.**
+   - Two model scorers, each a fresh headless session without tools (`claude -p --tools ""`, no settings, no MCP servers),
+     eight items per session, effort `high`, model aliases `opus` and `sonnet`; the model ids they report are stored with
+     their scores. The sheets come from `scoresheet.py` (arm hidden, order shuffled with seed 1207, tool names masked);
+     the prompt is `bench/harness/scorer-prompt.md`; the driver is `bench/harness/score.py`. The key of the frozen ten is
+     read through a derived copy that adds the prefix `C1-` to its ids; the keys themselves are only read.
+   - Both scorers are models and every table says so; the `sonnet` scorer belongs to the same model family as the arms.
+     Disagreements are counted per question set and listed with both scores, never averaged.
+   - Citations (expected paths named in the answer) and the decline check are computed by script from the run summaries and
+     are never shown to a scorer. The decline check is coarser than section 4's wording: a run counts as having searched
+     if its arm is not Z and it made at least one tool call; the report says so.
+   - The 20-item sample for blind human scoring (section 4) is task F7 and is not part of this run's totals.
+6. **Held-out hygiene in code.** `b3.py report` prints per-question rows for dev questions only; for core and held-out
+   questions it prints totals per arm and nothing per question. `score.py` prints counts only. The raw per-run files exist
+   on disk and are stored with the run; per-question core and held-out results are not opened before the LN commit.
+7. **New files, hashed in `PREREG.md`:** `bench/harness/b3.py`, `bench/harness/score.py`, `bench/harness/scorer-prompt.md`
+   and `bench/probe/questions-c2.json` (two probe questions, never scored). Their tests (`tests/test_bench_b3.py`) are not
+   hashed. The five harness files hashed before are unchanged.
+8. **Probes (not results).** Before this addendum the arms were checked on unscored probe questions: NB, F, L02 and Z on
+   the three C1 probes of `bench/probe/questions.json`, R and L02 on the two C2 probes of `bench/probe/questions-c2.json`
+   (arm N had been probed on 2026-12-06). They measure that each arm has its tools and what a run costs in tokens. They
+   are not scored and appear in no result table.
+9. **Disclosure.** On 2026-12-07, before this addendum, a shell command of the session that runs the benchmark, meant to
+   print only the convention header of the answer keys, printed the ten rows of the frozen `c1-core` key to that
+   session's terminal. No question, key or engine setting has been or will be changed on that basis (core questions are
+   never tuned against, section 2). No retrieval, ranking or chunking change is planned in the same block; any later one
+   is aimed at dev questions only and says so in its own addendum.
