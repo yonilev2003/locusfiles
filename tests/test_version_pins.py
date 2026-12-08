@@ -1,5 +1,6 @@
-"""The version has one source (`__version__`); every install pin in the README, server.json and the journey script
-names that same release candidate."""
+"""The version has one source (`__version__`); server.json, the git-tag install examples in the README and the journey
+script's example pin name that same release. The README's PyPI install commands are plain (no pin), so they resolve to
+the latest stable release and a reader never stays on an old one."""
 
 from __future__ import annotations
 
@@ -19,12 +20,14 @@ def test_server_json_names_the_current_version():
     assert all(pkg["version"] == __version__ for pkg in data["packages"])
 
 
-def test_install_pins_in_the_readme_and_the_journey_script_name_the_current_release():
-    for name in ("README.md", "scripts/user_journey.py"):
-        text = (ROOT / name).read_text(encoding="utf-8")
-        pins = re.findall(r"locusfiles(?:\[[a-z-]+\])?==([0-9][0-9a-z.]*)|locusfiles@v([0-9][0-9a-z.]*)", text)
-        pins = [a or b for a, b in pins]
-        assert pins and set(pins) == {__version__}, (name, pins)
+def test_readme_pypi_installs_are_plain_and_every_named_pin_is_the_current_release():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert not re.search(r"locusfiles(?:\[[a-z-]+\])?==", readme), "the README pins a PyPI install"
+    tags = re.findall(r"locusfiles@v([0-9][0-9a-z.]*)", readme)
+    assert tags and set(tags) == {__version__}, ("README git-tag examples", tags)
+    journey = (ROOT / "scripts/user_journey.py").read_text(encoding="utf-8")
+    pins = re.findall(r"locusfiles(?:\[[a-z-]+\])?==([0-9][0-9a-z.]*)", journey)
+    assert pins and set(pins) == {__version__}, ("scripts/user_journey.py", pins)
 
 
 def test_the_changelog_has_a_section_since_the_previous_candidate():

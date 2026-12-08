@@ -33,7 +33,7 @@ A local-first MCP server: it indexes folders you choose on your own computer and
 ## Quick start
 
 ```bash
-uv tool install --python 3.12 "locusfiles[local]==0.2.0"   # about 530 MB, no account, no API key
+uv tool install --python 3.12 "locusfiles[local]"   # about 530 MB, no account, no API key
 locus doctor                                  # every line should say OK; the first run asks one question about commercial use
 locus index ~/Documents/notes                 # start with a small folder; `locus estimate <folder>` shows the size first
 claude mcp add --scope user locus -- "$(command -v locus)" serve
@@ -42,6 +42,8 @@ claude mcp add --scope user locus -- "$(command -v locus)" serve
 Then ask Claude Code: *"Using Locus, what did I decide about pricing?"* Each search result carries the file path and
 the chunk number, so your assistant can cite where an answer came from. Other assistants:
 [Works with](#works-with). Try it first on the bundled [demo folder](#try-it-on-the-demo-folder).
+
+**Tried it?** Whether it worked or stopped, [one short form](https://github.com/yonilev2003/locusfiles/issues/new?template=i-tried-it.yml) tells us what to fix. If it helped, a star on this repository helps others find it.
 
 ## Quick start for non-experts
 
@@ -55,7 +57,7 @@ Tested on one Mac (Apple silicon) and a clean Linux x86_64 container (no MCP cli
 3. **Install Locus** (no account, no API key, about 530 MB in total):
 
    ```bash
-   uv tool install --python 3.12 "locusfiles[local]==0.2.0"
+   uv tool install --python 3.12 "locusfiles[local]"
    ```
 
 4. **Check the install**: `locus doctor`. The first run downloads the embedding model (134 MB). On a slow
@@ -392,7 +394,7 @@ reading of the source on 2026-11-14. Linux was tried inside a container (the tes
 ## Try it on the demo folder
 
 ```text
-$ uv tool install --python 3.12 "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.0"
+$ uv tool install --python 3.12 "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.1"
                                                       # about 530 MB on disk, no account, no API key
 $ locus index tests/fixtures/demo-vault               # from a clone of this repository
 seen=21 indexed=21 skipped=0 removed=0 chunks=22 errors=0
@@ -423,11 +425,11 @@ any FAIL line.
 ## Install
 
 `uv` installs its own Python, so you do not need one first. The command below installs the current release:
-`uv tool install --python 3.12 "locusfiles[local]==0.2.0"`. To install from this repository
-instead, the commands name the release tag `@v0.2.0`, so you get that release and not whatever the default branch
-holds later (`pipx install "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.0"` works if you
+`uv tool install --python 3.12 "locusfiles[local]"`. To install from this repository
+instead, the commands name the release tag `@v0.2.1`, so you get that release and not whatever the default branch
+holds later (`pipx install "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.1"` works if you
 already have Python 3.11 or newer). To run the server without installing it:
-`uvx --from "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.0" locusfiles serve`
+`uvx --from "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.1" locusfiles serve`
 (`locusfiles` is an alias of `locus`).
 
 The `local` extra runs the embedding model with ONNX Runtime. The default model is

@@ -5,6 +5,17 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
 0, a minor release may change behaviour and says so here. The version has one source:
 `__version__` in `src/locus/__init__.py`.
 
+## [0.2.1] - unreleased
+
+The release date is added when the `v0.2.1` tag publishes it. Update with `uv tool upgrade locusfiles` (or
+`pipx upgrade locusfiles`), then restart your AI app.
+
+- Windows: the remote audit log (tunnel and relay modes) no longer fails on every request. It called `os.fchmod`, which
+  does not exist on Windows before Python 3.13.
+- Windows and any redirected output: `locus query`, `sources`, `read` and the other text commands write UTF-8 and replace
+  a character the stream cannot encode, so Hebrew paths and text no longer stop a command with `UnicodeEncodeError`
+  under a cp1252 console. `locus serve` is unchanged (its stdout carries only the protocol).
+
 ## [0.2.0] - 2026-12-05
 
 Update an existing install with
