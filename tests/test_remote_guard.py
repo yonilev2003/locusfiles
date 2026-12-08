@@ -454,3 +454,14 @@ def test_the_remote_tools_are_the_read_only_ones_and_the_two_local_tools_are_apa
         rg.REMOTE_TOOLS
     )
     assert Path(rg.__file__).read_text().count("from .api") == 0 and "import api" not in Path(rg.__file__).read_text()
+
+
+def test_the_audit_log_is_written_where_os_fchmod_does_not_exist(tmp_path, monkeypatch):
+    """Windows before Python 3.13 has no os.fchmod: the audit line must still be written (and never raise)."""
+    monkeypatch.delattr(os, "fchmod", raising=False)
+    log = rg.AuditLog(tmp_path, wall_clock=lambda: 1_700_000_000)
+    log.write(
+        http="POST", method="tools/call", tool="locus_search", status=200, results=1, bytes_returned=5, paths=["/a.md"]
+    )
+    (target,) = (tmp_path / "audit").glob("remote-*.jsonl")
+    assert json.loads(target.read_text())["tool"] == "locus_search"
