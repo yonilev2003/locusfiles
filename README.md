@@ -43,6 +43,8 @@ Then ask Claude Code: *"Using Locus, what did I decide about pricing?"* Each sea
 the chunk number, so your assistant can cite where an answer came from. Other assistants:
 [Works with](#works-with). Try it first on the bundled [demo folder](#try-it-on-the-demo-folder).
 
+**Tried it?** Whether it worked or stopped, [one short form](https://github.com/yonilev2003/locusfiles/issues/new?template=i-tried-it.yml) tells us what to fix. If it helped, a star on this repository helps others find it.
+
 ## Quick start for non-experts
 
 Tested on one Mac (Apple silicon) and a clean Linux x86_64 container (no MCP client session there); Windows is not verified.
