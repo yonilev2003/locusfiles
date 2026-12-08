@@ -829,3 +829,46 @@ def test_the_returned_helper_counts_paths_and_characters_only():
     assert team_grant._returned(SimpleNamespace(paths=["/x"])) == (["/x"], 0)
     assert team_grant._returned(SimpleNamespace(path="/y", text="four")) == (["/y"], 4)
     assert team_grant._returned(None) == ([], 0)
+
+
+# --- the golden vector: signed by the site's TypeScript, verified here ------------------------------------------------
+
+VECTOR_PATH = Path(__file__).parent / "fixtures" / "team" / "grant-vector-v1.json"
+
+
+def _vector_verifier(vector: dict, *, ids=()) -> GrantVerifier:
+    cache = RevocationCache()
+    cache.update(ids, vector["now"])
+    keys = (relay_signing.parse_public_key(vector["public_key"]),)
+    return GrantVerifier(node_id=vector["node_id"], keys=keys, revocations=cache)
+
+
+def test_golden_vector_a_token_signed_by_the_control_plane_verifies_here():
+    vector = json.loads(VECTOR_PATH.read_text(encoding="utf-8"))
+    verdict = _vector_verifier(vector).check(vector["token"], now=vector["now"], op="search")
+    assert verdict.ok, verdict.reason
+    grant, expect = verdict.grant, vector["expect"]
+    assert grant.grant_id == expect["grant_id"] and grant.grantee == expect["grantee"]
+    assert list(grant.folders) == expect["folders"] and sorted(grant.ops) == sorted(expect["ops"])
+    assert grant.iat == expect["iat"] and grant.exp == expect["exp"] and grant.kid == vector["kid"]
+    assert grant.audience == vector["node_id"]
+
+
+def test_golden_vector_the_signing_message_matches_the_one_the_site_signed():
+    vector = json.loads(VECTOR_PATH.read_text(encoding="utf-8"))
+    assert team_grant.signing_message(vector["kid"], vector["body"]) == vector["signing_message"].encode()
+
+
+def test_golden_vector_negative_controls_the_same_token_fails_when_anything_moves():
+    vector = json.loads(VECTOR_PATH.read_text(encoding="utf-8"))
+    verifier = _vector_verifier(vector)
+    assert not verifier.check(vector["token"], now=vector["now"] + 400).ok  # past its five minutes
+    keys = (relay_signing.parse_public_key(vector["public_key"]),)
+    wrong_node = GrantVerifier(node_id="node-other", keys=keys, revocations=verifier.revocations)
+    assert wrong_node.check(vector["token"], now=vector["now"]).reason == "granted for another computer"
+    revoked = _vector_verifier(vector, ids=[vector["expect"]["grant_id"]])
+    assert revoked.check(vector["token"], now=vector["now"]).public_text == ENDED_REFUSAL
+    outer = json.loads(base64.urlsafe_b64decode(vector["token"] + "=="))
+    outer["body"] = outer["body"].replace("fld_plans", "fld_other")
+    forged = _b64(json.dumps(outer).encode())
+    assert verifier.check(forged, now=vector["now"]).reason == "bad signature"

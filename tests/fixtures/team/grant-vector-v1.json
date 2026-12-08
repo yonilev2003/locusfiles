@@ -1,0 +1,25 @@
+{
+  "description": "Golden vector for team grants (ADR-081). The control plane (locus-web/lib/team-grant.ts) signs, the engine (src/locus/team_grant.py) verifies; both test suites check this file. Public key and signature only.",
+  "public_key": "uuwVTMG__4b5pDT-ttYTIb_EtC5kdSOm5-t5c8JKJsE",
+  "kid": "bc2e28c1d794d111",
+  "node_id": "node-vector",
+  "now": 1800000010,
+  "body": "{\"grant_id\":\"grant-vector-1\",\"grantee\":\"maya\",\"audience\":\"node-vector\",\"folders\":[\"fld_shared\",\"fld_plans\"],\"ops\":[\"search\",\"list_sources\",\"read_file\"],\"iat\":1800000000,\"exp\":1800000300}",
+  "signing_message": "locus-team-grant/v1\nbc2e28c1d794d111\n39ea63b3df4026197e68f11ed682cfc0ed0735b742a53a1a02c6472a468fd037",
+  "token": "eyJ2IjoxLCJhbGciOiJFZDI1NTE5Iiwia2lkIjoiYmMyZTI4YzFkNzk0ZDExMSIsImJvZHkiOiJ7XCJncmFudF9pZFwiOlwiZ3JhbnQtdmVjdG9yLTFcIixcImdyYW50ZWVcIjpcIm1heWFcIixcImF1ZGllbmNlXCI6XCJub2RlLXZlY3RvclwiLFwiZm9sZGVyc1wiOltcImZsZF9zaGFyZWRcIixcImZsZF9wbGFuc1wiXSxcIm9wc1wiOltcInNlYXJjaFwiLFwibGlzdF9zb3VyY2VzXCIsXCJyZWFkX2ZpbGVcIl0sXCJpYXRcIjoxODAwMDAwMDAwLFwiZXhwXCI6MTgwMDAwMDMwMH0iLCJzaWciOiJNR0lzQmNpc2loNE1iMnRpTUpsaWthaTFzNTZtck5MZ3UxbEJWS2JRX09MeS1mSkpfN3NkYmowV3lxaFRlQ2ZUZm5fVEF4SFZhVjdsTHM1cWlwdlFCUSJ9",
+  "expect": {
+    "grant_id": "grant-vector-1",
+    "grantee": "maya",
+    "folders": [
+      "fld_shared",
+      "fld_plans"
+    ],
+    "ops": [
+      "search",
+      "list_sources",
+      "read_file"
+    ],
+    "iat": 1800000000,
+    "exp": 1800000300
+  }
+}
