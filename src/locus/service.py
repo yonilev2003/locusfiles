@@ -206,16 +206,27 @@ class Engine:
 
     def __init__(self, components: Components | None = None) -> None:
         self._open = components or _open_default
-        self._opened: tuple[Embedder, VectorStore, Settings] | None = None
+        self._opened: list[tuple[Embedder, VectorStore, Settings]] = []  # shared with every scoped twin
         self._open_lock = threading.Lock()
         self._busy = threading.Lock()
+        self._scope: Any = None  # team grants: the folders one grantee may reach (team_grant.Scope); None = the owner
+
+    def scoped(self, scope: Any) -> Engine:
+        """A twin of this engine that answers only for *scope* (a `team_grant.Scope`): the same open index, embedder and
+        lock, but every path is decided by the folder rules AND the scope, nothing is counted or named outside it, the
+        index-on-demand step does not run (its note carries counts of the whole index) and `health` is not offered.
+        A path outside the scope gets the answer a path that is not indexed gets."""
+        twin = Engine.__new__(Engine)
+        twin.__dict__.update(self.__dict__)
+        twin._scope = scope
+        return twin
 
     def _components(self) -> tuple[Embedder, VectorStore, Settings]:
-        if self._opened is None:
+        if not self._opened:
             with self._open_lock:
-                if self._opened is None:  # not opened by another thread while this one waited
-                    self._opened = self._open()
-        return self._opened
+                if not self._opened:  # not opened by another thread while this one waited
+                    self._opened.append(self._open())
+        return self._opened[0]
 
     def warm_up(self) -> None:
         """Open the index and run one throwaway query now, so the first request does not pay for the model load.
@@ -270,8 +281,10 @@ class Engine:
             time_kwargs["modified_before"] = before_ts
         with self._busy:
             embedder, store, settings = self._components()
-            guard = _gate(settings)
-            fresh = freshen_for_serve(embedder, store, settings) if freshen else None
+            guard = _gate(settings, self._scope)
+            fresh = freshen_for_serve(embedder, store, settings) if freshen and self._scope is None else None
+            if self._scope is not None and not path_prefix:
+                path_prefix = self._scope.single_root  # one shared folder: ask the index for that folder only
             more_files = False
             if query is None:
                 try:
@@ -300,6 +313,8 @@ class Engine:
                     hits, hidden = visible_collapsed_hits(guard, fetch, k)
                 except Exception as exc:  # noqa: BLE001
                     raise _index_error(exc) from exc
+            if self._scope is not None:
+                hidden = 0  # a grantee is never told how much lies outside the grant
             note = None
             if not hits:
                 note = _no_hits_note(store, path_prefix, timed=bool(time_kwargs))
@@ -325,15 +340,17 @@ class Engine:
             raise ServiceError("invalid_request", f"limit must be 1 to {MAX_SOURCES_LIMIT}.")
         with self._busy:
             embedder, store, settings = self._components()
-            guard = _gate(settings)
-            fresh = freshen_for_serve(embedder, store, settings) if freshen else None
+            guard = _gate(settings, self._scope)
+            fresh = freshen_for_serve(embedder, store, settings) if freshen and self._scope is None else None
             try:
                 all_paths, hidden = guard.visible(store.list_paths())  # hidden rows are neither listed nor counted
             except Exception as exc:  # noqa: BLE001
                 raise _index_error(exc) from exc
         paths = [p for p in all_paths if _under(p, path_prefix)] if path_prefix else all_paths
         note = None
-        if not all_paths and not hidden:
+        if not all_paths and self._scope is not None:
+            note = "No file is shared with this access."
+        elif not all_paths and not hidden:
             note = "Nothing is indexed yet. Run `locus index <folder>`."
         elif not paths and all_paths:
             note = "No indexed file is inside this folder. path_prefix must be an absolute folder path."
@@ -362,9 +379,11 @@ class Engine:
             raise ServiceError("invalid_request", f"max_chars must be {MIN_READ_CHARS} to {MAX_READ_CHARS}.")
         with self._busy:
             _, store, settings = self._components()
-            guard = _gate(settings)
+            guard = _gate(settings, self._scope)
             try:
                 indexed = store.list_paths()
+                if self._scope is not None:  # a file outside the grant is not an indexed file, whatever its name
+                    indexed = [p for p in indexed if guard.allowed(p)]
             except Exception as exc:  # noqa: BLE001
                 raise _index_error(exc) from exc
             if path not in set(indexed):
@@ -434,6 +453,8 @@ class Engine:
 
     def health(self) -> Health:
         """The index opens and answers: the engine version, embedder, collection, and file and chunk counts."""
+        if self._scope is not None:  # the counts are the whole index's: not for a grantee
+            raise ServiceError("invalid_request", "That is not available with this access.")
         with self._busy:
             embedder, store, settings = self._components()
             try:
@@ -449,12 +470,18 @@ class Engine:
         )
 
 
-def _gate(settings: Settings) -> restrictions.Guard:
-    """The folder rules for this call, or the refusal: paused, or a policy file that cannot be read."""
+def _gate(settings: Settings, scope: Any = None) -> Any:
+    """The folder rules for this call, or the refusal: paused, or a policy file that cannot be read. With a team grant's
+    *scope* the guard is narrowed to it (team_grant.ScopedGuard)."""
     try:
-        return restrictions.open_gate(restrictions.data_dir_of(settings))
+        guard = restrictions.open_gate(restrictions.data_dir_of(settings))
     except restrictions.Refused as refused:
         raise ServiceError(refused.code, refused.text) from None
+    if scope is None:
+        return guard
+    from .core.team_scope import ScopedGuard
+
+    return ScopedGuard(guard, scope)
 
 
 def _index_error(exc: Exception) -> ServiceError:

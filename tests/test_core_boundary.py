@@ -32,6 +32,7 @@ ADAPTERS = {
     "locus.remote_doctor",
     "locus.relay_key",
     "locus.relay_signing",
+    "locus.team_grant",  # the team-grant verifier (Ed25519, like relay_signing); its folder side is core/team_scope
     "locus.support",  # the hosted support and account tools
 }
 SEPARATE = ("locus.tidy",)  # the file-tidying package: not search, not core, not an adapter
