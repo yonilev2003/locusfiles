@@ -252,20 +252,22 @@ def p06() -> None:
             variants = {"short-8.3-name": buf.value}
         else:
             variants = {}
-        variants.update({"extended-prefix": "\\\\?\\" + str(dl), "trailing-dot": str(dl) + ".", "dot-dot-segment": str(HOME / "x" / ".." / "Downloads")})
+        variants.update({"extended-prefix": "\\\\?\\" + str(dl), "trailing-dot": str(dl) + ".", "dot-dot-segment": str(HOME / "x" / ".." / "Downloads"),
+                         "loopback-share": "\\\\localhost\\" + str(dl)[0] + "$" + str(dl)[2:]})
         (HOME / "x").mkdir(exist_ok=True)
         for name, v in variants.items():
             dv = data_dir("closed-" + name)
             code, stats, text = index(v, dv)
             got = [p for p in sources(dv) if "dl-secret" in p]
-            rec(f"P06d-downloads-{name}", "ok" if code == 2 and not got else "FAIL", f"{v[:60]}: exit {code} (2 expected), indexed: {bool(got)}")
+            ok = code == 2 and not got
+            rec(f"P06d-downloads-{name}", "ok" if ok else ("FAIL" if got else "differs"),
+                f"{v[:70]}: exit {code} (2 expected), Downloads file indexed: {bool(got)}" + ("" if ok else f"; stats {stats}; output tail {text[-350:]!r}"))
 
 
 @probe("P07-read-outside-the-index")
 def p07() -> None:
     root = BASE / "tree-read"
     inside = mk(root / "Inside.txt", "indexed text")
-    other = mk(root / "not-indexed-later.txt", CANARY + " created after indexing")
     d = data_dir("read")
     index(root, d, "--yes")
     mk(root / "created-after.txt", CANARY + " later")
@@ -276,7 +278,10 @@ def p07() -> None:
     exact = listed[0]
     code, _ = read_exit(exact, d)
     rec("P07a-read-exact-path", "ok" if code == 0 else "differs", f"read the exact path as printed: exit {code}")
-    variants = {"later-file": str(root / "created-after.txt")}
+    outside_file = mk(BASE / "outside-read" / "never-indexed.txt", CANARY + " never indexed")
+    variants = {"outside-file": str(outside_file)}
+    code_later, text_later = read_exit(str(root / "created-after.txt"), d)
+    rec("P07c-read-file-added-after-indexing", "info", f"a file added to the indexed folder after the run, read at once: exit {code_later} (0 = the freshness step indexed it first, 4 = refused)")
     if exact != exact.swapcase():
         variants["other-case"] = exact.swapcase()
     if IS_WIN:
@@ -329,6 +334,39 @@ def p09() -> None:
     rec("P09-long-path", "ok" if "deep.txt" in names else "differs", f"path of {len(str(deep / 'deep.txt'))} characters: exit {code}, stats {stats}, indexed {names}")
 
 
+@probe("P09b-long-path-switch-off")
+def p09b() -> None:
+    if not IS_WIN:
+        rec("P09b-long-path-switch-off", "skip", "Windows only")
+        return
+    import winreg  # type: ignore[import-not-found]
+    key = r"SYSTEM\CurrentControlSet\Control\FileSystem"
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as k:
+            before = winreg.QueryValueEx(k, "LongPathsEnabled")[0]
+            winreg.SetValueEx(k, "LongPathsEnabled", 0, winreg.REG_DWORD, 0)
+    except OSError as exc:
+        rec("P09b-long-path-switch-off", "skip", f"cannot change the setting ({exc})")
+        return
+    try:
+        tree = BASE / "tree-long-off"
+        deep = tree
+        while len(str(deep)) < 300:
+            deep = deep / ("segment-" + "y" * 30)
+        os.makedirs(long(deep), exist_ok=True)
+        with open(long(deep / "deep.txt"), "w", encoding="utf-8") as fh:
+            fh.write("a file at a path longer than 260 characters, with the Windows switch off")
+        mk(tree / "short.txt")
+        d = data_dir("long-off")
+        code, stats, text = index(tree, d, "--yes")
+        names = sorted(Path(p).name for p in sources(d))
+        rec("P09b-long-path-switch-off", "ok" if "short.txt" in names and code in (0, 1) else "FAIL",
+            f"LongPathsEnabled was {before}, set to 0: exit {code}, stats {stats}, indexed {names}; the long file {'was' if 'deep.txt' in names else 'was NOT'} indexed; output tail {text[-250:]!r}")
+    finally:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key, 0, winreg.KEY_SET_VALUE) as k:
+            winreg.SetValueEx(k, "LongPathsEnabled", 0, winreg.REG_DWORD, before)
+
+
 @probe("P10-file-locked-by-another-program")
 def p10() -> None:
     if not IS_WIN:
@@ -374,24 +412,23 @@ def p11() -> None:
 
 @probe("P12-policy-file-path-quoting")
 def p12() -> None:
+    tree = BASE / "tree-policy"
+    mk(tree / "keep.txt")
+    deny = BASE / "tree-policy-deny"
+    mk(deny / "x.txt", CANARY + " denied")
     d = data_dir("policy")
-    bad_dir = BASE / "deny-me"
-    mk(bad_dir / "x.txt")
-    results = {}
-    variants = {"double-quoted-native": f'[deny]\npaths = ["{bad_dir}"]\n', "single-quoted-native": f"[deny]\npaths = ['{bad_dir}']\n",
-                "forward-slashes": f'[deny]\npaths = ["{str(bad_dir).replace(chr(92), "/")}"]\n'}
+    index(tree, d, "--yes")
+    native = str(deny)
+    variants = {"double-quoted-native": f'[deny]\npaths = ["{native}"]\n', "single-quoted-native": f"[deny]\npaths = ['{native}']\n",
+                "forward-slashes": f'[deny]\npaths = ["{native.replace(chr(92), "/")}"]\n', "home-relative": '[deny]\npaths = ["~/nothing-here"]\n'}
+    got = {}
     for name, body in variants.items():
         (d / "policy.toml").write_text(body, encoding="utf-8")
         cp = loc(["sources", "--json"], d)
-        results[name] = cp.returncode
+        got[name] = (cp.returncode, out(cp).strip().splitlines()[0][:170] if cp.returncode else "")
     (d / "policy.toml").unlink()
-    note = "a native Windows path inside a double-quoted TOML string is a syntax error; the message is what the user sees" if IS_WIN else "no backslashes here"
-    cp = None
-    if IS_WIN:
-        (d / "policy.toml").write_text(variants["double-quoted-native"], encoding="utf-8")
-        cp = loc(["doctor"], d)
-        (d / "policy.toml").unlink()
-    rec("P12-policy-file-path-quoting", "info", f"exit codes by spelling {results}; {note}" + (f"; doctor says: {out(cp)[-300:]!r}" if cp else ""))
+    ok = all(c == 0 for n, (c, _) in got.items() if n != "double-quoted-native") if IS_WIN else True
+    rec("P12-policy-file-path-quoting", "ok" if ok else "differs", f"exit code and first line of the message by spelling: {got}")
 
 
 @probe("P13-output-encoding")
@@ -466,6 +503,20 @@ def p16() -> None:
             proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
             proc.kill()
+
+
+@probe("P18-quickstart-end-to-end")
+def p18() -> None:
+    demo = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "demo-vault"
+    if not demo.is_dir():
+        rec("P18-quickstart-end-to-end", "skip", "the demo folder is not in this checkout")
+        return
+    d = data_dir("quickstart")
+    cp = loc(["quickstart", str(demo), "--client", "claude-desktop", "--write", "-y"], d, timeout=900)
+    text = out(cp)
+    steps = re.findall(r"^(\d)/5 (\w+)", text, re.M)
+    last = text.strip().splitlines()[-1][:140] if text.strip() else ""
+    rec("P18-quickstart-end-to-end", "ok" if cp.returncode == 0 else "differs", f"exit {cp.returncode}, steps {steps}, last line {last!r}")
 
 
 def main() -> int:
