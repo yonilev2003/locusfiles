@@ -144,6 +144,7 @@ _LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 HOSTED_ENABLE_ENV = "LOCUS_ENABLE_HOSTED"
 NOTION_ENABLE_ENV = "LOCUS_ENABLE_NOTION"
 HARD_LINKS_ENV = "LOCUS_ALLOW_HARD_LINKS"  # index files that have more than one hard link (skipped by default)
+ONLINE_ONLY_ENV = "LOCUS_INCLUDE_ONLINE_ONLY"  # read cloud-only files, which downloads them (skipped by default)
 TEST_EMBEDDER_ENV = "LOCUS_ALLOW_TEST_EMBEDDER"  # test-only: allows LOCUS_EMBEDDER=hash (tests/conftest.py sets it)
 _ON = frozenset({"1", "true", "yes", "on"})
 
