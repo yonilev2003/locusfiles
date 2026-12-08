@@ -25,7 +25,7 @@ from pathlib import Path
 
 from ..config import SKIP_DIRS, Settings
 from ..policy import Matcher
-from .indexer import SkipHook, not_indexable
+from .indexer import SkipHook, is_junction, not_indexable
 
 # () is the start of a folder. ((0, "b.md"),) is the file b.md of this folder. ((1, "sub"), (0, "b.md")) is the file
 # b.md of the subfolder sub. ((1, "sub"),) is the start of sub. Files come before subfolders at every level.
@@ -148,7 +148,7 @@ class StatScan:
         if name in SKIP_DIRS or name.startswith("."):
             return False
         try:
-            if entry.is_symlink():  # os.walk lists a symlinked folder but never enters it
+            if entry.is_symlink() or is_junction(entry.path):  # os.walk lists a linked folder but never enters it
                 return False
         except OSError:
             return False
