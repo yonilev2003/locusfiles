@@ -124,6 +124,33 @@ def online_only(st: os.stat_result) -> bool:
     )
 
 
+_IO_REPARSE_TAG_MOUNT_POINT = (
+    0xA0000003  # junctions and volume mount points (the stat module has the name only on Windows)
+)
+
+
+def _on_windows() -> bool:
+    return os.name == "nt"
+
+
+def is_junction(path: str | os.PathLike[str]) -> bool:
+    """True for a Windows directory junction or volume mount point.
+
+    os.walk and scandir leave only a true symlink alone; a junction looks like a plain folder, so without this check a
+    junction inside an indexed folder (made by anyone who can write there) takes the walk, and the index, to wherever it
+    points: another user's folder, Downloads, anything on the disk. Found by a probe on a GitHub Windows runner
+    (2026-12-08), on Python 3.11 and 3.12 alike. Never true elsewhere."""
+    if not _on_windows():
+        return False
+    isjunction = getattr(os.path, "isjunction", None)  # Python 3.12 and later
+    if isjunction is not None:
+        return bool(isjunction(path))
+    try:
+        return getattr(os.lstat(path), "st_reparse_tag", 0) == _IO_REPARSE_TAG_MOUNT_POINT
+    except OSError:
+        return False
+
+
 def not_indexable(st: os.stat_result) -> str | None:
     """Why a file with this stat result must not be opened for indexing (a SKIP_REASONS name), or None.
 
@@ -287,6 +314,8 @@ def iter_files(
                 skip("skipped_dir", Path(dirpath) / d)
             elif d.startswith("."):
                 skip("hidden_dir", Path(dirpath) / d)
+            elif is_junction(Path(dirpath) / d):
+                skip("symlink", Path(dirpath) / d)  # a junction is a link: never followed, like a symlink
             else:
                 kept.append(d)
         dirnames[:] = kept
