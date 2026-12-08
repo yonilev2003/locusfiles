@@ -187,7 +187,7 @@ def p03() -> None:
 def p04() -> None:
     root, outside = BASE / "tree-link", BASE / "outside-link"
     mk(root / "inside.txt")
-    mk(outside / "secret-outside.txt", CANARY + " via link")
+    mk(outside / "notes-outside.txt", CANARY + " via link")
     kind = "junction" if IS_WIN else "symlink"
     if not junction(root / "link", outside):
         rec("P04-link-to-outside", "skip", f"cannot create a {kind} here")
@@ -195,7 +195,7 @@ def p04() -> None:
     d = data_dir("link")
     code, stats, text = index(root, d, "--yes")
     got = sources(d)
-    leaked = [p for p in got if "secret-outside" in p]
+    leaked = [p for p in got if "notes-outside" in p]
     status = "FAIL" if leaked else "ok"
     rd = ""
     if leaked:
@@ -207,7 +207,7 @@ def p04() -> None:
 def p05() -> None:
     root, outside = BASE / "tree-flink", BASE / "outside-flink"
     mk(root / "inside.txt")
-    secret = mk(outside / "secret-file.txt", CANARY + " via file link")
+    secret = mk(outside / "notes-file.txt", CANARY + " via file link")
     try:
         os.symlink(secret, root / "linked.txt")
     except OSError as exc:
@@ -216,17 +216,17 @@ def p05() -> None:
     d = data_dir("flink")
     code, stats, text = index(root, d, "--yes")
     got = sources(d)
-    leaked = [p for p in got if p.endswith("linked.txt") or "secret-file" in p]
+    leaked = [p for p in got if p.endswith("linked.txt") or "notes-file" in p]
     rec("P05-symlink-file-to-outside", "FAIL" if leaked else "ok", f"exit {code}, stats {stats}, indexed through the link: {bool(leaked)}")
 
 
 @probe("P06-closed-folder-direct-and-aliased")
 def p06() -> None:
     dl = HOME / "Downloads"
-    mk(dl / "dl-secret.txt", CANARY + " downloads")
+    mk(dl / "dl-notes.txt", CANARY + " downloads")
     d = data_dir("closed")
     code, stats, text = index(dl, d)  # no --yes: Downloads is closed, so this must stop and ask
-    got = [p for p in sources(d) if "dl-secret" in p]
+    got = [p for p in sources(d) if "dl-notes" in p]
     rec("P06a-downloads-direct", "ok" if code == 2 and not got else "FAIL", f"locus index Downloads without --yes: exit {code} (2 expected), indexed: {bool(got)}")
     root = BASE / "tree-alias"
     mk(root / "inside.txt")
@@ -235,13 +235,13 @@ def p06() -> None:
     else:
         d2 = data_dir("closed-alias")
         code, stats, text = index(root, d2, "--yes")
-        leaked = [p for p in sources(d2) if "dl-secret" in p]
+        leaked = [p for p in sources(d2) if "dl-notes" in p]
         rec("P06b-downloads-via-alias", "FAIL" if leaked else "ok", f"a link inside an indexed folder that points at Downloads: exit {code}, stats {stats}, Downloads file indexed: {bool(leaked)}")
     probe_case = HOME / "downloads"
     if probe_case.exists() and probe_case.samefile(dl) and str(probe_case) != str(dl):
         d3 = data_dir("closed-case")
         code, stats, text = index(probe_case, d3)
-        got = [p for p in sources(d3) if "dl-secret" in p]
+        got = [p for p in sources(d3) if "dl-notes" in p]
         rec("P06c-downloads-other-case", "ok" if code == 2 and not got else "FAIL", f"lower-case spelling of Downloads without --yes: exit {code} (2 expected), indexed: {bool(got)}")
     else:
         rec("P06c-downloads-other-case", "skip", "this file system is case-sensitive (a different folder, not an alias)")
@@ -258,7 +258,7 @@ def p06() -> None:
         for name, v in variants.items():
             dv = data_dir("closed-" + name)
             code, stats, text = index(v, dv)
-            got = [p for p in sources(dv) if "dl-secret" in p]
+            got = [p for p in sources(dv) if "dl-notes" in p]
             ok = code == 2 and not got
             rec(f"P06d-downloads-{name}", "ok" if ok else ("FAIL" if got else "differs"),
                 f"{v[:70]}: exit {code} (2 expected), Downloads file indexed: {bool(got)}" + ("" if ok else f"; stats {stats}; output tail {text[-350:]!r}"))
@@ -402,12 +402,15 @@ def p11() -> None:
     tree = BASE / "tree-cloud"
     mk(tree / "normal.txt")
     flagged = mk(tree / "flagged-recall.txt", "a file marked as 'recall on data access' (the OneDrive placeholder attribute)")
-    FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS = 0x00400000
-    ok = ctypes.windll.kernel32.SetFileAttributesW(str(flagged), 0x80 | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS)
+    # Windows lets a program set OFFLINE but ignores the RECALL_* bits (only cloud providers can set those), so the probe
+    # sets OFFLINE and reads the attributes back to say which bits stuck.
+    ctypes.windll.kernel32.SetFileAttributesW(str(flagged), 0x80 | 0x00001000 | 0x00400000)
+    stuck = ctypes.windll.kernel32.GetFileAttributesW(str(flagged))
+    ok = bool(stuck & 0x1000)
     d = data_dir("cloud")
     code, stats, text = index(tree, d, "--yes")
     names = sorted(Path(p).name for p in sources(d))
-    rec("P11-cloud-placeholder-attribute", "info", f"attribute set: {bool(ok)}; exit {code}, stats {stats}, indexed {names}. If the flagged file is indexed, Locus reads cloud placeholders (which downloads them) without asking")
+    rec("P11-cloud-placeholder-attribute", "info", f"attributes read back {stuck:#x} (OFFLINE stuck: {ok}); exit {code}, stats {stats}, indexed {names}. If the flagged file is indexed, Locus reads cloud placeholders (which downloads them) without asking")
 
 
 @probe("P12-policy-file-path-quoting")
