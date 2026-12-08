@@ -30,7 +30,7 @@ from datetime import UTC
 from pathlib import Path
 from typing import Any
 
-from ..config import HARD_LINKS_ENV, SKIP_DIRS, Settings, feature_enabled
+from ..config import HARD_LINKS_ENV, ONLINE_ONLY_ENV, SKIP_DIRS, Settings, feature_enabled
 from ..policy import DENIED_SKIP_REASONS, Matcher, secret_content
 from .chunk_policy import effective_chunk_tokens
 from .chunker import Chunk, chunk_pages, chunk_text
@@ -109,6 +109,21 @@ class NotRegularFile(OSError):
     """The path is a named pipe, a socket or a device, not a regular file."""
 
 
+# A file that exists only in the cloud (OneDrive "Files On-Demand", iCloud Drive, other sync clients) is a placeholder:
+# reading it makes the operating system download it first, which can take minutes, use the disk and hang while offline.
+# Windows marks it with these attributes (FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, _RECALL_ON_OPEN, _OFFLINE); macOS marks
+# a "dataless" file with the SF_DATALESS flag. stat() does not download anything, so the check is free.
+_WINDOWS_ONLINE_ONLY = 0x00400000 | 0x00040000 | 0x00001000
+_MACOS_DATALESS = 0x40000000
+
+
+def online_only(st: os.stat_result) -> bool:
+    """True for a placeholder whose content is not on this computer (reading it would download it)."""
+    return bool(
+        getattr(st, "st_file_attributes", 0) & _WINDOWS_ONLINE_ONLY or getattr(st, "st_flags", 0) & _MACOS_DATALESS
+    )
+
+
 def not_indexable(st: os.stat_result) -> str | None:
     """Why a file with this stat result must not be opened for indexing (a SKIP_REASONS name), or None.
 
@@ -121,12 +136,15 @@ def not_indexable(st: os.stat_result) -> str | None:
         # file from elsewhere on the same disk into it under a harmless name, and its text would become searchable.
         # No name-based rule can see that, so a file with more than one link is not indexed unless the user allows it.
         return "hard_link"
+    if online_only(st) and not feature_enabled(ONLINE_ONLY_ENV):
+        return "online_only"
     return None
 
 
 _WHY_NOT_INDEXED = {
     "not_regular": "is not a regular file (a named pipe, socket or device is never opened)",
     "hard_link": f"has more than one hard link, so its other name may be outside the folder (set {HARD_LINKS_ENV}=1)",
+    "online_only": f"exists only in the cloud, so reading it would download it first (set {ONLINE_ONLY_ENV}=1)",
 }
 
 
@@ -225,6 +243,7 @@ SKIP_REASONS: tuple[str, ...] = (
     "unreadable_dir",  # a folder the OS would not list (macOS permission, ACL): its contents are not covered
     "not_regular",  # a named pipe, socket or device: opening one for reading can wait for ever, so it is never opened
     "hard_link",  # more than one hard link: the other name may sit outside the folder (LOCUS_ALLOW_HARD_LINKS)
+    "online_only",  # a cloud placeholder: reading it would download it (LOCUS_INCLUDE_ONLINE_ONLY)
     *DENIED_SKIP_REASONS,  # policy.py: denied_<rule>, only when a Matcher is passed to iter_files
 )
 
@@ -488,11 +507,12 @@ def index_folder(
     too_large: list[Path] = []
     not_regular = 0
     hard_linked = 0
+    cloud_only = 0
     unreadable: list[Path] = []  # folders/files the OS would not list or stat: whether they still exist is unknown
     denied_by_rule: Counter[str] = Counter()  # deny-list rule -> files and folders refused (counts only, no names)
 
     def on_skip(reason: str, p: Path) -> None:
-        nonlocal not_regular, hard_linked
+        nonlocal not_regular, hard_linked, cloud_only
         if reason == "too_large":
             too_large.append(p)
         elif reason in ("unreadable_dir", "unreadable"):
@@ -501,6 +521,8 @@ def index_folder(
             not_regular += 1
         elif reason == "hard_link":
             hard_linked += 1
+        elif reason == "online_only":
+            cloud_only += 1
         elif reason in DENIED_SKIP_REASONS:
             if reason == "denied_secret_file":
                 stats.note_skip("secret_name", p)
@@ -593,6 +615,12 @@ def index_folder(
         log(
             f"not indexed: {hard_linked} file(s) with more than one hard link (the other name may sit outside this "
             f"folder); set {HARD_LINKS_ENV}=1 to index them"
+        )
+    if cloud_only:
+        log(
+            f"not indexed: {cloud_only} file(s) that exist only in the cloud (OneDrive, iCloud Drive or similar): "
+            f"reading them would download them first. Make the folder available offline, "
+            f"or set {ONLINE_ONLY_ENV}=1 to index them"
         )
     for big in too_large:
         # A real run used to skip these without a word; only `--dry-run` counted them, without a name.
