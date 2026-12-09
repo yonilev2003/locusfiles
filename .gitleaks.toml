@@ -30,3 +30,17 @@ paths = [
 regexes = [
   '''(?i)(test|fake|dummy|example|placeholder|not[-_]?a[-_]?real|x{8,}|0{8,})''',
 ]
+
+# Benchmark integrity hashes: `KEY_SHA256 = <64 hex>` in benchmarks/ is the SHA-256 of the frozen
+# answer key (so readers can verify it was not changed after the runs), not a credential. Both must
+# hold: the path is under benchmarks/ and the matched value is exactly a KEY_SHA256 line of 64 hex.
+[[rules.allowlists]]
+description = "SHA-256 integrity hash of the frozen benchmark answer key"
+condition = "AND"
+regexTarget = "match"
+paths = [
+  '''(^|/)benchmarks/''',
+]
+regexes = [
+  '''KEY_SHA256\s*=\s*[0-9a-f]{64}''',
+]
