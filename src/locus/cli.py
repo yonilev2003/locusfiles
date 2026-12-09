@@ -842,8 +842,7 @@ def _local_extra_hint() -> str:
 
 def cmd_doctor(args: argparse.Namespace) -> int:
     """Diagnose the most common setup failures before they turn into a support message."""
-    if not _licence_question_answered():
-        return EXIT_NEEDS_YES
+    _licence_notice()
     if args.token_env and not args.remote:
         print("error: --token-env only applies with --remote <url>.", file=sys.stderr)
         return 2
@@ -964,17 +963,12 @@ def _doctor_remote(args: argparse.Namespace) -> int:
     return run_remote_doctor(args.remote, os.environ.get(args.token_env or "LOCUS_MCP_TOKEN") or None)
 
 
-def _licence_question_answered() -> bool:
-    """The one soft notice (licence.py): in a terminal, the first time, ask whether Locus will be used commercially.
-    False when the answer is yes: the stop text is printed and the command stops. Never a lock and never a network
-    call; without a terminal nothing is asked."""
-    from .licence import ask_once
+def _licence_notice() -> None:
+    """The one soft notice (licence.py): in a terminal, one line about the licence and the Teams product. It asks
+    nothing, writes nothing and never stops the command; without a terminal nothing is printed."""
+    from .licence import print_notice
 
-    try:
-        data_dir = get_settings().data_dir
-    except Exception:  # noqa: BLE001 - a bad setting is the command's own business; the question can wait
-        return True
-    return ask_once(data_dir)
+    print_notice()
 
 
 def cmd_license(_: argparse.Namespace) -> int:
@@ -991,8 +985,7 @@ def cmd_setup(args: argparse.Namespace) -> int:
     from .clients import client_flags_used, run_client_setup
     from .configure import run_setup
 
-    if not _licence_question_answered():
-        return EXIT_NEEDS_YES
+    _licence_notice()
 
     if args.client or args.list_clients or client_flags_used(args):
         return run_client_setup(args)
@@ -1371,9 +1364,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "doctor",
         help="diagnose common setup problems",
-        description="Check Python, packages, settings and the embedder. In a terminal, the first run also asks "
-        "whether you will use Locus commercially (see `locus license`); exit code 2 if you answer yes. "
-        "With --remote <url>, check a Locus server behind a tunnel instead.",
+        description="Check Python, packages, settings and the embedder. In a terminal it also prints one line about "
+        "the licence (see `locus license`). With --remote <url>, check a Locus server behind a tunnel instead.",
     )
     p.add_argument(
         "--remote",

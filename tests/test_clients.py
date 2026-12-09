@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from locus import cli, clients, config, licence
+from locus import cli, clients, config
 from locus.config import get_settings
 
 JSON_CLIENTS = ["claude-desktop", "cursor", "copilot", "gemini-cli"]
@@ -824,18 +824,12 @@ def test_client_options_without_client_are_refused_not_ignored(run, home):
 # --- what stayed the same -----------------------------------------------------------------------------------
 
 
-def test_the_licence_question_still_stops_setup_before_the_client_part(run, home, exe, monkeypatch, capsys):
-    monkeypatch.setattr("sys.stdin", _Tty("y\n"))
-    code, out, err = run("--client", "cursor", "--write", "--yes", "--command", exe)
-    assert code == cli.EXIT_NEEDS_YES and licence.COMMERCIAL_STOP in err and "Cursor" not in out
-    assert tree(home) == []
-
-
-def test_the_licence_question_is_asked_once_and_a_no_lets_setup_continue(run, exe, monkeypatch, tmp_path):
-    monkeypatch.setattr("sys.stdin", _Tty("n\n"))
+def test_setup_never_asks_a_licence_question_and_a_stale_ack_file_is_ignored(run, exe, monkeypatch, tmp_path):
+    (tmp_path / "data").mkdir(exist_ok=True)
+    (tmp_path / "data" / "licence-ack").write_text("noncommercial 2026-12-05 0.2.0\n")
+    monkeypatch.setattr("sys.stdin", _Tty("y\n"))  # what 0.2.0 would have taken as "commercial: stop"
     code, out, err = run("--client", "cursor", "--command", exe)
-    assert code == 0 and licence.QUESTION in err and "Cursor" in out
-    assert (tmp_path / "data" / licence.ACK_FILE).is_file()
+    assert code == 0 and "Cursor" in out and "Will you use Locus" not in err
 
 
 def test_managed_and_local_are_still_the_other_two_modes():

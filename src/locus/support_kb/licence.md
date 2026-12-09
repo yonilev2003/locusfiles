@@ -17,10 +17,9 @@ Locus is licensed under the PolyForm Noncommercial License 1.0.0: you may use it
   {SITE_URL}/commercial and you will be told when one does.
 - **Is it open source?** No. It is source-available. Versions of Locus before 0.2.0 were released
   under a different licence (FSL-1.1-ALv2) and stay under it.
-- **Does Locus check?** No. There is no licence key and no lock, and search never depends on it. On the
-  first run of `locus setup` or `locus doctor` in a terminal it asks one question and keeps the answer
-  on your computer; it sends nothing. If you answer yes, that one command stops with a pointer to the
-  page and nothing else changes. `locus license` prints this summary.
+- **Does Locus check?** No. There is no licence key and no lock, and search never depends on it. In a
+  terminal `locus setup` and `locus doctor` print one line about the licence; they ask nothing, send
+  nothing and write nothing. `locus license` prints this summary.
 
 This is a plain-words summary, not legal advice. The binding text is the LICENSE file that ships with
 Locus. If it is not clear whether your use is commercial, treat it as commercial and ask on the page

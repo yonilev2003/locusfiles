@@ -5,6 +5,14 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
 0, a minor release may change behaviour and says so here. The version has one source:
 `__version__` in `src/locus/__init__.py`.
 
+## [Unreleased]
+
+- **`locus setup` and `locus doctor` no longer ask a licence question.** The first-run "Will you use Locus for work
+  at a company...?" prompt (0.2.0) is gone: it was the first thing a new user saw and a yes stopped the command. In a
+  terminal both commands now print one line (the licence name, `locus license`, and the Teams product page) and
+  never ask, write a file or stop. The licence itself is unchanged; the `licence-ack` file from 0.2.0 is ignored and
+  can be deleted.
+
 ## [0.2.0] - 2026-12-05
 
 Update an existing install with

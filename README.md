@@ -34,7 +34,7 @@ A local-first MCP server: it indexes folders you choose on your own computer and
 
 ```bash
 uv tool install --python 3.12 "locusfiles[local]==0.2.0"   # about 530 MB, no account, no API key
-locus doctor                                  # every line should say OK; the first run asks one question about commercial use
+locus doctor                                  # every line should say OK
 locus index ~/Documents/notes                 # start with a small folder; `locus estimate <folder>` shows the size first
 claude mcp add --scope user locus -- "$(command -v locus)" serve
 ```
@@ -60,8 +60,8 @@ Tested on one Mac (Apple silicon) and a clean Linux x86_64 container (no MCP cli
 
 4. **Check the install**: `locus doctor`. The first run downloads the embedding model (134 MB). On a slow
    connection this can take several minutes; if it stops or fails, run the same command again and it continues.
-   Every line should end in OK. The first time, it also asks one question about commercial use (see
-   [Licence](#licence)); answer it and it continues.
+   Every line should end in OK. In a terminal it also prints one line about the licence (see
+   [Licence](#licence)); it asks nothing.
 5. **Choose one small folder** and index it: `locus estimate ~/Documents/notes` shows the size first, then
    `locus index ~/Documents/notes`.
 6. **Connect your assistant.** For Claude Code:
@@ -413,7 +413,7 @@ the MCP tool, with the path and chunk number, so it can cite them.
 Connect Claude Code, then ask it "Using Locus, why did the annual discount change?":
 
 ```bash
-locus doctor        # every line should say OK; the first run asks one question about commercial use (see Licence)
+locus doctor        # every line should say OK
 claude mcp add --scope user locus -- "$(command -v locus)" serve
 ```
 
@@ -526,8 +526,7 @@ as you, a backup, a synced or shared drive that includes it) can read those chun
 encryption (FileVault, BitLocker, LUKS) and keep the folder out of cloud-sync and shared folders. On macOS and
 Linux the code sets the folder to readable by your account only (mode 0700; tried once on a scratch folder, not
 checked on a live install); Windows is not verified. The same folder may also hold your policy file (`policy.toml`,
-once you have a rule or an opened folder), the audit log (`audit/`), the pause flag (`PAUSED`), the answer to the
-first-run licence question (`licence-ack`), a note that the one-time upgrade check for closed folders has run
+once you have a rule or an opened folder), the audit log (`audit/`), the pause flag (`PAUSED`), a note that the one-time upgrade check for closed folders has run
 (`closed-folders.json`), a random
 8-character computer tag (`device_id`, only if you used the remote connection) and, if you used `locus sync-notion`,
 your Notion access token (`notion_token.json`) and the pages as plaintext Markdown files (`sources/notion/`).
@@ -760,9 +759,9 @@ client work, or use inside a product or service, including when you are one pers
 
 **Commercial use needs a separate paid licence. None can be bought yet: join the waitlist at
 <https://locusfiles.com/commercial>** (see [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)). `locus license` prints
-this in two sentences. The first time you run `locus setup` or `locus doctor` in a terminal, Locus asks one question
-about commercial use; your answer stays on your computer. If you answer yes, that one command stops with a pointer
-to the page and nothing else changes; searching never depends on the answer.
+this in two sentences. In a terminal, `locus setup` and `locus doctor` print one line about the licence and the Teams product; they ask
+nothing, write nothing and never stop. Versions 0.2.0 and earlier asked one first-run question (a `licence-ack` file in the
+data folder is a leftover of that and can be deleted); searching never depended on the answer.
 
 This licence is source-available, not open source, and it has no later open-source licence: versions do not turn
 into Apache-2.0. Releases published before 0.2.0 (0.1.x on PyPI) were released under FSL-1.1-ALv2 and stay under

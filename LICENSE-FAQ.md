@@ -44,9 +44,9 @@ Until it exists, do not use Locus for commercial purposes.
 
 ## Does Locus enforce this?
 
-No. Locus has no licence key, no lock and no check that contacts a server. In a terminal, the first time you run
-`locus setup` or `locus doctor`, it asks one question ("Will you use Locus for work at a company, for paid client
-work, or in a product or service?") and keeps your answer in a small file in your data folder; it sends nothing.
+No. Locus has no licence key, no lock and no check that contacts a server. In a terminal, `locus setup` and
+`locus doctor` print one line about the licence and ask nothing; they send nothing and write nothing. (Version 0.2.0
+asked a first-run question and kept the answer in a small `licence-ack` file; that is gone.)
 `locus license` prints the licence in two sentences. An AI assistant connected to Locus may mention the licence once
 if you tell it you use Locus for work.
 

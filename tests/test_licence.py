@@ -1,6 +1,7 @@
 """The licence: PolyForm Noncommercial 1.0.0, with its official text unchanged, the Required Notice, no leftover FSL
-wording, and the soft notices (one first-run question, `locus license`, a help article, one sentence in the server
-instructions). Soft means no lock: nothing here reads a key, contacts a server or refuses to work."""
+wording, and the soft notices (one printed line in `locus setup` and `locus doctor`, `locus license`, a help article,
+one sentence in the server instructions). Soft means no lock: nothing here reads a key, contacts a server, asks a
+question or refuses to work."""
 
 from __future__ import annotations
 
@@ -158,59 +159,36 @@ def test_the_sentence_never_tells_the_model_to_refuse_or_to_stop():
     assert not re.search(r"\b(refuse to (answer|help)|do not answer|stop answering)\b", sentence)
 
 
-# --- the first-run question -------------------------------------------------------------------------------------
+# --- the one printed line (0.2.1: there is no question any more) ---------------------------------------------------
 
 
-class _Tty(io.StringIO):
-    def __init__(self, answer: str = "", tty: bool = True) -> None:
-        super().__init__(answer)
+class _Out(io.StringIO):
+    def __init__(self, tty: bool) -> None:
+        super().__init__()
         self._tty = tty
 
     def isatty(self) -> bool:
         return self._tty
 
 
-def test_without_a_terminal_nothing_is_asked_and_nothing_is_written(tmp_path):
-    out = io.StringIO()
-    assert licence.ask_once(tmp_path / "data", stdin=_Tty("y\n", tty=False), out=out) is True
-    assert out.getvalue() == "" and not (tmp_path / "data").exists()
+def test_the_notice_is_one_line_with_the_licence_the_command_and_the_teams_page():
+    assert "\n" not in licence.NOTICE
+    assert licence.LICENCE_NAME in licence.NOTICE and "`locus license`" in licence.NOTICE
+    assert licence.NOTICE.endswith(licence.TEAMS_URL) and licence.TEAMS_URL.endswith("/teams")
+    assert "?" not in licence.NOTICE  # it states, it never asks
 
 
-@pytest.mark.parametrize("answer", ["n\n", "\n", "no\n", "maybe\n", ""])
-def test_a_no_goes_on_and_is_remembered_so_it_is_asked_once(tmp_path, answer):
-    data = tmp_path / "data"
-    out = io.StringIO()
-    assert licence.ask_once(data, stdin=_Tty(answer), out=out) is True
-    assert out.getvalue() == licence.QUESTION
-    record = (data / licence.ACK_FILE).read_text()
-    assert record.startswith("noncommercial ") and "\n" == record[-1]
-    again = io.StringIO()
-    assert licence.ask_once(data, stdin=_Tty("y\n"), out=again) is True and again.getvalue() == ""  # not asked again
+def test_the_notice_is_printed_in_a_terminal_and_nowhere_else():
+    shown, piped = _Out(tty=True), _Out(tty=False)
+    licence.print_notice(shown)
+    licence.print_notice(piped)
+    assert shown.getvalue() == licence.NOTICE + "\n"
+    assert piped.getvalue() == ""  # a script, CI or an MCP client that starts `locus` sees nothing
 
 
-@pytest.mark.parametrize("answer", ["y\n", "Y\n", "yes\n", " YES \n"])
-def test_a_yes_prints_the_stop_text_and_stops_and_is_not_remembered(tmp_path, answer):
-    data = tmp_path / "data"
-    out = io.StringIO()
-    assert licence.ask_once(data, stdin=_Tty(answer), out=out) is False
-    assert out.getvalue() == licence.QUESTION + licence.COMMERCIAL_STOP + "\n"
-    assert not (data / licence.ACK_FILE).exists()  # it will be asked again next time
-
-
-def test_the_question_and_the_stop_text_are_the_licensors_words():
-    assert licence.QUESTION == (
-        "Will you use Locus for work at a company, for paid client work, or in a product or service? [y/N] "
-    )
-    assert licence.COMMERCIAL_STOP == (
-        "Commercial use needs a separate paid licence. None can be bought yet. "
-        "Leave your details at https://locusfiles.com/commercial"
-    )
-
-
-def test_a_data_folder_that_cannot_be_written_never_makes_the_notice_an_error(tmp_path):
-    blocker = tmp_path / "file"
-    blocker.write_text("not a folder")
-    assert licence.ask_once(blocker / "data", stdin=_Tty("n\n"), out=io.StringIO()) is True
+def test_the_old_question_is_gone_from_the_module():
+    for name in ("QUESTION", "COMMERCIAL_STOP", "ACK_FILE", "ask_once", "acknowledged"):
+        assert not hasattr(licence, name), name
 
 
 @pytest.fixture
@@ -219,53 +197,28 @@ def terminal(monkeypatch, tmp_path):
 
     monkeypatch.setenv("LOCUS_DATA_DIR", str(tmp_path / "data"))
     get_settings.cache_clear()
-
-    def answer(text: str) -> None:
-        monkeypatch.setattr("sys.stdin", _Tty(text))
-
-    yield answer
+    monkeypatch.setattr(licence, "print_notice", lambda *a, **k: licence_calls.append(1))
+    licence_calls.clear()
+    yield licence_calls
     get_settings.cache_clear()
 
 
-def test_setup_stops_on_a_yes_and_writes_nothing(terminal, capsys, tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    terminal("y\n")
-    with pytest.raises(SystemExit) as exc:
-        cli.main(["setup", "--local"])
-    assert exc.value.code == cli.EXIT_NEEDS_YES
-    err = capsys.readouterr().err
-    assert licence.COMMERCIAL_STOP in err
-    assert not (tmp_path / ".env").exists() and not (tmp_path / "data" / licence.ACK_FILE).exists()
+licence_calls: list[int] = []
 
 
-def test_doctor_stops_on_a_yes_before_it_checks_anything(terminal, capsys):
-    terminal("yes\n")
-    with pytest.raises(SystemExit) as exc:
+def test_doctor_prints_the_notice_asks_nothing_and_writes_no_file(terminal, capsys, tmp_path, monkeypatch):
+    monkeypatch.setattr("sys.stdin", io.StringIO("yes\n"))  # an old-style yes must not stop anything
+    with pytest.raises(SystemExit):
         cli.main(["doctor"])
-    assert exc.value.code == cli.EXIT_NEEDS_YES
     captured = capsys.readouterr()
-    assert licence.COMMERCIAL_STOP in captured.err and "[OK" not in captured.out and "[FAIL" not in captured.out
+    assert terminal == [1] and "Python interpreter" in captured.out
+    assert not (tmp_path / "data" / "licence-ack").exists()
 
 
-def test_doctor_goes_on_after_a_no_and_asks_once(terminal, capsys, tmp_path):
-    terminal("n\n")
+def test_other_commands_do_not_print_it(terminal, capsys):
     with pytest.raises(SystemExit):
-        cli.main(["doctor"])
-    first = capsys.readouterr()
-    assert licence.QUESTION in first.err and "Python interpreter" in first.out
-    assert (tmp_path / "data" / licence.ACK_FILE).is_file()
-    terminal("y\n")  # would stop it if it were asked again
-    with pytest.raises(SystemExit):
-        cli.main(["doctor"])
-    second = capsys.readouterr()
-    assert licence.QUESTION not in second.err and "Python interpreter" in second.out
-
-
-def test_other_commands_never_ask(terminal, capsys):
-    terminal("y\n")
-    with pytest.raises(SystemExit) as exc:
         cli.main(["stats"])
-    assert licence.QUESTION not in capsys.readouterr().err and exc.value.code in (0, 2)
+    assert terminal == []
 
 
 # --- the release check -------------------------------------------------------------------------------------------
