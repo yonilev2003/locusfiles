@@ -856,7 +856,6 @@ def _local_extra_hint() -> str:
 
 def cmd_doctor(args: argparse.Namespace) -> int:
     """Diagnose the most common setup failures before they turn into a support message."""
-    _licence_notice()
     if args.token_env and not args.remote:
         print("error: --token-env only applies with --remote <url>.", file=sys.stderr)
         return 2
@@ -980,16 +979,8 @@ def _doctor_remote(args: argparse.Namespace) -> int:
     return run_remote_doctor(args.remote, os.environ.get(args.token_env or "LOCUS_MCP_TOKEN") or None)
 
 
-def _licence_notice() -> None:
-    """The one soft notice (licence.py): in a terminal, one line about the licence and the Teams product. It asks
-    nothing, writes nothing and never stops the command; without a terminal nothing is printed."""
-    from .licence import print_notice
-
-    print_notice()
-
-
 def cmd_license(_: argparse.Namespace) -> int:
-    """`locus license`: the licence in two sentences and the page."""
+    """`locus license`: the licence in two sentences and where its full text is."""
     from .licence import licence_text
 
     print(licence_text())
@@ -1001,8 +992,6 @@ def cmd_setup(args: argparse.Namespace) -> int:
     connect an AI app (clients.py says how)."""
     from .clients import client_flags_used, run_client_setup
     from .configure import run_setup
-
-    _licence_notice()
 
     if args.client or args.list_clients or client_flags_used(args):
         return run_client_setup(args)
@@ -1381,8 +1370,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "doctor",
         help="diagnose common setup problems",
-        description="Check Python, packages, settings and the embedder. In a terminal it also prints one line about "
-        "the licence (see `locus license`). With --remote <url>, check a Locus server behind a tunnel instead.",
+        description="Check Python, packages, settings and the embedder. "
+        "With --remote <url>, check a Locus server behind a tunnel instead.",
     )
     p.add_argument(
         "--remote",
@@ -1416,7 +1405,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "license",
         aliases=["licence"],
-        help="what the licence allows, in two sentences, and where to ask about commercial use",
+        help="the licence (Apache-2.0 from 0.2.1) in two sentences, and where its full text is",
     )
     p.set_defaults(func=cmd_license)
 

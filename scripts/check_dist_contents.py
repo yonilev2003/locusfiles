@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import email.parser
 import fnmatch
+import hashlib
 import re
 import sys
 import tarfile
@@ -82,7 +83,9 @@ REQUIRED_EXTRAS = ("relay", "local")
 # LEG-014: every archive carries the engine licence, the NOTICE and the third-party licence inventory
 # (scripts/licence_inventory.py). pyproject's license-files puts them in the wheel's .dist-info/licenses/.
 REQUIRED_LICENCE_FILES = ("LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md")
-EXPECTED_LICENCE = "PolyForm-Noncommercial-1.0.0"  # the SPDX id pyproject.toml declares (decided 2026-11-14)
+EXPECTED_LICENCE = "Apache-2.0"  # the SPDX id pyproject.toml declares (from 0.2.1, decided 2026-12-09)
+# SHA-256 of the canonical text, https://www.apache.org/licenses/LICENSE-2.0.txt: LICENSE ships unchanged.
+APACHE_LICENSE_SHA256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
 # Package data the engine reads at run time: locus_help's articles (src/locus/support.py KB_DIR).
 HELP_ARTICLES_DIR = "support_kb"
 WORDLISTS_DIR = "wordlists"  # and the word list (with its licence) that the credential check reads
@@ -206,8 +209,8 @@ def check_wheel(path: Path, name: str, version: str, src: Path | None) -> list[s
 
 
 def release_errors(wheel: Path) -> list[str]:
-    """Upload-only checks: the licence must be PolyForm Noncommercial 1.0.0 (decided 2026-11-14), with its text and the
-    Required Notice, never the pre-launch placeholder and never the earlier FSL text."""
+    """Upload-only checks: the licence must be Apache-2.0 (from 0.2.1), with the canonical Apache License 2.0 text
+    unchanged, never a placeholder and never the text of an earlier licence (PolyForm Noncommercial, FSL)."""
     with zipfile.ZipFile(wheel) as whl:
         meta_name = next((n for n in whl.namelist() if n.endswith(".dist-info/METADATA")), None)
         if meta_name is None:
@@ -222,14 +225,17 @@ def release_errors(wheel: Path) -> list[str]:
         errors.append("release: the wheel carries no LICENSE file")
     for n in licence_files:
         with zipfile.ZipFile(wheel) as whl:
-            text = whl.read(n).decode("utf-8", "replace")
+            raw = whl.read(n)
+        text = raw.decode("utf-8", "replace")
         if "[LICENSOR]" in text:
             errors.append(f"release: {n} still has the [LICENSOR] placeholder")
         if n.rsplit("/", 1)[-1] == "LICENSE":
-            if "# PolyForm Noncommercial License 1.0.0" not in text:
-                errors.append(f"release: {n} is not the PolyForm Noncommercial License 1.0.0 text")
-            if "Required Notice: Copyright" not in text:
-                errors.append(f"release: {n} has no 'Required Notice: Copyright' line")
+            if "Apache License" not in text or "Version 2.0, January 2004" not in text:
+                errors.append(f"release: {n} is not the Apache License 2.0 text")
+            elif hashlib.sha256(raw).hexdigest() != APACHE_LICENSE_SHA256:
+                errors.append(f"release: {n} is not the canonical Apache License 2.0 text (it was changed)")
+            if "PolyForm" in text:
+                errors.append(f"release: {n} still carries the earlier PolyForm Noncommercial text")
             if "Functional Source License" in text:
                 errors.append(f"release: {n} still carries the earlier FSL text")
     return errors
@@ -243,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--release",
         action="store_true",
-        help="also fail on anything that must be settled before an upload (licence A6 still undecided)",
+        help="also fail on anything that must be settled before an upload (the licence: Apache-2.0, canonical text)",
     )
     args = ap.parse_args(argv)
 

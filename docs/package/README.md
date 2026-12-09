@@ -95,14 +95,10 @@ variables, or a `.env` file in the directory you run `locus` from or one of its 
 
 ## Licence
 
-The `locusfiles` package is licensed under the **PolyForm Noncommercial License 1.0.0**
-(`PolyForm-Noncommercial-1.0.0`). The full text ships inside the package as its `LICENSE` file, and that text
-is the binding version. In short, the engine is **source-available**: you may use, copy, modify and redistribute
-it for noncommercial purposes (personal use, study and research, hobby projects, and use by charitable,
-educational, public-research, public-safety or health, environmental-protection and government organisations).
-The licence text does not define "commercial"; the licensor's reading is that work at a company, paid client work,
-and use inside a product or service count as commercial. Commercial use needs a
-separate paid licence, which cannot be bought yet: leave your details at https://locusfiles.tech/commercial.
-`locus license` prints this. Releases before 0.2.0 were released under FSL-1.1-ALv2 and stay under it. The earlier
-hosted relay and the website are not part of the package and are not licensed by it. This is a
-summary, not legal advice.
+From version 0.2.1 the `locusfiles` package is licensed under the **Apache License 2.0** (`Apache-2.0`). The full
+text ships inside the package as its `LICENSE` file, with a `NOTICE` file; that text is the binding version. You may
+use, copy, modify and distribute it, including commercially, under its terms. Versions published before 0.2.1 keep
+the licence they were published under (0.2.0: PolyForm Noncommercial 1.0.0; 0.1.x: FSL-1.1-ALv2). The licence does
+not cover the name or the logo as trademarks, and it comes with no warranty (sections 7 and 8). `locus license`
+prints a short summary. The hosted relay and the website are not part of the package and are not licensed by it.
+This is a summary, not legal advice.

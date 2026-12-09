@@ -77,7 +77,6 @@ from .ingest.freshness import count_pending, freshen_for_serve
 from .ingest.parsers import format_pages, parse_file, parse_page_spec, read_pdf
 from .ingest.shared_embedder import start_helper_early
 from .ingest.store import Hit, VectorStore, _under
-from .licence import INSTRUCTIONS_SENTENCE
 from .relay_key import PUBLIC_KEY_ENV, PUBLIC_KEY_FIELD, parse_relay_public_key
 from .relay_signing import (
     NOT_BEFORE_SLOP_MS,
@@ -145,9 +144,7 @@ def _instructions_text(account_tool: bool, diagnose_tool: bool = True) -> str:
     )
     itself = (
         "Questions about Locus itself (install, connect, privacy, errors) are not file "
-        "questions: call locus_help and cite the page it returns. Locus not working: "
-        + not_working
-        + INSTRUCTIONS_SENTENCE
+        "questions: call locus_help and cite the page it returns. Locus not working: " + not_working.rstrip()
     )
     if account_tool:
         itself += (
@@ -1652,7 +1649,7 @@ async def locus_help(
     """Answer questions about Locus itself from Locus's official help articles: installing and
     updating, indexing folders, connecting an AI app (Claude Desktop, Claude Code, Cursor, other
     MCP clients, Claude.ai, ChatGPT, phone apps), local vs managed embeddings, privacy
-    and what leaves the computer, erasing your data, the licence and commercial use, error messages
+    and what leaves the computer, erasing your data, the licence, error messages
     and their fixes, and how to reach a person.
 
     Use it whenever the user asks how to do something with Locus, why Locus is not working, or

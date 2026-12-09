@@ -232,7 +232,7 @@ def _format_help(query: str, results: list[tuple[Article, float]], *, base: str,
     provenance = (
         f"From Locus's own help articles, bundled with Locus {version} (last reviewed {reviewed}). "
         "They are not from the user's indexed files. Where they describe a status that changes "
-        "(the licence, the remote connection), the linked page is current."
+        "(the remote connection), the linked page is current."
     )
     if not results:
         lines = [

@@ -1,15 +1,17 @@
-Locus engine (the `locusfiles` package)
+Locus Files (the Locus engine, Python package `locusfiles`, command `locus`)
 Copyright 2026 Yonathan Levy
 
-Licensed under the PolyForm Noncommercial License 1.0.0 (PolyForm-Noncommercial-1.0.0).
-The full terms are in the LICENSE file shipped with this package.
+This product is licensed under the Apache License, Version 2.0. The full text is
+in the LICENSE file shipped with it, and at https://www.apache.org/licenses/LICENSE-2.0
 
-Required Notice: Copyright 2026 Yonathan Levy (https://locusfiles.com)
+This product includes third-party data:
 
-Commercial use needs a separate paid licence, which cannot be bought yet.
-See https://locusfiles.tech/commercial.
+  wordlists/bip39-english.txt, the BIP39 English word list, copied unchanged from
+  the `mnemonic` package (python-mnemonic, https://github.com/trezor/python-mnemonic).
+  Copyright (c) 2013-2016 Pavol Rusnak. MIT License; the licence text and the
+  file's sha256 are in wordlists/LICENSE-bip39-english.txt.
 
-Third-party software
+Third-party packages
 --------------------
 This package contains no third-party source code. It depends on third-party
 packages (mcp, chromadb, pydantic, python-dotenv, watchdog, pypdfium2,

@@ -17,7 +17,7 @@ A local-first MCP server: it indexes folders you choose on your own computer and
 <p align="center">
 <a href="https://pypi.org/project/locusfiles/"><img alt="PyPI version" src="https://img.shields.io/pypi/v/locusfiles?include_prereleases&style=flat-square&labelColor=1F2937&color=0B7A75"></a>
 <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-0B7A75?style=flat-square&labelColor=1F2937">
-<a href="#licence"><img alt="Licence: PolyForm Noncommercial 1.0.0, source-available" src="https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-0B7A75?style=flat-square&labelColor=1F2937"></a>
+<a href="#licence"><img alt="Licence: Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-0B7A75?style=flat-square&labelColor=1F2937"></a>
 <a href="https://github.com/yonilev2003/locusfiles/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/yonilev2003/locusfiles/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 <img alt="macOS tested (one machine)" src="https://img.shields.io/badge/macOS-tested-0B7A75?style=flat-square&labelColor=1F2937">
 </p>
@@ -74,8 +74,7 @@ Tested on one Mac (Apple silicon) and a clean Linux x86_64 container (no MCP cli
 
 4. **Check the install**: `locus doctor`. The first run downloads the embedding model (134 MB). On a slow
    connection this can take several minutes; if it stops or fails, run the same command again and it continues.
-   Every line should end in OK. In a terminal it also prints one line about the licence (see
-   [Licence](#licence)); it asks nothing.
+   Every line should end in OK. It asks nothing.
 5. **Choose one small folder** and index it: `locus estimate ~/Documents/notes` shows the size first, then
    `locus index ~/Documents/notes`.
 6. **Connect your assistant.** For Claude Code:
@@ -103,7 +102,7 @@ themselves, so naming it in the question helps.
 
 | Command | What it does | When to run it |
 |---|---|---|
-| `locus doctor` | Checks Python, packages, settings and the embedder; the first run downloads the model (134 MB). Prints one licence line in a terminal and asks nothing. | After installing, and whenever something stops working. |
+| `locus doctor` | Checks Python, packages, settings and the embedder; the first run downloads the model (134 MB). Asks nothing. | After installing, and whenever something stops working. |
 | `locus estimate <folder>` | Counts files, size and embedding tokens; sends nothing. | Before indexing a large folder. |
 | `locus index <folder>` | Parses, chunks, embeds and indexes a folder; unchanged files are skipped. `--prune` removes files that vanished. | First run, and after files change. |
 | `locus query "..."` | Semantic search from the terminal. `-k` sets the number of results, `--width` the preview length, `--json` prints machine-readable output. | To check what an assistant will see. |
@@ -115,7 +114,7 @@ themselves, so naming it in the question helps.
 | `locus pause` / `locus resume` / `locus audit` | Stops the file tools at once; undoes that; shows what was handed over (paths and counts, never file text). | When you want control. |
 | `locus watch <folder>` | Indexes, then keeps the index in sync as files change. | Long-running use. |
 | `locus api`, `locus sync-notion`, `locus feedback` | Local HTTP API for tools without MCP; Notion import; opens a prefilled issue. | Only if you need them. |
-| `locus license` | What the licence allows, in two sentences. | For questions about commercial use. |
+| `locus license` | The licence (Apache-2.0 from 0.2.1) in two sentences, and where its full text is. | When you need the licence terms. |
 
 ## Why Locus
 
@@ -150,10 +149,8 @@ Locus indexes folders you choose on your own computer and gives MCP clients that
 server a search tool over them (setup pages exist for Claude Code, Claude Desktop and Cursor, and only Claude
 Code has a recorded run on this version). Indexing and embeddings can run entirely on
 your machine; the excerpts your assistant retrieves go to the assistant you chose, like text you
-pasted in. Locus is **source-available** under the PolyForm Noncommercial License 1.0.0: free for noncommercial
-use (personal, educational, charitable and public-body use). The licensor reads that as excluding **work at a
-company, paid client work, and use inside a product or service** (see [Licence](#licence) and
-[LICENSE-FAQ.md](LICENSE-FAQ.md)). It is not open source.
+pasted in. From version 0.2.1 Locus is **open source under the Apache License 2.0**: free to use, including at
+work and inside a product or service (see [Licence](#licence) and [LICENSE-FAQ.md](LICENSE-FAQ.md)).
 
 ## Which user are you?
 
@@ -380,23 +377,10 @@ probably hold the answer. It can miss, and it can return the wrong passage.
   connection) is off by default (`LOCUS_ENABLE_HOSTED=1`) and still in testing, and Notion sync is off unless you
   turn it on.
 
-**Who may use it.** Summary, not legal advice. The binding text is the [LICENSE](LICENSE) file.
-
-- The licence (PolyForm Noncommercial 1.0.0) permits any noncommercial purpose. Its text names two groups.
-  Personal use: research, experiment and testing for the benefit of public knowledge, personal study, private
-  entertainment, hobby projects, amateur pursuits or religious observance, without any anticipated commercial
-  application. And use by a charitable organisation, educational institution, public research organisation, public
-  safety or health organisation, environmental protection organisation or government institution, whatever its
-  funding.
-- The licence text does not define "commercial". The licensor's own reading, in [LICENSE-FAQ.md](LICENSE-FAQ.md)
-  (not part of the licence text), is that work for a company, paid client work, and use inside a product or service
-  count as commercial, including for one person. If you are not sure, treat it as commercial and ask.
-- **Commercial use needs a separate paid licence. None can be bought yet: join the waitlist at
-  <https://locusfiles.tech/commercial>.**
-- The code is source-available. It is not open source, because the licence limits use to noncommercial purposes.
-- Releases 0.1.x were released under FSL-1.1-ALv2 and stay under it.
-- Other terms: redistribution must keep the licence text and the Required Notice line; no sublicensing; a patent
-  clause; 32 days to fix a violation after written notice; no warranty. Read LICENSE.
+**Who may use it.** Anyone, for any purpose, including inside a company or a product: from version 0.2.1 Locus is
+licensed under the Apache License 2.0. Redistribution must keep the licence and the NOTICE file; the licence does not
+cover the name or logo as trademarks and comes with no warranty. Versions published before 0.2.1 keep the licence they
+were published under. Summary, not legal advice; the binding text is the [LICENSE](LICENSE) file.
 
 **How good is it, in plain words.**
 
@@ -761,12 +745,12 @@ About three minutes on a fast connection, plus indexing time that depends on the
 one measurement. Details and the measurement conditions are under [Install](#install).
 
 ### Is Locus free?
-Free for noncommercial use under the PolyForm Noncommercial License 1.0.0. Work at a company, paid client work and use
-inside a product or service need a separate commercial licence, which cannot be bought yet:
-<https://locusfiles.tech/commercial>.
+Yes. From version 0.2.1 it is licensed under the Apache License 2.0, which allows any use, commercial use included,
+under its terms. The local mode needs no account and no API key.
 
 ### Is it open source?
-No. It is source-available: you can read and modify the code under the licence, and the licence limits commercial use.
+Yes, from version 0.2.1 (Apache-2.0). Versions published before 0.2.1 keep the licence they were published under; see
+[Licence](#licence).
 
 ### Does it work on Windows or Linux?
 It was tested on one Mac. The install-to-answer journey (17 checks) also passed on GitHub's Ubuntu and Windows runners (x86_64, one run on
@@ -792,23 +776,23 @@ we have no figure for how often assistants choose to call Locus or for how good 
   with Locus".
 - Not a replacement for a full desktop search app, and it does not read your email, calendar or the web.
 - Scans and photos are not read: there is no text recognition.
-- Issues are welcome. Pull requests are not accepted yet while a contributor agreement is prepared.
+- Issues and pull requests are welcome; contributions are licensed under Apache-2.0 like the project
+  ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Licence
 
-The [PolyForm Noncommercial License 1.0.0](LICENSE) (`PolyForm-Noncommercial-1.0.0`), for the whole repository.
-In plain words: you may use, copy and modify Locus for noncommercial purposes: personal use, study and research,
-hobby projects, and use by charitable, educational, public-research, public-safety or health,
-environmental-protection and government organisations. You may not use it commercially: work for a company, paid
-client work, or use inside a product or service, including when you are one person.
+From version 0.2.1, Locus is licensed under the [Apache License 2.0](LICENSE) (`Apache-2.0`), for the whole
+repository; the [NOTICE](src/locus/NOTICE) names the copyright holder and the bundled third-party word list. Locus is
+open source: you may use, copy, modify and distribute it, including commercially and inside a product or service,
+under the licence's terms. `locus license` prints this in two sentences; nothing in Locus asks about the licence or
+checks it.
 
-**Commercial use needs a separate paid licence. None can be bought yet: join the waitlist at
-<https://locusfiles.tech/commercial>** (see [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)). `locus license` prints
-this in two sentences. In a terminal, `locus setup` and `locus doctor` print one line about the licence and the Teams product; they ask
-nothing, write nothing and never stop. Versions 0.2.0 and earlier asked one first-run question (a `licence-ack` file in the
-data folder is a leftover of that and can be deleted); searching never depended on the answer.
+Versions published before 0.2.1 keep the licence they were published under: 0.2.0 under the PolyForm Noncommercial
+License 1.0.0 and 0.1.x under FSL-1.1-ALv2. Apache-2.0 is broader, so nothing anyone already had is taken away. Version
+0.2.0 also asked one first-run question; the `licence-ack` file it left in the data folder is not read and can be
+deleted.
 
-This licence is source-available, not open source, and it has no later open-source licence: versions do not turn
-into Apache-2.0. Releases published before 0.2.0 (0.1.x on PyPI) were released under FSL-1.1-ALv2 and stay under
-it. This is a summary, not legal advice; the binding text is [LICENSE](LICENSE). Plain-language answers:
+The licence does not grant rights to the name "Locus" or its logo as trademarks (section 6), and Locus comes with no
+warranty (sections 7 and 8). Contributions are licensed under Apache-2.0 as well ([CONTRIBUTING.md](CONTRIBUTING.md)).
+This is a summary, not legal advice; the binding text is [LICENSE](LICENSE). Plain-language answers:
 [LICENSE-FAQ.md](LICENSE-FAQ.md). Security reports: [SECURITY.md](SECURITY.md).

@@ -52,8 +52,9 @@ ruff format --check src tests          # CI pins ruff==0.16.7; use that version
 - `tests/test_no_private_references.py` lists what public files may not cite; read it before adding comments or docs.
 
 ## Contributing
-Outside pull requests are not accepted yet (see `CONTRIBUTING.md`). If you are an agent working for a user, open an
-issue with the exact error text and the output of `locus doctor`.
+Apache-2.0 from 0.2.1. Pull requests are welcome and are licensed under Apache-2.0 like the project (inbound =
+outbound, see `CONTRIBUTING.md`): one small change each, with the checks above passing. If you are an agent working
+for a user and hit a bug, open an issue with the exact error text and the output of `locus doctor`.
 
 ## Using Locus from an agent (not developing it)
 ```bash

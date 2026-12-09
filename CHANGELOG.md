@@ -5,8 +5,17 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
 0, a minor release may change behaviour and says so here. The version has one source:
 `__version__` in `src/locus/__init__.py`.
 
-## [Unreleased]
+## [Unreleased] (0.2.1)
 
+- **Locus is now licensed under the Apache License 2.0 (`Apache-2.0`).** From 0.2.1 the whole repository, the engine
+  and the `locusfiles` package are under Apache-2.0: anyone may use, copy, modify and distribute Locus, at work and
+  in a product included, under its terms. `LICENSE` is the canonical Apache 2.0 text, `NOTICE` names the copyright
+  holder and the bundled third-party material, and the package metadata carries `License-Expression: Apache-2.0`.
+  `COMMERCIAL-LICENSE.md` is removed: there is nothing to buy and no other licence to ask for. Versions published
+  before 0.2.1 keep the licence they were published under (0.2.0 PolyForm Noncommercial 1.0.0, 0.1.x FSL-1.1-ALv2);
+  Apache-2.0 is broader, so nothing anyone already had is taken away. The name and the logo are not licensed as
+  trademarks (Apache section 6). Contributions are accepted under Apache-2.0 (inbound = outbound, section 5); see
+  `CONTRIBUTING.md` and `LICENSE-FAQ.md`. `locus license` and the `locus_help` article `licence` say the same.
 - **Security fix: the credential check now applies to every way file text is returned.** In 0.2.0 a file whose text
   holds a credential of a well-known shape (PEM private key, AWS key id, GitHub token, `sk-` key, JWT, Netscape cookie
   jar) was kept out of the index and refused by `locus_read_file`, but `locus read`, the local API's
@@ -65,13 +74,13 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
   `locus setup --managed` saves nothing (exit 2), `locus doctor` marks the key `[FAIL]`, and `locus_account_status`
   and the account line of `locus_diagnose_connection` (with `check_remote`) give the same line instead of calling
   Locus.
-- **`locus setup` and `locus doctor` no longer ask a licence question.** The first-run "Will you use Locus for work
-  at a company...?" prompt (0.2.0) is gone: it was the first thing a new user saw and a yes stopped the command. In a
-  terminal both commands now print one line (the licence name, `locus license`, and the Teams product page) and
-  never ask, write a file or stop. The licence itself is unchanged; the `licence-ack` file from 0.2.0 is ignored and
-  can be deleted.
-- **Every link Locus prints now points at `https://locusfiles.tech`** (the licence and commercial-use page, the Teams
-  page, the server's website address, the README and the PyPI page). The hosted services and sign-in keep using
+- **`locus setup` and `locus doctor` no longer ask a licence question or print a licence line.** The first-run
+  "Will you use Locus for work at a company...?" prompt (0.2.0) is gone: it was the first thing a new user saw and a
+  yes stopped the command. Under Apache-2.0 nothing needs asking, so neither command asks, prints a licence notice,
+  writes a file or stops for the licence; the MCP server's instructions no longer carry a licence sentence. The
+  `licence-ack` file from 0.2.0 is ignored and can be deleted.
+- **Every link Locus prints now points at `https://locusfiles.tech`** (the server's website address, the README
+  and the PyPI page). The hosted services and sign-in keep using
   `https://locusfiles.com` (`LOCUS_SITE_URL` still overrides it). The PyPI page now has project links (it had none).
 
 ## [0.2.0] - 2026-12-05

@@ -9,9 +9,9 @@
 
 ## For agents working in the code
 - [AGENTS.md](https://github.com/yonilev2003/locusfiles/blob/main/AGENTS.md): module map, rules the tests enforce, commands, CI facts.
-- [CONTRIBUTING](https://github.com/yonilev2003/locusfiles/blob/main/CONTRIBUTING.md): outside pull requests are not accepted yet; open an issue.
+- [CONTRIBUTING](https://github.com/yonilev2003/locusfiles/blob/main/CONTRIBUTING.md): pull requests are welcome, licensed under Apache-2.0 like the project.
 
 ## Optional
 - [Security policy](https://github.com/yonilev2003/locusfiles/blob/main/SECURITY.md)
 - [Changelog](https://github.com/yonilev2003/locusfiles/blob/main/CHANGELOG.md)
-- [Licence](https://github.com/yonilev2003/locusfiles/blob/main/LICENSE)
+- [Licence](https://github.com/yonilev2003/locusfiles/blob/main/LICENSE): Apache-2.0 from 0.2.1; earlier versions keep the licence they were published under ([FAQ](https://github.com/yonilev2003/locusfiles/blob/main/LICENSE-FAQ.md)).

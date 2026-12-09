@@ -1,3 +1,6 @@
 # Keep these files byte-identical on every platform: tests/test_secret_content.py checks the sha256 of the
 # BIP39 word list against the value recorded in its licence file, and a CRLF checkout on Windows changes it.
 src/locus/wordlists/*.txt -text
+# The licence is the canonical Apache License 2.0 text byte for byte (tests/test_licence.py, the release check).
+LICENSE -text
+src/locus/LICENSE -text
