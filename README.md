@@ -12,7 +12,8 @@
 <h1 align="center">Ask your AI assistant about your own files</h1>
 
 <p align="center"><strong>Search results name the file they came from.</strong><br>
-A local-first MCP server: it indexes folders you choose on your own computer and gives MCP clients that can start a local server a search tool over them.</p>
+A local-first MCP server: it indexes folders you choose on your own computer and gives MCP clients that can start a local server a search tool over them.<br>
+<em>A good product for not-so-good files: it keeps finding the right file when the file's name doesn't say what is inside.</em></p>
 
 <p align="center">
 <a href="https://pypi.org/project/locusfiles/"><img alt="PyPI version" src="https://img.shields.io/pypi/v/locusfiles?include_prereleases&style=flat-square&labelColor=1F2937&color=0B7A75"></a>
@@ -29,6 +30,16 @@ A local-first MCP server: it indexes folders you choose on your own computer and
 <p align="center">
 <img src="docs/assets/demo-terminal.svg" alt="A terminal runs locus query with the question why did the annual discount change. Four results come back, each with a score, a file path and a chunk number; the first is meetings/2026-08-19-pricing-review.md, chunk 0." width="820">
 </p>
+
+<h3 align="center">Three ways in</h3>
+
+<p align="center">
+<a href="https://locusfiles.tech/docs/connect"><img src="docs/assets/install-connector.svg" alt="Add it in your AI app: search Locus in Connectors" width="340"></a>
+<a href="https://locusfiles.tech/install"><img src="docs/assets/install-site.svg" alt="Install from the site: locusfiles.tech/install" width="340"></a>
+<a href="#quick-start"><img src="docs/assets/install-readme.svg" alt="Install from README: three commands, right below" width="340"></a>
+</p>
+
+<p align="center"><sub>In your favourite AI app, open Connectors and search for <strong>Locus</strong>; or follow the steps on the site; or use the three commands below.</sub></p>
 
 ## Quick start
 
@@ -70,6 +81,13 @@ tools off in both arms.
   40 correctness scores): Locus answered 9.5 and 10 of 10 correctly, the filesystem server 7 and 5.5. For 20
   questions per arm: 70 tool calls against 4,693, $1.53 of model cost against $13.16, 4.9 minutes against 55.
 
+<p align="center">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="benchmarks/charts/head-to-head-phone-dark.png">
+<img src="benchmarks/charts/head-to-head-phone-light.png" alt="Four bars, Locus against the filesystem MCP server, on 658 public documents with file names replaced by doc-numbers. Correct answers out of 20: 19.5 against 12.5. Tool calls: 70 against 4,693. Cost: $1.53 against $13.16. Time: 4.9 minutes against 55. With descriptive file names it was a tie: 19.0 against 19.5." width="420">
+</picture>
+</p>
+
 The renaming was deliberate; real folders sit between the two corpora. English only, one corpus, 10 questions. This is
 not a comparison with Claude Code's own Grep/Read. The cost is the AI model's token cost, not a Locus price.
 Protocol, key, blind sheets, scores and scripts: [benchmarks/headtohead-2026-12-09](benchmarks/headtohead-2026-12-09/).
@@ -79,7 +97,10 @@ top 5 for 82–97% of questions in 25 of the 26 languages tested (900 questions 
 text, not messy files: [benchmarks/multilingual-2026-12-09](benchmarks/multilingual-2026-12-09/).
 
 <p align="center">
-<img src="benchmarks/multilingual-2026-12-09/wordcloud.png" alt="Word cloud of the 26 languages tested. Each word's height is proportional to its Belebele recall@5 with Locus's default local model, from 69.2% for Amharic to 97.1% for English." width="720">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="benchmarks/charts/languages-dark.png">
+<img src="benchmarks/charts/languages-light.png" alt="Scatter of 26 languages. Horizontal axis: search score when the question and the text are in the same language. Vertical axis: score when the question is in that language and the text is English. Hebrew sits at 88.6% on the horizontal axis and clearly lower on the vertical axis." width="720">
+</picture>
 </p>
 
 ## Quick start for non-experts
