@@ -34,12 +34,12 @@ A local-first MCP server: it indexes folders you choose on your own computer and
 <h3 align="center">Three ways in</h3>
 
 <p align="center">
-<a href="https://locusfiles.tech/docs/connect"><img src="docs/assets/install-connector.svg" alt="Add it in your AI app: search Locus in Connectors" width="340"></a>
+<a href="#works-with"><img src="docs/assets/install-connector.svg" alt="Connect your AI app: Claude, Cursor, Codex and more" width="340"></a>
 <a href="https://locusfiles.tech/install"><img src="docs/assets/install-site.svg" alt="Install from the site: locusfiles.tech/install" width="340"></a>
 <a href="#quick-start"><img src="docs/assets/install-readme.svg" alt="Install from README: three commands, right below" width="340"></a>
 </p>
 
-<p align="center"><sub>In your favourite AI app, open Connectors and search for <strong>Locus</strong>; or follow the steps on the site; or use the three commands below.</sub></p>
+<p align="center"><sub>Install with the three commands below (or follow the steps on the site), then connect your AI app: one command per assistant, listed under <a href="#works-with">Works with</a>.</sub></p>
 
 ## Quick start
 
@@ -98,8 +98,8 @@ text, not messy files: [benchmarks/multilingual-2026-12-09](benchmarks/multiling
 
 <p align="center">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="benchmarks/charts/languages-dark.png">
-<img src="benchmarks/charts/languages-light.png" alt="Scatter of 26 languages. Horizontal axis: search score when the question and the text are in the same language. Vertical axis: score when the question is in that language and the text is English. Hebrew sits at 88.6% on the horizontal axis and clearly lower on the vertical axis." width="720">
+<source media="(prefers-color-scheme: dark)" srcset="benchmarks/charts/languages-phone-dark.png">
+<img src="benchmarks/charts/languages-phone-light.png" alt="One row per language, 26 in all. Each row has a solid dot for the share of questions where the right passage is in the top 5 when question and text are in the same language, and a hollow dot for the same when the text is English. Hebrew: 88.6% in Hebrew, 68.4% when the files are English." width="420">
 </picture>
 </p>
 
