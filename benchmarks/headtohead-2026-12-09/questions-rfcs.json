@@ -1,0 +1,52 @@
+[
+ {
+  "id": "Q1",
+  "type": "lookup",
+  "question": "The RFC that plans the Rust 2021 edition says it supersedes an earlier RFC. Which RFC is that, and what is that earlier RFC's Start Date?"
+ },
+ {
+  "id": "Q2",
+  "type": "lookup",
+  "question": "Which RFC introduced the `union` keyword, what is its Start Date, and what is the Rust issue number given in the later RFC about union initialization and drop?"
+ },
+ {
+  "id": "Q3",
+  "type": "lookup",
+  "question": "The 2024 lifetime-capture-rules RFC says it updates and supersedes the behavior in its first two named earlier RFCs. What are those two RFCs' feature names and Start Dates?"
+ },
+ {
+  "id": "Q4",
+  "type": "lookup",
+  "question": "Of the 2024 edition RFC and the build-target-edition RFC, which one has its issue in the cargo repository, and what is the issue reference of each?"
+ },
+ {
+  "id": "Q5",
+  "type": "synthesis",
+  "question": "Trace the edition RFCs: the RFC that plans the 2024 edition amends one RFC, and that RFC supersedes another. Give all three RFC numbers and the tracking issue of the 2024 one."
+ },
+ {
+  "id": "Q6",
+  "type": "synthesis",
+  "question": "The original `union` RFC carries a note that it has been partially superseded by something. By what, and which RFC in this corpus covers that topic, with its feature name?"
+ },
+ {
+  "id": "Q7",
+  "type": "synthesis",
+  "question": "Which RFC first introduced `union` and which later RFC allows `#[repr(transparent)]` on unions? Give both numbers, the start year of each, and the condition on fields that the later one requires."
+ },
+ {
+  "id": "Q8",
+  "type": "synthesis",
+  "question": "For return-position `impl Trait` in traits, the 2024 lifetime-capture-rules RFC says it updates and supersedes an earlier RFC. Which RFC, what is its feature name and Start Date?"
+ },
+ {
+  "id": "Q9",
+  "type": "enumeration",
+  "question": "List every RFC in the corpus whose Feature Name contains the word \"union\". State how many you found and whether you checked all candidates."
+ },
+ {
+  "id": "Q10",
+  "type": "enumeration",
+  "question": "List every RFC number that the 2024 lifetime-capture-rules RFC says it updates and supersedes, anywhere in its text. State whether you checked the whole document."
+ }
+]

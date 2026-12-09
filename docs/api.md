@@ -46,7 +46,7 @@ a `locus.error.v1` document on standard output and one line on standard error.
 | 1 | unexpected error: a bug, an index that cannot be read, an indexed file that can no longer be read |
 | 2 | usage error: a bad argument or parameter |
 | 3 | not configured (embedder, key, collection), nothing is indexed yet, or the folder rules (`policy.toml`) cannot be read |
-| 4 | refused: the path is not in the index (this includes every file the deny-list kept out), or a folder rule closes it (the deny-list, an excluded or closed folder), or the confinement check failed (the file is now a link or outside the indexed files), or Locus is paused |
+| 4 | refused: the path is not in the index (this includes every file the deny-list kept out), or a folder rule closes it (the deny-list, an excluded or closed folder), or the confinement check failed (the file is now a link or outside the indexed files), or the file's text holds what looks like a credential (the message names the rule, `secret-content`, never the match), or Locus is paused |
 | 5 | embedder error: the query could not be embedded, or the on-device model could not be loaded |
 
 `locus api` uses 3 when it refuses to start (no token, a setting that is wrong, an audit folder it cannot write), 2
@@ -119,7 +119,7 @@ the message. The message never contains your query or file text.
 | `host_not_allowed` | 403 | The `Host` header is not on the allow-list. |
 | `origin_not_allowed` | 403 | The request carries an `Origin` header that is not allowed. |
 | `not_indexed` | 403 | `read`: the path is not in the index. Files the deny-list excludes are never in it. |
-| `confinement_refused` | 403 | `read`: the path is indexed, but is now a link, a pipe or a device, or now resolves outside the indexed files, or a folder rule (the deny-list, an excluded or closed folder) keeps it back. |
+| `confinement_refused` | 403 | `read`: the path is indexed, but is now a link, a pipe or a device, or now resolves outside the indexed files, or a folder rule (the deny-list, an excluded or closed folder) keeps it back, or the file's text holds what looks like a credential of a well-known shape (a PEM private key, an AWS access key id, a GitHub token, an `sk-` API key, a JWT, a Netscape cookie file, a wallet recovery phrase); the message names the rule (`secret-content`), never the match. |
 | `not_found` | 404 | No such route. |
 | `method_not_allowed` | 405 | The route exists, with another method (see `Allow`). |
 | `no_index` | 409 | Nothing is indexed at all, so a search could not match anything. |
@@ -169,6 +169,13 @@ What it does:
   with no re-index; its index entry stays until `locus index <folder> --prune` removes it. A `policy.toml` that cannot
   be read stops the three calls (`policy_error`). `locus pause` (or `LOCUS_DISABLED=1`) stops them too (`paused`).
   The MCP tools behave the same way.
+- **It does not return text that looks like a credential.** `read` checks the whole text it read, before the excerpt
+  is cut, and refuses a file whose text holds a credential of a well-known shape (a PEM private key, an AWS access key
+  id, a GitHub token, an `sk-` API key, a JWT, a Netscape cookie file, a wallet recovery phrase) with
+  `confinement_refused`. `search` keeps such a hit (an older version could have indexed it) with its `path` and
+  `chunk_index`, puts a notice in place of its `text`, and its `note` says how many hits were withheld. The same
+  check runs in the MCP tools and on the command line. Other passwords and keys in ordinary words are not
+  recognised.
 - **It limits what one request can do:** a rate limit, a body cap, a cap on file text per hit, at most 25 hits.
 - **It keeps an audit log.** One JSON line per request in `<data folder>/audit/api-YYYY-MM-DD.jsonl`, owner-only,
   appended and never rewritten: time, method, route, status, number of results, bytes returned, the file paths

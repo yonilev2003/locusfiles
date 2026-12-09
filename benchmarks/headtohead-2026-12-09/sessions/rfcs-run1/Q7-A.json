@@ -1,0 +1,18 @@
+{
+ "id": "Q7",
+ "arm": "A",
+ "wall_s": 8.5,
+ "rc": 0,
+ "tool_calls": 4,
+ "tools": [
+  "mcp__fs__search_files",
+  "mcp__fs__search_files",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file"
+ ],
+ "answer": "- **RFC 1444** (`union`) first introduced unions. Its start date is **2015-12-29**, so the start year is **2015**.\n- **RFC 2645** (`transparent_enunions`) later allowed `#[repr(transparent)]` on unions, and on univariant enums. Its start date is **2019-02-13**, so the start year is **2019**.\n\n**Field condition:** RFC 2645 says a transparent union must follow the same rules as a transparent `struct`. It must have **exactly one non-zero-sized field**, and any other fields must be zero-sized, like `()`. A union whose fields are all zero-sized can't be `#[repr(transparent)]`.\n\nThere is one exception. If the union is generic over `T` and has a field of type `T`, it may be transparent even when `T` is a zero-sized type.",
+ "cost_usd": 0.0391243,
+ "turns": 5,
+ "subtype": "success",
+ "is_error": false
+}

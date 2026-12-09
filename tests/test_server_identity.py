@@ -11,7 +11,7 @@ from mcp import Client
 
 from locus import __version__
 from locus import mcp_server as srv
-from locus.config import SITE_URL
+from locus.config import MARKETING_URL
 
 LOGO = Path(__file__).resolve().parent.parent / "docs" / "assets" / "logo.svg"
 EXPECTED_SVG = (
@@ -33,7 +33,7 @@ def _initialize_result():
 def test_the_initialize_answer_carries_name_title_description_website_version_and_icon():
     info = _initialize_result()
     assert info.name == "locus" and info.title == "Locus" and info.version == __version__
-    assert info.website_url == SITE_URL
+    assert info.website_url == MARKETING_URL
     assert "file path" in info.description and "chunk number" in info.description
     assert info.icons and info.icons[0].mime_type == "image/svg+xml"
     data = info.icons[0].src.split("base64,", 1)[1]

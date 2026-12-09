@@ -1,0 +1,17 @@
+{
+ "id": "Q5",
+ "arm": "A",
+ "wall_s": 7.8,
+ "rc": 0,
+ "tool_calls": 3,
+ "tools": [
+  "mcp__fs__search_files",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file"
+ ],
+ "answer": "The chain is RFC 3501 → RFC 3085 → RFC 2052.\n\n- **RFC 3501** (2024 Edition) says it is \"an amendment to RFC 3085\". Its tracking issue is [rust-lang/rust#117258](https://github.com/rust-lang/rust/issues/117258).\n- **RFC 3085** (2021 Edition) says \"It supersedes RFC 2052\".\n- **RFC 2052** is the original \"epochs\" RFC. I got this number from the link in RFC 3085, since that file isn't in the corpus.",
+ "cost_usd": 0.0214181,
+ "turns": 4,
+ "subtype": "success",
+ "is_error": false
+}

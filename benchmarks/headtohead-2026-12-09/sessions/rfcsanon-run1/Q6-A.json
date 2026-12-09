@@ -1,0 +1,25 @@
+{
+ "id": "Q6",
+ "arm": "A",
+ "wall_s": 36.3,
+ "rc": 0,
+ "tool_calls": 11,
+ "tools": [
+  "mcp__fs__search_files",
+  "mcp__fs__list_directory",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file"
+ ],
+ "answer": "I couldn't confirm this from the corpus, so this answer comes from my memory of the Rust RFCs.\n\n- **What superseded it:** I believe RFC 1444 (feature name `union`) has a note saying its rules on union initialization and drop were later superseded.\n- **The RFC that covers it:** I believe this is RFC 2514, feature name `union-initialization-and-drop`.\n\nI had no way to search file contents here. The corpus has 658 files named `doc-NNNN.md`, and the filenames don't show the RFC numbers. The files also aren't in RFC-number order. For example, `doc-0145` is RFC 3558 and `doc-0146` is RFC 42. Finding the right file would have meant opening files one by one, which I judged too costly for one lookup.\n\nIf you want it confirmed, I can keep scanning the file headers for RFC 1444 and RFC 2514. The cost is roughly a few cents per ten files.",
+ "cost_usd": 0.10601039999999999,
+ "turns": 12,
+ "subtype": "success",
+ "is_error": false
+}

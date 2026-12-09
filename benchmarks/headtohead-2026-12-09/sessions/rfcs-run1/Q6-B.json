@@ -1,0 +1,17 @@
+{
+ "id": "Q6",
+ "arm": "B",
+ "wall_s": 14.6,
+ "rc": 0,
+ "tool_calls": 3,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_read_file"
+ ],
+ "answer": "The note in `1444-union.md` says the RFC \"has been partially superseded by `unions-and-drop`.\"\n\nThe RFC in this corpus that covers that topic is `2514-union-initialization-and-drop.md` (RFC 2514). Its feature name is `union_initialization_and_drop`.\n\nThe RFC 1444 note doesn't give an RFC number. I matched `unions-and-drop` to RFC 2514 by topic, not by a link. RFC 2514 covers union fields with drop glue, when a union's `drop` is called, and `ManuallyDrop`. I didn't find a file named exactly `unions-and-drop` in the corpus.\n\nSources:\n- `<corpus-rfcs>/1444-union.md`\n- `<corpus-rfcs>/2514-union-initialization-and-drop.md`",
+ "cost_usd": 0.045189,
+ "turns": 4,
+ "subtype": "success",
+ "is_error": false
+}

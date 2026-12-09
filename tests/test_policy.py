@@ -137,6 +137,57 @@ def test_secret_name_words(name, expected):
     assert secret_name(name) is expected
 
 
+# Names a Windows trial found indexed: wallet recovery phrases, private keys and passwords, in English and Hebrew.
+WALLET_AND_KEY_NAMES = [
+    "Private Key.txt", "privateKey.json", "private-keys.md", "privkey.txt", "passphrase.txt",
+    "seed phrase.docx", "SeedPhrase.txt", "recovery phrase.txt", "wallet-seed.md", "mnemonic words.txt",
+    "github-recovery-codes.txt", "Backup codes.pdf",
+    "seed.txt", "Seed.docx", "my seed.txt", "seeds.md", "wallet.txt", "mnemonic.txt",  # the word is the whole name
+    "סיסמה.txt", "סיסמא.docx", "סיסמאות.xlsx", "הסיסמאות שלי.txt", "וסיסמת wifi.txt", "סִיסְמָה.txt",
+    "Passwordסיסמה.txt", "מפתח פרטי.txt", "המפתח הפרטי.docx", "מפתחות-פרטיים.md", "מפתח־פרטי.txt",
+    "מילות שחזור.txt", "מילות השחזור לארנק.docx", "קודי שחזור.txt", "ביטוי שחזור.md",
+]  # fmt: skip
+ORDINARY_NAMES = [
+    "design-tokens.md", "key-notes.md", "keynote.md", "Key Results.docx", "private-keynote.md",
+    "Private Equity notes.md", "seed-round-deck.pdf", "Seed round.docx", "seed.pdf",
+    "seed.ts", "seed.sql", "seeds.rb", "wallet.py", "mnemonic.py",  # code: a database seed, a module
+    "wallet-redesign.md", "mnemonic-techniques.md", "recovery plan.md", "disaster-recovery.md",
+    "Secretária.docx", "Secretaría general.pdf", "résumé.pdf", "tokenizer.py", "cookbook.md",
+    "פרטי קשר.xlsx", "שחזור נתונים.md", "מפתח הצלחה.docx", "מילון.docx", "סיכום פגישה.docx",
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("name", WALLET_AND_KEY_NAMES)
+def test_names_of_wallet_secrets_private_keys_and_hebrew_passwords_are_refused(home, name):
+    assert secret_name(name)
+    assert decide(home / "Desktop" / name, Policy(), home).reason == "secret_file"
+
+
+@pytest.mark.parametrize("name", ORDINARY_NAMES)
+def test_ordinary_names_with_the_same_words_are_not_refused(home, name):
+    assert not secret_name(name)
+    assert decide(home / "Desktop" / name, Policy(), home).allowed
+
+
+def test_a_letter_outside_a_to_z_no_longer_ends_a_word():
+    """`Secretária` used to split at the accent into `secret` + `ria`; a word in any script stays whole."""
+    assert not secret_name("Secretária.docx") and not secret_name("Secretária.docx")  # composed and decomposed
+    assert secret_name("Secret plan.docx") and secret_name("my_secret.md")  # the whole word still counts
+
+
+def test_the_walker_leaves_out_a_hebrew_password_file(tmp_path, home):
+    root = home / "Desktop"
+    root.mkdir(parents=True)
+    for name in ("הסיסמאות שלי.txt", "seed phrase.txt", "פרטי קשר.txt", "notes.md"):
+        (root / name).write_text("some text", encoding="utf-8")
+    skipped: list[tuple[str, str]] = []
+    kept = iter_files(
+        root, _settings(tmp_path), on_skip=lambda r, p: skipped.append((r, p.name)), policy=Matcher(Policy(), home)
+    )
+    assert sorted(p.name for p in kept) == ["notes.md", "פרטי קשר.txt"]
+    assert sorted(skipped) == [("denied_secret_file", "seed phrase.txt"), ("denied_secret_file", "הסיסמאות שלי.txt")]
+
+
 def test_roots_confine(home, tmp_path):
     policy = Policy(roots=("~/Documents", str(tmp_path / "volume")))
     m = Matcher(policy, home)

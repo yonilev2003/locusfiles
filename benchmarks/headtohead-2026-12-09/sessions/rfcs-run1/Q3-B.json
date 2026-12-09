@@ -1,0 +1,19 @@
+{
+ "id": "Q3",
+ "arm": "B",
+ "wall_s": 15.7,
+ "rc": 0,
+ "tool_calls": 5,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "The RFC is 3498, \"lifetime-capture-rules-2024\". Its first \"updates and supersedes\" statement comes in the section on return position `impl Trait` (RPIT). That statement names RFC 1522 and RFC 1951:\n\n| RFC | Feature Name | Start Date |\n|---|---|---|\n| RFC 1522 | `conservative_impl_trait` | 2016-01-31 |\n| RFC 1951 | `expanded_impl_trait` | 2017-03-12 |\n\nThe RFC repeats the phrase several more times for other features. The next ones name RFC 2071 and RFC 2515 (type alias `impl Trait` and associated type `impl Trait`), then RFC 3425 (RPITIT). I took the first pair to be the RPIT one, since that is where the phrase first appears.\n\nSources:\n- `<corpus-rfcs>/3498-lifetime-capture-rules-2024.md`, chunk 23\n- `<corpus-rfcs>/1522-conservative-impl-trait.md`, chunk 0\n- `<corpus-rfcs>/1951-expand-impl-trait.md`, chunk 0",
+ "cost_usd": 0.09349869999999999,
+ "turns": 6,
+ "subtype": "success",
+ "is_error": false
+}

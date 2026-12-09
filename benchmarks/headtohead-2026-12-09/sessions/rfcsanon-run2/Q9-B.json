@@ -1,0 +1,22 @@
+{
+ "id": "Q9",
+ "arm": "B",
+ "wall_s": 27.1,
+ "rc": 0,
+ "tool_calls": 8,
+ "tools": [
+  "mcp__locus__locus_list_sources",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "I found 4 RFCs whose Feature Name contains \"union\". I did not check every file in the corpus, so the list may be incomplete.\n\n| RFC file | Feature Name |\n|---|---|\n| `corpus-rfcsanon/doc-0269.md` | `union` (RFC #1444) |\n| `corpus-rfcsanon/doc-0492.md` | `union_initialization_and_drop` (RFC #2514) |\n| `corpus-rfcsanon/doc-0054.md` | `really_tagged_unions` (RFC #2195) |\n| `corpus-rfcsanon/doc-0382.md` | `transparent_enunions` (RFC #2645) |\n\nThe last one only contains \"union\" inside the longer word \"enunions\". Drop it if you want \"union\" as a standalone word. In that case the count is 3, or 2 if you also exclude `really_tagged_unions` because it has the plural \"unions\".\n\nI left out these near-misses:\n- `feature-unification` (`doc-0060.md`) contains \"unif\", not \"union\".\n- `unnamed_fields` (`doc-0256.md`) is about unions, but the name doesn't contain the word.\n- `unsafe_fields` (`doc-0627.md`) is about unions, but the name doesn't contain the word.\n- `arbitrary_enum_discriminant` (`doc-0052.md`) doesn't contain the word either.\n\n**Not all files checked.** The corpus is too large to list in full, and I had no way to open the saved file listing. I used several semantic searches instead. I checked the Feature Name line of 9 files (`doc-0052`, `0054`, `0060`, `0256`, `0269`, `0382`, `0492`, `0627`, `0649`). Other files appeared in the results only through chunks that didn't include the Feature Name line (for example `doc-0057`, `0118`, `0124`, `0148`, `0163`, `0393`, `0512`, `0533`, `0536`, `0550`). I did not check their names, though their top-ranked chunks were about other topics.\n\n`doc-0269.md` says it is partly superseded by an RFC called `unions-and-drop`. I searched for that RFC and didn't find it, so it may not be in the corpus.\n\nTo be sure the list is complete, grep the first line of each file for `union`, for example `grep -il \"^- Feature Name:.*union\" doc-*.md`. I couldn't run that here.",
+ "cost_usd": 0.2259069,
+ "turns": 9,
+ "subtype": "success",
+ "is_error": false
+}

@@ -59,7 +59,7 @@ from pydantic import Field, ValidationError
 from . import __version__, closed_folders, hints, killswitch, remote_guard, support
 from . import restrictions as _restr
 from .collapse import visible_collapsed_hits
-from .config import DEFAULT_API_BASE, SITE_URL, Settings, get_settings, require_hosted
+from .config import DEFAULT_API_BASE, MARKETING_URL, Settings, api_key_problem, get_settings, require_hosted
 from .ingest.collection import open_index
 from .ingest.embedder import Embedder, LocalModelUnavailable, input_type_status
 from .ingest.errors import (
@@ -77,8 +77,6 @@ from .ingest.freshness import count_pending, freshen_for_serve
 from .ingest.parsers import format_pages, parse_file, parse_page_spec, read_pdf
 from .ingest.shared_embedder import start_helper_early
 from .ingest.store import Hit, VectorStore, _under
-from .licence import INSTRUCTIONS_SENTENCE
-from .policy import secret_content
 from .relay_key import PUBLIC_KEY_ENV, PUBLIC_KEY_FIELD, parse_relay_public_key
 from .relay_signing import (
     NOT_BEFORE_SLOP_MS,
@@ -146,9 +144,7 @@ def _instructions_text(account_tool: bool, diagnose_tool: bool = True) -> str:
     )
     itself = (
         "Questions about Locus itself (install, connect, privacy, errors) are not file "
-        "questions: call locus_help and cite the page it returns. Locus not working: "
-        + not_working
-        + INSTRUCTIONS_SENTENCE
+        "questions: call locus_help and cite the page it returns. Locus not working: " + not_working.rstrip()
     )
     if account_tool:
         itself += (
@@ -211,7 +207,7 @@ mcp = MCPServer(
     SERVER_NAME,
     title=SERVER_TITLE,
     description=SERVER_DESCRIPTION,
-    website_url=SITE_URL,
+    website_url=MARKETING_URL,
     version=__version__,
     icons=[
         Icon(
@@ -560,10 +556,12 @@ async def locus_search(
         return refused.text
     fresh = freshen_for_serve(embedder, store, settings)  # bounded index-on-demand; a note only if cut short
     hidden = 0  # results the folder rules keep back (counted, never named)
+    withheld = 0  # results listed without their text: it holds what looks like a credential
 
     def done(text: str) -> str:
-        if extra := _restr.hidden_results_line(hidden):
-            text = f"{text}\n\n{extra}"
+        for extra in (_restr.hidden_results_line(hidden), _restr.withheld_results_line(withheld)):
+            if extra:
+                text = f"{text}\n\n{extra}"
         return f"{text}\n\n{fresh}" if fresh else text
 
     more_files = False
@@ -597,6 +595,8 @@ async def locus_search(
             )
         except Exception as exc:  # the local index, not the embedder: never blame the API key for it
             return _index_error_text(exc)
+    # Chunk text an older version indexed before the content check existed: the same check as a read, per returned hit.
+    hits, withheld = _restr.withhold_credentials(hits)
     order_note = None
     if query is None:
         order_note = "modified_desc (no query: files in the window, newest first)"
@@ -1239,9 +1239,9 @@ async def locus_read_file(
     if blocked := guard.read_refusal(path):
         _restr.mark_refused("folder_rules")
         return f"Error: {blocked}. It changed while it was being read, so nothing was returned."
-    if secret_content(text):
+    if refusal := _restr.credential_refusal(path, text):  # the same check as `locus read`, the API and `fetch`
         _restr.mark_refused("secret_content")
-        return f"Error: {path!r} holds what looks like a credential (secret-content), so it was not returned."
+        return f"Error: {refusal}."
     end = start_char + max_chars
     excerpt = text[start_char:end]
     _restr.note(paths=[path], truncated=end < len(text))
@@ -1304,6 +1304,8 @@ def _account_status_text() -> str:
 
     settings = get_settings()
     api_key = settings.managed_api_key
+    if problem := api_key_problem(api_key):  # checked here, before the key goes into any request
+        return f"# LOCUS_API_KEY looks wrong\n\n{problem}. Local search and embeddings are unaffected."
     if not api_key:
         return (
             "# No Locus account configured\n\n"
@@ -1588,6 +1590,8 @@ def _account_access(settings: Settings) -> str:
 
     if not settings.managed_api_key:
         return "not checked (no LOCUS_API_KEY on this computer; local search needs none)"
+    if problem := api_key_problem(settings.managed_api_key):
+        return f"not checked ({problem})"
     try:
         data = support.fetch_account_status(
             settings.hosted_url(settings.support_account_status_url), settings.managed_api_key, timeout=10
@@ -1645,7 +1649,7 @@ async def locus_help(
     """Answer questions about Locus itself from Locus's official help articles: installing and
     updating, indexing folders, connecting an AI app (Claude Desktop, Claude Code, Cursor, other
     MCP clients, Claude.ai, ChatGPT, phone apps), local vs managed embeddings, privacy
-    and what leaves the computer, erasing your data, the licence and commercial use, error messages
+    and what leaves the computer, erasing your data, the licence, error messages
     and their fixes, and how to reach a person.
 
     Use it whenever the user asks how to do something with Locus, why Locus is not working, or
@@ -1974,6 +1978,15 @@ def _response_error_text(resp: Any) -> str:
     return _printable(message, 200) if isinstance(message, str) else ""
 
 
+def _token_status_problem(resp: Any) -> str:
+    """'the relay token endpoint returned HTTP 400 (MALFORMED_REQUEST_HEADER)': the status, the hosting platform's
+    `x-vercel-error` code when it sent one (it refused the request before the route saw it) and the route's own
+    `error` text. Both come from a remote server, so they are printable-only and cut."""
+    notes = [_printable(resp.headers.get("x-vercel-error", ""), 80), _response_error_text(resp)]
+    notes = list(dict.fromkeys(n for n in notes if n))
+    return f"the relay token endpoint returned HTTP {resp.status_code}" + (f" ({'; '.join(notes)})" if notes else "")
+
+
 class _RelayGrant(tuple):  # type: ignore[type-arg]
     """What _relay_fetch_jwt returns: the five values below as a plain tuple (so unpacking, equality
     and every caller are unchanged), plus `public_key`: the token answer's `realtime_public_key` exactly
@@ -2010,6 +2023,8 @@ async def _relay_fetch_jwt(
     """
     import httpx
 
+    if problem := api_key_problem(settings.managed_api_key):  # before any request: never send `Bearer \x16`
+        raise RelayAuthError(problem)
     headers = {"Authorization": f"Bearer {settings.managed_api_key}", "X-Locus-Version": __version__}
     delays = list(_RELAY_RETRY_DELAYS if retry_delays is None else retry_delays)
     attempts = 0
@@ -2049,8 +2064,8 @@ async def _relay_fetch_jwt(
         print(f"locus_mcp: {problem}; retrying in {delay:g}s", file=sys.stderr)
         await asyncio.sleep(delay)
 
-    if not 200 <= resp.status_code < 300:
-        raise RelayTokenError(f"the relay token endpoint returned HTTP {resp.status_code}")
+    if not 200 <= resp.status_code < 300:  # a 4xx other than 401/402/426 (never retried): say what the answer says
+        raise RelayTokenError(_token_status_problem(resp))
     try:
         data = resp.json()
     except ValueError as exc:
@@ -3230,6 +3245,9 @@ def _run_relay(settings: Settings) -> None:
             "account dashboard and add it to .env: LOCUS_API_KEY=<paste it>",
             file=sys.stderr,
         )
+        sys.exit(RELAY_EXIT_AUTH)
+    if problem := api_key_problem(settings.managed_api_key):
+        print(f"error: {problem}", file=sys.stderr)
         sys.exit(RELAY_EXIT_AUTH)
     try:
         code = asyncio.run(_run_relay_async(settings))

@@ -20,14 +20,14 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
 from . import audit, closed_folders, hints, killswitch, restrictions
-from .config import Settings, get_settings, require_hosted, require_notion
+from .config import Settings, api_key_problem, get_settings, require_hosted, require_notion
 from .ingest.collection import open_index
 from .ingest.embedder import Embedder, input_type_status
 from .ingest.indexer import IndexStats
 from .ingest.store import ChromaStore
 
 if TYPE_CHECKING:
-    from .policy import Matcher
+    from .policy import Matcher, Policy
 
 
 def _components(settings: Settings) -> tuple[Embedder, ChromaStore]:
@@ -106,7 +106,16 @@ def _deny_list_for(folder: Path, settings: Settings, ask: tuple[bool, str] | Non
     except (PolicyError, OSError) as err:
         print(f"locus: policy file problem: {err}", file=sys.stderr)
         return EXIT_NEEDS_YES
+    _warn_profile_notes(policy)
     return matcher_for_folder(folder, policy, home)
+
+
+def _warn_profile_notes(policy: Policy) -> None:
+    """One stderr line per policy rule that loads but has no effect (policy.profile_notes)."""
+    from .policy import profile_notes
+
+    for note in profile_notes(policy):
+        print(f"locus: warning: {note}", file=sys.stderr)
 
 
 def _print_closed_hint(root: Path, settings: Settings, matcher: Matcher) -> None:
@@ -170,6 +179,7 @@ def _index_roots(args: argparse.Namespace, settings: Settings) -> int:
     except (PolicyError, OSError) as err:
         print(f"locus: policy file problem: {err}", file=sys.stderr)
         return EXIT_NEEDS_YES
+    _warn_profile_notes(policy)
     home = Path.home().resolve()
     given = list(args.roots or ([args.folder] if args.folder else policy.roots))
     if not given:
@@ -397,6 +407,7 @@ def cmd_query(args: argparse.Namespace) -> int:
         return EXIT_REFUSED
     vector = embedder.embed_query(args.query)
     hits, _ = restrictions.visible_hits(guard, lambda n: store.query(vector, k=n, path_prefix=args.prefix), args.k)
+    hits, withheld = restrictions.withhold_credentials(hits)  # the same content check as the MCP tools and the API
     if not hits:
         print("no results (is anything indexed? try `locus stats`)")
         return 1
@@ -404,6 +415,8 @@ def cmd_query(args: argparse.Namespace) -> int:
         snippet = hit.text.replace("\n", " ")
         snippet = snippet if len(snippet) <= args.width else snippet[: args.width] + "…"
         print(f"{i}. [{hit.score:.3f}] {hit.path} #{hit.chunk_index}\n   {snippet}")
+    if line := restrictions.withheld_results_line(withheld):
+        print(line, file=sys.stderr)
     return 0
 
 
@@ -439,7 +452,8 @@ exit codes (for `query --json`, `sources`, `read` and `api`):
   2  usage error: a bad argument or parameter
   3  not configured (embedder, key, collection), nothing is indexed yet, or the folder rules cannot be read
   4  refused: the path is not in the index, or a folder rule closes it (the deny-list, an excluded or closed folder), or
-     the confinement check failed (the file is now a link or outside the indexed files), or Locus is paused
+     the confinement check failed (the file is now a link or outside the indexed files), or the file's text holds what
+     looks like a credential, or Locus is paused
   5  embedder error: the query could not be embedded, or the on-device model could not be loaded
 JSON goes to stdout only; logs and warnings go to stderr. `query` without --json keeps its older
 behaviour (exit 1 when nothing matched)."""
@@ -842,8 +856,6 @@ def _local_extra_hint() -> str:
 
 def cmd_doctor(args: argparse.Namespace) -> int:
     """Diagnose the most common setup failures before they turn into a support message."""
-    if not _licence_question_answered():
-        return EXIT_NEEDS_YES
     if args.token_env and not args.remote:
         print("error: --token-env only applies with --remote <url>.", file=sys.stderr)
         return 2
@@ -905,10 +917,11 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                     _local_extra_hint(),
                 )
     elif settings.embedder == "managed":
+        key_problem = api_key_problem(settings.managed_api_key)
         check(
             "LOCUS_API_KEY set (LOCUS_EMBEDDER=managed)",
-            bool(settings.managed_api_key),
-            f"relay: {settings.managed_relay_url}",
+            bool(settings.managed_api_key) and key_problem is None,
+            key_problem or f"relay: {settings.managed_relay_url}",
         )
     elif settings.embedder != "hash":
         check("LOCUS_EMBEDDER value", False, f"{settings.embedder!r} is not voyage/openai/local/managed/hash")
@@ -925,6 +938,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
     for label, passed, detail in restrictions.rule_checks(settings.data_dir):
         check(label, passed, detail)
+    for note in restrictions.policy_notes(settings.data_dir):  # a rule that loads but does nothing: not a failure
+        print(f"[WARN] folder profile — {note}")
 
     if sys.platform == "darwin":  # where Claude Desktop writes what its MCP servers print: the first place to look
         desktop_log = Path.home() / "Library" / "Logs" / "Claude" / "mcp-server-locus.log"
@@ -964,21 +979,8 @@ def _doctor_remote(args: argparse.Namespace) -> int:
     return run_remote_doctor(args.remote, os.environ.get(args.token_env or "LOCUS_MCP_TOKEN") or None)
 
 
-def _licence_question_answered() -> bool:
-    """The one soft notice (licence.py): in a terminal, the first time, ask whether Locus will be used commercially.
-    False when the answer is yes: the stop text is printed and the command stops. Never a lock and never a network
-    call; without a terminal nothing is asked."""
-    from .licence import ask_once
-
-    try:
-        data_dir = get_settings().data_dir
-    except Exception:  # noqa: BLE001 - a bad setting is the command's own business; the question can wait
-        return True
-    return ask_once(data_dir)
-
-
 def cmd_license(_: argparse.Namespace) -> int:
-    """`locus license`: the licence in two sentences and the page."""
+    """`locus license`: the licence in two sentences and where its full text is."""
     from .licence import licence_text
 
     print(licence_text())
@@ -990,9 +992,6 @@ def cmd_setup(args: argparse.Namespace) -> int:
     connect an AI app (clients.py says how)."""
     from .clients import client_flags_used, run_client_setup
     from .configure import run_setup
-
-    if not _licence_question_answered():
-        return EXIT_NEEDS_YES
 
     if args.client or args.list_clients or client_flags_used(args):
         return run_client_setup(args)
@@ -1371,8 +1370,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "doctor",
         help="diagnose common setup problems",
-        description="Check Python, packages, settings and the embedder. In a terminal, the first run also asks "
-        "whether you will use Locus commercially (see `locus license`); exit code 2 if you answer yes. "
+        description="Check Python, packages, settings and the embedder. "
         "With --remote <url>, check a Locus server behind a tunnel instead.",
     )
     p.add_argument(
@@ -1407,7 +1405,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "license",
         aliases=["licence"],
-        help="what the licence allows, in two sentences, and where to ask about commercial use",
+        help="the licence (Apache-2.0 from 0.2.1) in two sentences, and where its full text is",
     )
     p.set_defaults(func=cmd_license)
 
@@ -1462,8 +1460,25 @@ def _boot(args: argparse.Namespace) -> None:
         pass
 
 
+def _tolerant_stdout(command: str) -> None:
+    """Printing never stops a command: a character stdout's encoding cannot hold (Windows writes redirected output in
+    the code page, such as cp1255, which has no Cyrillic, arrows or emoji) is written as "?" instead of raising
+    UnicodeEncodeError. The encoding is kept, so Hebrew stays Hebrew; `--json` output still switches to UTF-8
+    (_emit_json). `serve` is left as Python set it up: its stdout is the MCP protocol, not text for a person."""
+    if command == "serve":
+        return
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is None:
+        return
+    try:
+        reconfigure(errors="replace")
+    except (ValueError, OSError):  # a closed or unusual stream: leave it as it is
+        pass
+
+
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
+    _tolerant_stdout(args.command)
     try:
         _boot(args)
         sys.exit(args.func(args))

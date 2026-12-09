@@ -1,0 +1,22 @@
+{
+ "id": "Q9",
+ "arm": "B",
+ "wall_s": 29.3,
+ "rc": 0,
+ "tool_calls": 8,
+ "tools": [
+  "mcp__locus__locus_list_sources",
+  "mcp__locus__locus_search",
+  "bash",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_list_sources"
+ ],
+ "answer": "I found **2 RFCs** whose Feature Name contains \"union\" as a word. I did not check all 653 indexed files, so the list may be incomplete.\n\n**Matches:**\n- `1444-union.md` has Feature Name `union`.\n- `2514-union-initialization-and-drop.md` has Feature Name `union_initialization_and_drop`.\n\n**Borderline cases, which I left out of the count:**\n- `2195-really-tagged-unions.md` has `really_tagged_unions`. It contains \"union\" only as the plural \"unions\". Count it if you want plural or substring matches.\n- `2645-transparent-unions.md` has `transparent_enunions`. \"union\" appears only inside \"enunions\", so it isn't the word.\n- `3692-feature-unification.md` has `feature-unification`. This is \"unification\", not \"union\".\n\n**How complete this is:**\n- I couldn't run a grep over the files, because this session has no shell tool. The listing tool's output was too large to filter by name either.\n- I relied on semantic searches of the first chunk of each RFC, which holds the Feature Name line. Each search returns only a few chunks in full, and the rest come back without text.\n- I confirmed the Feature Name line for the five RFCs above. I did not read the Feature Name for most of the other 650 or so files. That includes `2102-unnamed-fields.md` and `3458-unsafe-fields.md`, which mention unions in their body text.\n- An RFC whose Feature Name contains \"union\" but whose text barely mentions unions could have been missed.\n\nA shell command such as `grep -i 'Feature Name.*union' *.md` in the corpus folder would settle it quickly if you can run one.",
+ "cost_usd": 0.2095276,
+ "turns": 9,
+ "subtype": "success",
+ "is_error": false
+}

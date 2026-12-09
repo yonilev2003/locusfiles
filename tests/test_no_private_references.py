@@ -42,7 +42,7 @@ def _checked(name: str) -> bool:
     top = name.split("/")[0]
     if name in SKIP or name.startswith(("tests/fixtures/", "src/locus/support_kb/")):
         return False
-    return top in ("src", "scripts", ".github", "tests") or name in (
+    return top in ("src", "scripts", ".github", "tests", "benchmarks") or name in (
         "pyproject.toml", "README.md", "SECURITY.md", "CONTRIBUTING.md", "docs/package/README.md",
     )  # fmt: skip
 

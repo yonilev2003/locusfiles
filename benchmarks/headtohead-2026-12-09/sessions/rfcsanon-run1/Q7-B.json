@@ -1,0 +1,16 @@
+{
+ "id": "Q7",
+ "arm": "B",
+ "wall_s": 8.5,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "Both answers come from the RFC files in your corpus.\n\n- **RFC 1444** (feature `union`) first introduced `union`. Its start date is **2015-12-29**, so the start year is **2015**. The source is `doc-0269.md`. The file notes that `unions-and-drop` has partly superseded this RFC.\n- **RFC 2645** (feature `transparent_enunions`) allows `#[repr(transparent)]` on unions. Its start date is **2019-02-13**, so the start year is **2019**. The source is `doc-0382.md`.\n\n**Condition on fields:** RFC 2645 requires the union to have **exactly one non-zero-sized field**, as `struct`s already must. It applies the same rule to univariant `enum`s.",
+ "cost_usd": 0.0351924,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

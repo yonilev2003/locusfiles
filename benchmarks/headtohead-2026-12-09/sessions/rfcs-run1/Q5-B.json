@@ -1,0 +1,16 @@
+{
+ "id": "Q5",
+ "arm": "B",
+ "wall_s": 12.4,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_list_sources"
+ ],
+ "answer": "The chain is RFC 3501, then RFC 3085, then RFC 2052.\n\n- **RFC 3501 (2024 edition):** Its summary says it \"is an amendment to [RFC 3085]\". It plans the 2024 edition and sets up the project group. Its tracking issue is [rust-lang/rust#117258](https://github.com/rust-lang/rust/issues/117258). The RFC PR is rust-lang/rfcs#3501. (`3501-edition-2024.md`)\n- **RFC 3085 (2021 edition):** Its summary says \"It supersedes [RFC 2052]\". (`3085-edition-2021.md`)\n- **RFC 2052:** This is the superseded RFC. I took the number from the link text in RFC 3085's summary. I didn't open RFC 2052 itself, so I haven't checked it.\n\nAll the files are in `<corpus-rfcs>/`.",
+ "cost_usd": 0.0427767,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

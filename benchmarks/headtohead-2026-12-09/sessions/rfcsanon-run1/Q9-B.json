@@ -1,0 +1,20 @@
+{
+ "id": "Q9",
+ "arm": "B",
+ "wall_s": 21.6,
+ "rc": 0,
+ "tool_calls": 6,
+ "tools": [
+  "mcp__locus__locus_list_sources",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "I found 3 RFCs whose Feature Name contains \"union\" as a word or word-part. I did not check every file, so this list may not be complete.\n\n1. **doc-0269.md**: Feature Name `union` (RFC 1444, \"native support for C-compatible unions\").\n2. **doc-0492.md**: Feature Name `union_initialization_and_drop` (RFC 2514).\n3. **doc-0054.md**: Feature Name `really_tagged_unions` (RFC 2195). Its title says \"unions\", but the RFC is about enum layout.\n\nEdge cases I left out:\n- **doc-0382.md** has the Feature Name `transparent_enunions`. It contains \"unions\" only inside \"enunions\", so it isn't the word \"union\". Count it if you want a plain substring match, which makes 4.\n- **doc-0060.md** has the Feature Name `feature-unification`. \"Unification\" isn't \"union\", so I excluded it.\n- **doc-0057.md** is the `MaybeUninit` RFC. It uses a union in its design but doesn't have \"union\" in its Feature Name.\n\n**Completeness:** No. The index holds several hundred RFC files, and I only ran a handful of semantic searches. I never opened each file's Feature Name line. The tools can't do an exact-text filter, so a file whose Feature Name contains \"union\" but whose text doesn't rank well could be missing. The searches kept returning the same candidates, which suggests the list is close to complete.\n\nThe RFC 1444 text mentions another RFC named `unions-and-drop`. I didn't find it in the corpus.",
+ "cost_usd": 0.1896003,
+ "turns": 7,
+ "subtype": "success",
+ "is_error": false
+}

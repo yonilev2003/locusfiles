@@ -14,16 +14,24 @@ from __future__ import annotations
 
 import dataclasses
 import functools
+import hashlib
+import hmac
 import os
 import re
 import tomllib
 import unicodedata
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
+from importlib import resources
 from pathlib import Path
 
 PROFILES: tuple[str, ...] = ("trusted", "untrusted", "read-only", "excluded")
 DEFAULT_PROFILE = "trusted"
+# Accepted so that a policy file naming it keeps loading (a policy file that cannot be read stops every file tool), but
+# it changes nothing: no Locus tool writes to an indexed file, so every folder is read-only to Locus already, and a
+# folder with one of these profiles is handled exactly like `trusted`. `locus index` and `locus doctor` say so
+# (`profile_notes`), and the list of profiles an error message offers leaves them out.
+NO_EFFECT_PROFILES: tuple[str, ...] = ("read-only",)
 
 # Reason names (stable: they appear in the dry-run report). The walker reports them as `denied_<name>`.
 DENY_REASONS: tuple[str, ...] = (
@@ -121,7 +129,39 @@ _SECRET_WORDS = frozenset(
         "passwd",
         "cookie",
         "cookies",
+        "passphrase",
+        "passphrases",
+        "privatekey",
+        "privatekeys",
+        "privkey",
+        "seedphrase",
+        "recoveryphrase",
     }
+)
+# Two consecutive whole words that name a wallet's recovery phrase, a private key or two-factor recovery codes
+# (`Private Key.txt`, `seed phrase.docx`, `github-recovery-codes.txt`). Each word alone is ordinary: `key-notes.md`,
+# `seed-round.pdf`, `disaster-recovery.md`, `wallet-redesign.md`.
+_SECRET_PHRASES = frozenset(
+    {("private", "key"), ("private", "keys"), ("seed", "phrase"), ("seed", "phrases"), ("seed", "words"),
+     ("recovery", "phrase"), ("recovery", "phrases"), ("recovery", "words"), ("recovery", "seed"),
+     ("recovery", "code"), ("recovery", "codes"), ("backup", "codes"), ("backup", "phrase"),
+     ("mnemonic", "phrase"), ("mnemonic", "words"), ("mnemonic", "seed"),
+     ("wallet", "seed"), ("wallet", "backup"), ("wallet", "key"), ("wallet", "keys")}
+)  # fmt: skip
+# One of these words is the whole name of a text document (`seed.txt`, `Wallet.docx`, `my mnemonic.md`): a wallet
+# secret. Anywhere else, or in code (`seed.sql` and `seed.ts` fill a database), it is an ordinary word.
+_SECRET_ALONE = frozenset({"seed", "seeds", "mnemonic", "wallet"})
+_TEXT_DOC_SUFFIXES = (".txt", ".md", ".markdown", ".rtf", ".doc", ".docx", ".odt", ".pages")
+_ALONE_FILLER = frozenset({"my"})
+# Hebrew: "password(s)" (סיסמה, סיסמא, סיסמת, סיסמאות, סיסמות), "private key(s)" (מפתח פרטי, מפתחות פרטיים) and
+# "recovery words / phrase / codes" (מילות שחזור, ביטוי שחזור, קודי שחזור). A Hebrew word can carry up to two
+# one-letter prefixes (ו ה ב ל מ ש כ: "and", "the", "in", "to", "from", "that", "as"), so "הסיסמאות" and
+# "המפתח הפרטי" match too. Whole words only: "פרטי קשר" (contact details) and "שחזור נתונים" (data recovery) stay.
+_HE_PREFIX = "[\u05d5\u05d4\u05d1\u05dc\u05de\u05e9\u05db]{0,2}"
+_HEBREW_SECRET_WORD = re.compile(_HE_PREFIX + "(?:סיסמה|סיסמא|סיסמת|סיסמאות|סיסמות)")
+_HEBREW_SECRET_PHRASES = (
+    (re.compile(_HE_PREFIX + "מפתח(?:ות)?"), re.compile("ה?פרטי(?:ים)?")),
+    (re.compile(_HE_PREFIX + "(?:מילות|מילים|ביטוי|צירוף|קוד|קודי)"), re.compile("[לה]{0,2}שחזור")),
 )
 # "token" in the name of a Markdown note is not a credential name only when every other word in the name is a topic
 # word from the list below (`design-tokens.md`, `token-economics.md`); content checks (`secret_content`) still apply.
@@ -135,7 +175,13 @@ _TOKEN_TOPIC_WORDS = frozenset(
 )  # fmt: skip
 _PROSE_SUFFIXES = (".md", ".markdown", ".mdx", ".rst")
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
-_NON_WORD = re.compile(r"[^a-z0-9]+")
+# Words end at anything that is not a letter or a digit, in any script. Before, every letter outside a-z ended a word,
+# so "Secretária.docx" held the word "secret" and was refused, and a Hebrew name had no words at all. A change between
+# Latin and Hebrew letters also ends a word ("Passwordסיסמה" is two words).
+_NON_WORD = re.compile(r"[\W_]+")
+_SCRIPT_EDGE = re.compile(r"(?<=[A-Za-z0-9])(?=[\u05d0-\u05ea])|(?<=[\u05d0-\u05ea])(?=[A-Za-z0-9])")
+# Vowel points and cantillation marks (not the maqaf, the Hebrew hyphen): a pointed word matches as written unpointed.
+_HEBREW_MARKS = re.compile(r"[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]")
 
 
 class PolicyError(ValueError):
@@ -203,7 +249,8 @@ def parse_policy(text: str) -> Policy:
             raise PolicyError("[[folder]] needs a path and a profile, both strings")
         _check_path_text(path, "[[folder]] path")
         if profile not in PROFILES:
-            raise PolicyError(f"unknown profile {profile!r} for a folder (use one of {', '.join(PROFILES)})")
+            offered = ", ".join(p for p in PROFILES if p not in NO_EFFECT_PROFILES)
+            raise PolicyError(f"unknown profile {profile!r} for a folder (use one of {offered})")
         folders.append(FolderProfile(path, profile))
     library, deny = data.get("library", {}), data.get("deny", {})
     _only_keys(library, {"allow"}, "[library]")
@@ -221,6 +268,17 @@ def parse_policy(text: str) -> Policy:
         deny_paths=_str_list(deny, "paths", "[deny] "),
         audit_queries=audit.get("queries", False),
     )
+
+
+def profile_notes(policy: Policy) -> list[str]:
+    """One line per `[[folder]]` entry whose profile has no effect (NO_EFFECT_PROFILES): what `locus index` and
+    `locus doctor` print, so a rule that does nothing is not mistaken for one that does."""
+    return [
+        f'[[folder]] {f.path}: profile "{f.profile}" has no effect (no Locus tool changes your files, so the folder '
+        'is handled as "trusted"); use "untrusted" to label the folder or "excluded" to keep it out'
+        for f in policy.folders
+        if f.profile in NO_EFFECT_PROFILES
+    ]
 
 
 def load_policy(path: Path) -> Policy:
@@ -294,14 +352,37 @@ def secret_name(name: str) -> bool:
         return True
     if low.endswith(_SECRET_SUFFIXES):
         return True
-    words = _NON_WORD.split(_CAMEL.sub(" ", name).casefold())
+    words = _words(name)
     found = _SECRET_WORDS.intersection(words)
     if found and found <= _TOKEN_WORDS and low.endswith(_PROSE_SUFFIXES):
-        stem = [w for w in _NON_WORD.split(_CAMEL.sub(" ", name.rsplit(".", 1)[0]).casefold()) if w]
+        stem = _words(name.rsplit(".", 1)[0])
         others = [w for w in stem if w not in _TOKEN_WORDS]
         if others and all(w in _TOKEN_TOPIC_WORDS for w in others):
             found = frozenset()  # `design-tokens.md` is a note about design tokens; what is inside is still checked
-    return bool(found) or "apikey" in "".join(words)
+    return bool(found) or "apikey" in "".join(words) or _wallet_or_key_name(low, words)
+
+
+def _words(name: str) -> list[str]:
+    """The words of a file name, case-folded: split at camelCase, at a change of script and at anything that is not a
+    letter or a digit."""
+    text = _HEBREW_MARKS.sub("", unicodedata.normalize("NFC", name))
+    return [w for w in _NON_WORD.split(_SCRIPT_EDGE.sub(" ", _CAMEL.sub(" ", text)).casefold()) if w]
+
+
+def _wallet_or_key_name(low: str, words: list[str]) -> bool:
+    """True when the name says the file holds a wallet's recovery phrase, a private key, recovery codes or (in Hebrew)
+    passwords: `_SECRET_PHRASES`, `_SECRET_ALONE` and the Hebrew words above."""
+    pairs = list(zip(words, words[1:], strict=False))
+    if not _SECRET_PHRASES.isdisjoint(pairs):
+        return True
+    if any(_HEBREW_SECRET_WORD.fullmatch(w) for w in words):
+        return True
+    if any(a.fullmatch(x) and b.fullmatch(y) for x, y in pairs for a, b in _HEBREW_SECRET_PHRASES):
+        return True
+    if low.endswith(_TEXT_DOC_SUFFIXES):
+        stem = [w for w in words[:-1] if not w.isdigit() and w not in _ALONE_FILLER]  # the last word is the suffix
+        return len(stem) == 1 and stem[0] in _SECRET_ALONE
+    return False
 
 
 # Content that is a credential whatever the file is called. Conservative on purpose: each pattern is a fixed,
@@ -319,10 +400,78 @@ _SECRET_CONTENT: tuple[re.Pattern[str], ...] = (
 
 
 def secret_content(text: str) -> bool:
-    """True when *text* holds a credential of a well-known shape (see `_SECRET_CONTENT`); never returns the match."""
+    """True when *text* holds a credential of a well-known shape (see `_SECRET_CONTENT`) or a wallet recovery phrase
+    (`_recovery_phrase`); never returns the match."""
     if any(p.search(text) for p in _SECRET_CONTENT):
         return True
-    return len(_NETSCAPE_LINE.findall(text)) >= 3
+    return len(_NETSCAPE_LINE.findall(text)) >= 3 or _recovery_phrase(text)
+
+
+# A wallet recovery phrase (BIP39): 12, 15, 18, 21 or 24 words in a row, every one from the standard English list of
+# 2048 words, whose last word carries the BIP39 checksum (or whose words make an Electrum seed, which uses the same
+# list and marks itself with a version prefix). Numbers and punctuation between the words ("1. abandon 2. ability")
+# do not end a run; any other word does. The phrase may sit anywhere inside a longer run of listed words ("seed:
+# <12 words> keep this safe": "seed", "keep", "this" and "safe" are listed words too), but a run of more than
+# _LONGEST_RUN listed words is a word list, not a phrase. More than one repeated word rules a candidate out: code and
+# lists of tags repeat words ("border left color border left style"), a generated phrase rarely does (a 24-word
+# phrase has two repeats in about 1 case in 100, a 12-word phrase in about 1 in 2,000). Measured before this was
+# added: about 830 runs of 12 or more listed words in roughly 450 MB of Python packages, documentation and notes, and
+# none of them matched. The list is `wordlists/bip39-english.txt`, copied unchanged from the `mnemonic` package (the
+# BIP39 reference implementation, MIT licence; `wordlists/LICENSE-bip39-english.txt` says where from and its sha256).
+_PHRASE_LENGTHS = (12, 15, 18, 21, 24)
+_LONGEST_RUN = 2 * _PHRASE_LENGTHS[-1]
+_LETTERS = re.compile(r"[^\W\d_]+")
+_ELECTRUM_PREFIXES = ("01", "100", "101", "102")  # standard, segwit, two-factor, two-factor segwit
+
+
+@functools.cache
+def _bip39_words() -> dict[str, int]:
+    text = resources.files("locus").joinpath("wordlists", "bip39-english.txt").read_text(encoding="ascii")
+    words = text.split()
+    if len(words) != 2048:  # a damaged package: fail loudly rather than check against a partial list
+        raise RuntimeError(f"the BIP39 word list in this package has {len(words)} words, not 2048: reinstall Locus")
+    return {w: i for i, w in enumerate(words)}
+
+
+def _recovery_phrase(text: str) -> bool:
+    """True when *text* holds a BIP39 or Electrum recovery phrase (see above)."""
+    listed = _bip39_words()
+    run: list[str] = []
+    for match in _LETTERS.finditer(text.lower()):
+        word = match.group()
+        if word in listed:
+            run.append(word)
+            continue
+        if _phrase_in_run(run, listed):
+            return True
+        run = []
+    return _phrase_in_run(run, listed)
+
+
+def _phrase_in_run(run: list[str], listed: dict[str, int]) -> bool:
+    if not _PHRASE_LENGTHS[0] <= len(run) <= _LONGEST_RUN:
+        return False
+    for n in _PHRASE_LENGTHS:
+        for start in range(len(run) - n + 1):
+            words = tuple(run[start : start + n])
+            if len(set(words)) >= n - 1 and (_bip39_checksum(words, listed) or _electrum_seed(words)):
+                return True
+    return False
+
+
+def _bip39_checksum(words: tuple[str, ...], listed: dict[str, int]) -> bool:
+    """The last n/3 bits of the 11-bit word numbers are the first bits of SHA-256 of the rest (the entropy)."""
+    value = 0
+    for word in words:
+        value = (value << 11) | listed[word]
+    checksum_bits = len(words) // 3
+    entropy = (value >> checksum_bits).to_bytes((len(words) * 11 - checksum_bits) // 8, "big")
+    return value & ((1 << checksum_bits) - 1) == hashlib.sha256(entropy).digest()[0] >> (8 - checksum_bits)
+
+
+def _electrum_seed(words: tuple[str, ...]) -> bool:
+    digest = hmac.new(b"Seed version", " ".join(words).encode("ascii"), hashlib.sha512).hexdigest()
+    return digest.startswith(_ELECTRUM_PREFIXES)
 
 
 class Matcher:

@@ -4,7 +4,7 @@ Direct runtime dependencies of this package, generated from each installed packa
 None of them is bundled in this package: pip, pipx or uv installs each one from its own upstream
 release, which carries its own licence text and any NOTICE file. Test and lint tools are not listed
 because they are never installed for users. The Locus engine itself is licensed under
-the PolyForm Noncommercial License 1.0.0 (see LICENSE and NOTICE).
+the Apache License 2.0 (Apache-2.0; see LICENSE and NOTICE).
 
 | Package | Needed for | Version range | Licence (as declared) | Checked version | Ships its own NOTICE | Upstream |
 |---|---|---|---|---|---|---|
@@ -33,3 +33,9 @@ Notes:
 | Model | Licence | Source | When |
 |---|---|---|---|
 | intfloat/multilingual-e5-small | MIT | https://huggingface.co/intfloat/multilingual-e5-small | Downloaded from Hugging Face on first use when LOCUS_EMBEDDER=local (the `local` extra). |
+
+## Data bundled in this package
+
+| File | Licence | Source | What it is |
+|---|---|---|---|
+| wordlists/bip39-english.txt | MIT (Copyright (c) 2013-2016 Pavol Rusnak) | https://pypi.org/project/mnemonic/0.21/ | The BIP39 English word list, copied unchanged from the `mnemonic` package; licence text and sha256 in wordlists/LICENSE-bip39-english.txt. Read to recognise a wallet recovery phrase in a file's text. |

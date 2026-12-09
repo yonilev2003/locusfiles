@@ -1,0 +1,17 @@
+{
+ "id": "Q5",
+ "arm": "A",
+ "wall_s": 8.2,
+ "rc": 0,
+ "tool_calls": 3,
+ "tools": [
+  "mcp__fs__search_files",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file"
+ ],
+ "answer": "The chain is RFC 3501 → RFC 3085 → RFC 2052.\n\n- **RFC 3501 (Edition 2024):** The summary says it \"is an amendment to RFC 3085\". It declares the intent to produce a 2024 edition. Its tracking issue is [rust-lang/rust#117258](https://github.com/rust-lang/rust/issues/117258).\n- **RFC 3085 (Edition 2021):** The summary says \"It supersedes RFC 2052\".\n- **RFC 2052 (Epochs):** The corpus has no local file for it. I only know its number and role from the link in RFC 3085, which points to `2052-epochs.md`.\n\n**Answer: 3501, 3085, 2052. The tracking issue for the 2024 edition is rust-lang/rust#117258.**",
+ "cost_usd": 0.0177857,
+ "turns": 4,
+ "subtype": "success",
+ "is_error": false
+}

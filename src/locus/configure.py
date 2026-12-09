@@ -42,7 +42,7 @@ from typing import Any, TextIO
 from dotenv import dotenv_values
 
 from . import config, hints, support
-from .config import Settings, get_settings
+from .config import API_KEY_MIN_LENGTH, Settings, api_key_problem, get_settings
 
 EXIT_SAVED = 0
 EXIT_NOT_ACCEPTED = 1
@@ -52,7 +52,7 @@ EXIT_CONFIG = 2
 # A Locus key is "locus_live_" + url-safe base64 (set by Locus's website); this accepts any
 # token of url-safe characters so a test or staging key works too, and refuses spaces, quotes, "#"
 # and "$", which would change how a .env line is read.
-_KEY_RE = re.compile(r"^[A-Za-z0-9._~+/=-]{8,512}$")
+_KEY_RE = re.compile(rf"^[A-Za-z0-9._~+/=-]{{{API_KEY_MIN_LENGTH},512}}$")
 # Chroma's own collection-name rule: 3-63 characters, letters, digits, ".", "_", "-", starting
 # and ending with a letter or digit.
 _COLLECTION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,61}[A-Za-z0-9]$")
@@ -386,6 +386,9 @@ def run_setup(
             key = _key_from_user(stderr)
             if key is None:
                 return SetupResult(EXIT_CONFIG)
+        if problem := api_key_problem(key):  # a failed paste: say what is wrong with it, never the key
+            print(f"locus setup: nothing was saved: {problem} (`locus setup --managed --new-key`).", file=stderr)
+            return SetupResult(EXIT_CONFIG)
         if not _KEY_RE.match(key):
             print(
                 "locus setup: nothing was saved: that does not look like a Locus API key (it starts with "

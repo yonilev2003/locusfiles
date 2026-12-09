@@ -29,7 +29,7 @@ from functools import lru_cache
 from importlib import resources
 from typing import Any
 
-from .config import SITE_URL
+from .config import MARKETING_URL, SITE_URL
 
 KB_DIR = "support_kb"
 REQUIRED_FIELDS = ("id", "title", "url", "keywords", "updated")
@@ -139,7 +139,10 @@ def load_articles() -> tuple[Article, ...]:
     wheel, a zip or a source checkout alike."""
     root = resources.files("locus").joinpath(KB_DIR)
     articles = [
-        parse_article(entry.name, entry.read_text(encoding="utf-8").replace("{SITE_URL}", SITE_URL))
+        parse_article(
+            entry.name,
+            entry.read_text(encoding="utf-8").replace("{SITE_URL}", SITE_URL).replace("{MARKETING_URL}", MARKETING_URL),
+        )
         for entry in root.iterdir()
         if entry.is_file() and entry.name.endswith(".md")
     ]
@@ -229,7 +232,7 @@ def _format_help(query: str, results: list[tuple[Article, float]], *, base: str,
     provenance = (
         f"From Locus's own help articles, bundled with Locus {version} (last reviewed {reviewed}). "
         "They are not from the user's indexed files. Where they describe a status that changes "
-        "(the licence, the remote connection), the linked page is current."
+        "(the remote connection), the linked page is current."
     )
     if not results:
         lines = [
@@ -283,11 +286,17 @@ def fetch_account_status(url: str, api_key: str, *, timeout: float = 15) -> dict
     `locus setup --managed` uses it to check a key before saving it. It only reads the account and
     spends nothing (no embedding call, no budget). Raises urllib.error.HTTPError (401: key not
     recognized or revoked; 404: no plan record), urllib.error.URLError when the server cannot be
-    reached, and ValueError when the answer is not a JSON object. The key goes only into the
-    Authorization header; no exception raised here carries it.
+    reached, and ValueError when the answer is not a JSON object or the key cannot be one
+    (config.api_key_problem, checked before any request). The key goes only into the Authorization
+    header; no exception raised here carries it.
     """
     import json
     import urllib.request
+
+    from .config import api_key_problem
+
+    if problem := api_key_problem(api_key):
+        raise ValueError(problem)
 
     req = urllib.request.Request(url, method="GET", headers={"Authorization": f"Bearer {api_key}"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:

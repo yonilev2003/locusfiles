@@ -1,0 +1,18 @@
+{
+ "id": "Q10",
+ "arm": "B",
+ "wall_s": 22.5,
+ "rc": 0,
+ "tool_calls": 4,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_list_sources",
+  "mcp__locus__locus_read_file",
+  "mcp__locus__locus_read_file"
+ ],
+ "answer": "The RFC is `lifetime_capture_rules_2024` (RFC 3498), in `<corpus-rfcsanon>/doc-0274.md`. It says it \"updates and supersedes\" these RFCs:\n\n| RFC | Section where it says so |\n|---|---|\n| RFC 1522 | Apply `async fn` rule to RPIT in 2024 edition |\n| RFC 1951 | Apply `async fn` rule to RPIT in 2024 edition |\n| RFC 2071 | Type alias `impl Trait` (TAIT) |\n| RFC 2515 | Type alias `impl Trait` (TAIT) |\n| RFC 2071 | Associated type position `impl Trait` (ATPIT) |\n| RFC 2515 | Associated type position `impl Trait` (ATPIT) |\n| RFC 3425 | Return position `impl Trait` in Trait (RPITIT) |\n| RFC 3425 | `async fn` in trait (AFIT) |\n\nThat makes five distinct RFC numbers: **1522, 1951, 2071, 2515 and 3425**.\n\n**Coverage:** I checked the whole document. I read all 40,730 characters, in a 40,000-character read followed by a read of the last 730. I read the text directly instead of relying on search hits.\n\nOther RFCs appear in the text, but not with \"updates and supersedes\" wording:\n- **RFC 1214:** mentioned as a possible future improvement to the compiler.\n- **RFC 2071 and RFC 2515, in the Background:** cited only as accepted TAIT RFCs.",
+ "cost_usd": 0.12822519999999998,
+ "turns": 5,
+ "subtype": "success",
+ "is_error": false
+}

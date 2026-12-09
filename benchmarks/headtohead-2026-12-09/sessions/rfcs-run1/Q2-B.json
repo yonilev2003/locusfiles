@@ -1,0 +1,16 @@
+{
+ "id": "Q2",
+ "arm": "B",
+ "wall_s": 8.6,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "- **RFC that introduced `union`:** RFC 1444, \"union\" (`1444-union.md`). It defines `union` as a new contextual keyword for C-compatible unions.\n- **Start Date:** 2015-12-29.\n- **Later RFC on union initialization and drop:** RFC 2514, `union_initialization_and_drop` (`2514-union-initialization-and-drop.md`). Its Rust Issue is **rust-lang/rust#55149**.\n\nRFC 1444 also notes that it was partially superseded by the later union drop RFC.\n\nSources:\n- `<corpus-rfcs>/1444-union.md`\n- `<corpus-rfcs>/2514-union-initialization-and-drop.md`",
+ "cost_usd": 0.0413069,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

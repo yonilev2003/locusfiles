@@ -1,0 +1,17 @@
+{
+ "id": "Q2",
+ "arm": "A",
+ "wall_s": 7.3,
+ "rc": 0,
+ "tool_calls": 3,
+ "tools": [
+  "mcp__fs__search_files",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file"
+ ],
+ "answer": "- **RFC that introduced `union`:** RFC 1444 (`1444-union.md`). It adds `union` as a contextual keyword.\n- **Start Date:** 2015-12-29.\n- **Rust issue in the later RFC:** RFC 2514, \"union initialization and drop\", gives rust-lang/rust#55149. Its Start Date is 2018-08-03.",
+ "cost_usd": 0.0113148,
+ "turns": 4,
+ "subtype": "success",
+ "is_error": false
+}

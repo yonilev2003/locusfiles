@@ -338,7 +338,7 @@ def read_pdf(path: Path, only_pages: Iterable[int] | None = None) -> PdfRead:
     """Extract a PDF's text page by page. *only_pages* (1-based) reads just those pages and skips the page limit
     and the no-text check; the time budget always applies, after the first page."""
     # pypdfium2 wraps Google's PDFium (the engine behind Chrome's PDF viewer) via
-    # ctypes bindings under Apache-2.0/BSD-3-Clause — no AGPL/commercial-license question
+    # ctypes bindings under Apache-2.0/BSD-3-Clause (permissive, no copyleft)
     # and real-engine text extraction quality close to PyMuPDF's MuPDF, unlike
     # pure-Python parsers (pypdf/pdfminer) which garble multi-column layouts and spacing.
     # This is plain text extraction only, matching the one call this parser ever made to

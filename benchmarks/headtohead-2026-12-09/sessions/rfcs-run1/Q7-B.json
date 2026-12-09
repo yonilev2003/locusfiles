@@ -1,0 +1,17 @@
+{
+ "id": "Q7",
+ "arm": "B",
+ "wall_s": 13.3,
+ "rc": 0,
+ "tool_calls": 3,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_read_file"
+ ],
+ "answer": "Both answers come from the RFC files in your indexed folder.\n\n- **RFC 1444** (`union`) first introduced unions. Its start date is **2015** (2015-12-29). Its summary says it provides native support for C-compatible unions through a new \"contextual keyword\" `union`. The file notes that `unions-and-drop` has partially superseded it. The source is `1444-union.md`.\n- **RFC 2645** (`transparent_enunions`) later allows `#[repr(transparent)]` on unions. Its start date is **2019** (2019-02-13). The source is `2645-transparent-unions.md`. It also covers univariant enums.\n\n**Field condition:** the union must have exactly one non-zero-sized field. This is the same rule that applies to a transparent `struct`. Other fields may exist, but they must all be zero-sized, such as `()`. If every field is zero-sized, the union can't be `#[repr(transparent)]`. The RFC gives the error \"transparent union needs exactly one non-zero-sized field, but has 0\".",
+ "cost_usd": 0.0464559,
+ "turns": 4,
+ "subtype": "success",
+ "is_error": false
+}

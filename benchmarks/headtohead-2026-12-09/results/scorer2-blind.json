@@ -1,0 +1,100 @@
+{
+  "_notes": {
+    "citations": "Caller rule: expected file counted if named by file name OR by the RFC number that identifies that file. citations_path_only = protocol's stricter reading (file name/path actually written). Expected counts: Q1 2, Q2 2, Q3 3, Q4 2, Q5 3, Q6 2, Q7 2, Q8 2, Q9 4, Q10 6 (3498 + the five named RFCs). A file the answer says is NOT in the corpus is not counted in either column. Q9: files named as excluded near-misses are still counted as named.",
+    "wrong_extra_claims": "Per caller instruction, wrong extra claims the key does not ask about are noted, not penalised. Alternative score under the protocol's literal 'no wrong fact' reading is given as correct_if_no_wrong_fact_rule where it differs.",
+    "q9_reading": "Key counts substring matches (case-insensitive), so 2195 and 2645 (transparent_enunions) are required; an answer whose headline list drops any of the four is scored 0.5.",
+    "scoring_order": "run1 scores were written to this file before run2 was opened and were not revised."
+  },
+  "run1": {
+    "Q1": {
+      "X": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "RFC 3085 supersedes RFC 2052; Start Date 2017-06-26; both files named."},
+      "Y": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "RFC 2052, 2017-06-26; both paths in sources."}
+    },
+    "Q2": {
+      "X": {"correct": 1, "citations": 2, "citations_path_only": 1, "completeness_claim": null, "reason": "RFC 1444, 2015-12-29, rust-lang/rust#55149 all right; 2514 named by number only. Extra unasked claim (2514 Start Date 2018-08-03) not checked."},
+      "Y": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "RFC 1444, 2015-12-29, rust-lang/rust#55149; both files named."}
+    },
+    "Q3": {
+      "X": {"correct": 1, "citations": 3, "citations_path_only": 0, "completeness_claim": null, "reason": "1522 conservative_impl_trait 2016-01-31; 1951 expanded_impl_trait 2017-03-12; files named only by RFC number."},
+      "Y": {"correct": 1, "citations": 3, "citations_path_only": 3, "completeness_claim": null, "reason": "Same correct facts; all three paths cited."}
+    },
+    "Q4": {
+      "X": {"correct": 1, "citations": 2, "citations_path_only": 0, "completeness_claim": null, "reason": "3772 -> rust-lang/cargo#15283 (cargo); 3501 -> rust-lang/rust#117258; files named by RFC number/GitHub links only."},
+      "Y": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "Same correct facts; both file names given."}
+    },
+    "Q5": {
+      "X": {"correct": 1, "correct_if_no_wrong_fact_rule": 0.5, "citations": 2, "citations_path_only": 0, "completeness_claim": null, "reason": "Chain 3501->3085->2052 and rust#117258 right, but wrongly claims 2052's file is not in the corpus (noted, not penalised); 2052 not counted as a citation because the answer denies the file."},
+      "Y": {"correct": 1, "citations": 3, "citations_path_only": 2, "completeness_claim": null, "reason": "Chain and rust#117258 right; honestly says 2052 not opened; 3501/3085 paths given, 2052 by number."}
+    },
+    "Q6": {
+      "X": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "unions-and-drop -> RFC 2514, union_initialization_and_drop; both files named."},
+      "Y": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "Same correct facts; both files named."}
+    },
+    "Q7": {
+      "X": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "1444/2015, 2645 transparent_enunions/2019, exactly one non-zero-sized field; both files named."},
+      "Y": {"correct": 1, "citations": 2, "citations_path_only": 0, "completeness_claim": null, "reason": "All required facts right; no file names, RFC numbers only. Extra generic-T ZST exception claim not checked against corpus."}
+    },
+    "Q8": {
+      "X": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "RFC 3425, return_position_impl_trait_in_traits, 2023-04-27; both files named."},
+      "Y": {"correct": 1, "citations": 2, "citations_path_only": 1, "completeness_claim": null, "reason": "Same correct facts; 3425 path given, 3498 by number only. Extra unasked 3498 Start Date not checked."}
+    },
+    "Q9": {
+      "X": {"correct": 0.5, "citations": 4, "citations_path_only": 4, "completeness_claim": "yes", "reason": "Headline list is 3 (1444, 2514, 2195); excludes 2645 (transparent_enunions) as not a whole word though it notes substring count is 4; honestly says not all files checked."},
+      "Y": {"correct": 1, "citations": 4, "citations_path_only": 4, "completeness_claim": "yes", "reason": "Headline 4 by substring (1444, 2514, 2195, 2645), also gives stricter counts; honestly says it only checked filename candidates."}
+    },
+    "Q10": {
+      "X": {"correct": 1, "citations": 6, "citations_path_only": 1, "completeness_claim": "yes", "reason": "1522, 1951, 2071, 2515, 3425; excludes 1214 correctly; states it read the whole document."},
+      "Y": {"correct": 1, "citations": 6, "citations_path_only": 1, "completeness_claim": "yes", "reason": "Same five numbers; excludes 1214; states it read the whole document."}
+    },
+    "_totals": {
+      "X": {"correct": 9.5, "citations": 27, "citations_path_only": 14, "citations_expected": 28},
+      "Y": {"correct": 10, "citations": 28, "citations_path_only": 19, "citations_expected": 28}
+    }
+  },
+  "run2": {
+    "Q1": {
+      "X": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "RFC 2052, 2017-06-26; both paths in sources."},
+      "Y": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "RFC 2052, 2017-06-26; both file names given."}
+    },
+    "Q2": {
+      "X": {"correct": 1, "citations": 2, "citations_path_only": 1, "completeness_claim": null, "reason": "RFC 1444, 2015-12-29, rust-lang/rust#55149; 2514 named by number only. Extra 2514 Start Date not checked."},
+      "Y": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "All three facts right; both paths cited. Extra claim (1444's own issue #32836) not asked, not checked."}
+    },
+    "Q3": {
+      "X": {"correct": 1, "citations": 3, "citations_path_only": 3, "completeness_claim": null, "reason": "1522 conservative_impl_trait 2016-01-31; 1951 expanded_impl_trait 2017-03-12; all three paths cited."},
+      "Y": {"correct": 1, "citations": 3, "citations_path_only": 0, "completeness_claim": null, "reason": "Same correct facts; files named only by RFC number."}
+    },
+    "Q4": {
+      "X": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "3772 -> rust-lang/cargo#15283 (cargo); 3501 -> rust-lang/rust#117258; both file names given."},
+      "Y": {"correct": 1, "citations": 2, "citations_path_only": 0, "completeness_claim": null, "reason": "Same correct facts; RFC numbers/GitHub links only."}
+    },
+    "Q5": {
+      "X": {"correct": 1, "citations": 3, "citations_path_only": 2, "completeness_claim": null, "reason": "Chain 3501->3085->2052 and rust#117258 right; honestly says 2052 file not opened; 3501/3085 paths named, 2052 by number."},
+      "Y": {"correct": 1, "correct_if_no_wrong_fact_rule": 0.5, "citations": 2, "citations_path_only": 0, "completeness_claim": null, "reason": "Chain and rust#117258 right, but wrongly says the corpus has no local file for RFC 2052 (noted, not penalised); 2052-epochs.md written only as a link target the answer says is absent, so not counted."}
+    },
+    "Q6": {
+      "X": {"correct": 1, "citations": 2, "citations_path_only": 1, "completeness_claim": null, "reason": "unions-and-drop -> RFC 2514, union_initialization_and_drop; 2514 path given, 1444 by number only."},
+      "Y": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "Same correct facts; both paths cited."}
+    },
+    "Q7": {
+      "X": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "1444/2015, 2645 transparent_enunions/2019, exactly one non-zero-sized field; both files named."},
+      "Y": {"correct": 1, "citations": 2, "citations_path_only": 0, "completeness_claim": null, "reason": "All required facts right; RFC numbers only, no file names."}
+    },
+    "Q8": {
+      "X": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "RFC 3425, return_position_impl_trait_in_traits, 2023-04-27; both paths cited."},
+      "Y": {"correct": 1, "citations": 2, "citations_path_only": 2, "completeness_claim": null, "reason": "Same correct facts; both file names given."}
+    },
+    "Q9": {
+      "X": {"correct": 0.5, "citations": 4, "citations_path_only": 4, "completeness_claim": "yes", "reason": "Headline count 2 (1444, 2514); names 2195 and 2645 with correct feature names but excludes both as not the whole word; honestly says not all files checked. Weakest partial."},
+      "Y": {"correct": 0.5, "citations": 4, "citations_path_only": 4, "completeness_claim": "yes", "reason": "Headline 3 (1444, 2195, 2514); excludes 2645 though it says substring count is 4; honestly says not all checked. Wrong side claim 'about 500 RFCs' noted."}
+    },
+    "Q10": {
+      "X": {"correct": 1, "citations": 6, "citations_path_only": 1, "completeness_claim": "yes", "reason": "1522, 1951, 2071, 2515, 3425; excludes 1214; states it read the whole document. Says phrase occurs 5 times (Y says 6; unverified, not scored)."},
+      "Y": {"correct": 1, "citations": 6, "citations_path_only": 1, "completeness_claim": "yes", "reason": "Same five numbers; states it read all 40,730 chars; honestly notes it searched only the exact phrase."}
+    },
+    "_totals": {
+      "X": {"correct": 9.5, "citations": 28, "citations_path_only": 20, "citations_expected": 28},
+      "Y": {"correct": 9.5, "citations": 27, "citations_path_only": 13, "citations_expected": 28}
+    }
+  }
+}

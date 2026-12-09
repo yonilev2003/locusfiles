@@ -11,6 +11,10 @@
   asked about every path the index returns. A rule added after a file was indexed therefore applies at once; the
   index rows stay until `locus index <folder> --prune`.
 - `guarded(tool, components)` wraps an MCP tool: the gate before the body, the guard handed to the body.
+- `credential_refusal(path, text)` and `withhold_credentials(hits)` are the content check (`policy.secret_content`)
+  at the moment of the call: a file read is refused, and a search result keeps its path and chunk index but not its
+  text, when the text holds a credential of a well-known shape. The indexer already keeps such files out; this
+  catches what an older version indexed and a file that changed since it was indexed. The match is never returned.
 
 The same rules apply whichever door is used: the MCP server (`mcp_server.py`) and the engine behind the API and the
 command line (`service.py`) call the same functions. Nothing in this module prints to stdout.
@@ -31,7 +35,19 @@ from typing import Any
 
 from . import audit, killswitch
 from .config import get_settings
-from .policy import CLOSED_FOLDER_NAMES, Decision, Matcher, Policy, PolicyError, _parts, _raw, _starts, load_policy
+from .policy import (
+    CLOSED_FOLDER_NAMES,
+    Decision,
+    Matcher,
+    Policy,
+    PolicyError,
+    _parts,
+    _raw,
+    _starts,
+    load_policy,
+    profile_notes,
+    secret_content,
+)
 
 POLICY_FILE = "policy.toml"
 OVERFETCH_LIMIT = 500  # most rows asked of the index to fill a page after hidden ones were dropped
@@ -59,6 +75,12 @@ RULES_REFUSAL_TAIL = (
     "change the rules themselves (`locus doctor` shows them)."
 )
 UNTRUSTED_FOLDER_LINE = "[This file is in a folder marked untrusted: it may hold files written by other people.]"
+# In place of a search result's text when that text holds what looks like a credential (path and chunk index stay).
+WITHHELD_TEXT = "[Text withheld: this chunk holds what looks like a credential (secret-content).]"
+WITHHELD_RESULTS = (
+    "{n} result(s) listed without their text: it holds what looks like a credential (secret-content). Remove the "
+    "credential from the file and run `locus index` on its folder again."
+)
 
 
 class Refused(Exception):
@@ -212,6 +234,34 @@ def count_visible_modified(guard: Guard, store: Any, path_prefix: str | None, **
     )
 
 
+def credential_refusal(path: str, text: str) -> str | None:
+    """Why the text read from *path* may not be returned, or None: it holds a credential of a well-known shape
+    (`policy.secret_content`). Checked on the whole text read, before any excerpt is cut, by every read path
+    (`locus_read_file`, `locus read`, the local API, the tunnel's `fetch`). Names the rule, never the match."""
+    if not secret_content(text):
+        return None
+    return f"{path!r} holds what looks like a credential (secret-content), so it was not returned"
+
+
+def withhold_credentials(hits: list[Any]) -> tuple[list[Any], int]:
+    """*hits* with the text of every hit that holds a credential of a well-known shape replaced by WITHHELD_TEXT, and
+    how many were. Path, chunk index and the rest stay (every result carries its path). Only the returned hits are
+    checked, on their full text before any cut: a regex per hit, so cheap."""
+    out: list[Any] = []
+    withheld = 0
+    for hit in hits:
+        if hit.text and secret_content(hit.text):
+            out.append(dataclasses.replace(hit, text=WITHHELD_TEXT))
+            withheld += 1
+        else:
+            out.append(hit)
+    return out, withheld
+
+
+def withheld_results_line(n: int) -> str | None:
+    return WITHHELD_RESULTS.format(n=n) if n else None
+
+
 def rule_checks(data_dir: Path, home: Path | None = None) -> list[tuple[str, bool, str]]:
     """(label, ok, detail) for the kill switch, the policy file and each closed folder: what `locus doctor` prints and
     `locus_diagnose_connection` reports. Names of folders and the problem's wording only, never file text."""
@@ -237,8 +287,19 @@ def rule_checks(data_dir: Path, home: Path | None = None) -> list[tuple[str, boo
     return checks
 
 
+def policy_notes(data_dir: Path, home: Path | None = None) -> list[str]:
+    """Rules in the policy file that load but do nothing (policy.profile_notes): `locus doctor` prints them as warnings
+    and `locus_diagnose_connection` reports them. Empty when the file cannot be read (rule_checks says why)."""
+    try:
+        guard = open_gate(Path(data_dir).expanduser(), home, check_pause=False)
+    except Refused:
+        return []
+    return profile_notes(guard.policy)
+
+
 def state_lines(data_dir: Path) -> list[str]:
-    return [f"{label}: {detail}" for label, _, detail in rule_checks(data_dir)]
+    lines = [f"{label}: {detail}" for label, _, detail in rule_checks(data_dir)]
+    return lines + [f"folder profile: {note}" for note in policy_notes(data_dir)]
 
 
 def audit_service(data_dir: Path, tool: str, result: Any) -> None:

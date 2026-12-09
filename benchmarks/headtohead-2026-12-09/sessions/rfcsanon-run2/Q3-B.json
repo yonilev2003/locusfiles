@@ -1,0 +1,19 @@
+{
+ "id": "Q3",
+ "arm": "B",
+ "wall_s": 14.8,
+ "rc": 0,
+ "tool_calls": 5,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "The RFC in question is the Lifetime Capture Rules 2024 RFC (`lifetime_capture_rules_2024`, RFC 3498, in `doc-0274.md`). The first \"updates and supersedes\" statement in that RFC names RFC 1522 and RFC 1951. It appears in the section on return-position `impl Trait` (RPIT).\n\n| RFC | Feature Name | Start Date | Source |\n|---|---|---|---|\n| RFC 1522 | `conservative_impl_trait` | 2016-01-31 | `doc-0378.md` |\n| RFC 1951 | `expanded_impl_trait` | 2017-03-12 | `doc-0045.md` |\n\nThe same RFC has later \"updates and supersedes\" statements. They name RFC 2071 and RFC 2515 for TAIT and ATPIT, and RFC 3425 for RPITIT. I took the first two named RFCs to mean the earliest statement in the document, which is the one for RFC 1522 and RFC 1951. I identified it from the chunk order in the search results and did not read the whole file.\n\nAll paths are in `<corpus-rfcsanon>/`.",
+ "cost_usd": 0.09887180000000001,
+ "turns": 6,
+ "subtype": "success",
+ "is_error": false
+}

@@ -1,0 +1,16 @@
+{
+ "id": "Q5",
+ "arm": "B",
+ "wall_s": 8.7,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "The chain runs through three RFCs:\n\n- **RFC 3501** is the 2024 edition RFC (`edition_2024`). Its summary says it \"is an amendment to [RFC 3085]\". Its tracking issue is **rust-lang/rust#117258** (https://github.com/rust-lang/rust/issues/117258). Source: `<corpus-rfcsanon>/doc-0056.md`.\n- **RFC 3085** is the 2021 edition RFC (`edition_2021`). Its summary says \"It supersedes [RFC 2052]\". Source: `<corpus-rfcsanon>/doc-0651.md`.\n- **RFC 2052** is the RFC that 3085 supersedes. The indexed files give only its number, not its text. I didn't search for it separately.",
+ "cost_usd": 0.033846600000000004,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

@@ -1,0 +1,17 @@
+{
+ "id": "Q4",
+ "arm": "B",
+ "wall_s": 10.1,
+ "rc": 0,
+ "tool_calls": 3,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "The build-target-edition RFC is the one whose issue is in the cargo repository.\n\n| RFC | RFC PR | Issue |\n|---|---|---|\n| 2024 edition (`edition_2024`) | rust-lang/rfcs#3501 | rust-lang/rust#117258, in the **rust** repository |\n| `build-target-edition` | rust-lang/rfcs#3772 | rust-lang/cargo#15283, in the **cargo** repository |\n\nSources: `doc-0056.md` for the 2024 edition RFC and `doc-0591.md` for the build-target-edition RFC, both in `<corpus-rfcsanon>/`.",
+ "cost_usd": 0.054751100000000004,
+ "turns": 4,
+ "subtype": "success",
+ "is_error": false
+}

@@ -1,0 +1,18 @@
+{
+ "id": "Q8",
+ "arm": "B",
+ "wall_s": 18.2,
+ "rc": 0,
+ "tool_calls": 4,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_read_file",
+  "mcp__locus__locus_read_file",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "It's **RFC 3425**, \"return position `impl Trait` in traits\". It's in your corpus at `corpus-rfcs/3425-return-position-impl-trait-in-traits.md`.\n\n- **Feature name:** `return_position_impl_trait_in_traits`\n- **Start Date:** 2023-04-27\n- **RFC PR:** rust-lang/rfcs#3425\n\nRFC 3498 (`lifetime_capture_rules_2024`, in `corpus-rfcs/3498-lifetime-capture-rules-2024.md`) has a section on RPITIT. It ends with the line \"This updates and supersedes the behavior specified in [RFC 3425].\"\n\nThe same RFC also says it supersedes RFC 2071 and RFC 2515, but those lines are about type alias `impl Trait` (TAIT), not RPITIT.",
+ "cost_usd": 0.055882799999999996,
+ "turns": 5,
+ "subtype": "success",
+ "is_error": false
+}

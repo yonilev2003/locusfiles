@@ -25,7 +25,7 @@ from pathlib import Path
 
 from ..config import SKIP_DIRS, Settings
 from ..policy import Matcher
-from .indexer import SkipHook, not_indexable
+from .indexer import SkipHook, not_indexable, office_lock_file
 
 # () is the start of a folder. ((0, "b.md"),) is the file b.md of this folder. ((1, "sub"), (0, "b.md")) is the file
 # b.md of the subfolder sub. ((1, "sub"),) is the start of sub. Files come before subfolders at every level.
@@ -158,7 +158,7 @@ class StatScan:
 
     def _file(self, entry: os.DirEntry[str]) -> tuple[str, float] | None:
         name = entry.name
-        if name.startswith("."):
+        if name.startswith(".") or office_lock_file(name):
             return None
         dot = name.rfind(".")
         if dot < 0 or name[dot:].lower() not in self._extensions:

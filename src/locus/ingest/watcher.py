@@ -28,7 +28,7 @@ from ..config import SKIP_DIRS, Settings
 from ..policy import Matcher
 from .embedder import Embedder
 from .errors import BudgetExhausted, EmbedError, as_embed_error
-from .indexer import file_sha256, index_file, not_indexable, remove_path
+from .indexer import file_sha256, index_file, not_indexable, office_lock_file, remove_path
 from .retry import DEFAULT_RETRY, RetryPolicy, probe_service
 from .store import VectorStore
 
@@ -210,8 +210,8 @@ def watch_folder(
     def _path_eligible(path: Path) -> bool:
         """Extension/skip-dir check only — safe to call on a path that no longer exists,
         since it does no filesystem access. Used to decide whether a *removal* applies."""
-        if path.suffix.lower() not in settings.extensions:
-            return False
+        if path.suffix.lower() not in settings.extensions or office_lock_file(path.name):
+            return False  # an Office lock file ("~$Report.docx") comes and goes with every open document
         return not any(part in SKIP_DIRS or part.startswith(".") for part in path.relative_to(root).parts)
 
     def wanted(path: Path) -> bool:

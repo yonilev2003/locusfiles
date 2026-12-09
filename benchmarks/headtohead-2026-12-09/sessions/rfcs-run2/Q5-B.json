@@ -1,0 +1,16 @@
+{
+ "id": "Q5",
+ "arm": "B",
+ "wall_s": 14.1,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_list_sources"
+ ],
+ "answer": "The chain is RFC 3501, then RFC 3085, then RFC 2052.\n\n- **RFC 3501** (`3501-edition-2024.md`) plans the 2024 edition. Its summary says it \"is an amendment to [RFC 3085]\". Its tracking issue is [rust-lang/rust#117258](https://github.com/rust-lang/rust/issues/117258).\n- **RFC 3085** (`3085-edition-2021.md`) describes the plan for the 2021 edition. Its summary says \"It supersedes [RFC 2052]\".\n- **RFC 2052** is the earlier edition RFC that 3085 supersedes. I didn't open its file. Its number comes from the link in 3085's summary.\n\nOther RFCs in the corpus mention the 2024 edition, such as 3498 (lifetime capture rules) and 3516 (public/private dependencies). They aren't the RFC that plans the edition.\n\nSources are in `<corpus-rfcs>/`.",
+ "cost_usd": 0.033878200000000004,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

@@ -5,6 +5,97 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
 0, a minor release may change behaviour and says so here. The version has one source:
 `__version__` in `src/locus/__init__.py`.
 
+## [Unreleased] (0.2.1)
+
+- **Locus is now licensed under the Apache License 2.0 (`Apache-2.0`).** From 0.2.1 the whole repository, the engine
+  and the `locusfiles` package are under Apache-2.0: anyone may use, copy, modify and distribute Locus, at work and
+  in a product included, under its terms. `LICENSE` is the canonical Apache 2.0 text, `NOTICE` names the copyright
+  holder and the bundled third-party material, and the package metadata carries `License-Expression: Apache-2.0`.
+  `COMMERCIAL-LICENSE.md` is removed: there is nothing to buy and no other licence to ask for. Versions published
+  before 0.2.1 keep the licence they were published under (0.2.0 PolyForm Noncommercial 1.0.0, 0.1.x FSL-1.1-ALv2);
+  Apache-2.0 is broader, so nothing anyone already had is taken away. The name and the logo are not licensed as
+  trademarks (Apache section 6). Contributions are accepted under Apache-2.0 (inbound = outbound, section 5); see
+  `CONTRIBUTING.md` and `LICENSE-FAQ.md`. `locus license` and the `locus_help` article `licence` say the same.
+- **Published benchmarks, with their inputs.** `benchmarks/` (not part of the package) holds two measurements with
+  their protocol, inputs, scores and scripts. `headtohead-2026-12-09/`: the same 10 frozen questions through Locus and
+  through the reference filesystem MCP server, in Claude Code with one model and the client's built-in tools off,
+  blind-scored by two scorers, on 658 public files with descriptive names and, pre-registered, on the same files
+  renamed `doc-NNNN.md`. `multilingual-2026-12-09/`: search only, the default local model on Belebele and XQuAD in 26
+  languages. The README's new section "Where Locus helps most" quotes them, with their limits.
+- **Documentation for agents and for safety settings.** `AGENTS.md` (module map, the rules the tests enforce,
+  commands), `llms.txt` and a README quick start for agents, with no prompts. `docs/safety-defaults.md` lists every
+  default that limits what Locus reads, keeps, sends and hands to an assistant: its value, where it is set in the code,
+  how to change it and what it does not cover. `SECURITY.md`, `docs/api.md` and the README describe this release's
+  credential check on every read path and in search results.
+- Tests: two tests compared file paths by splitting at `/` and failed on Windows; the BIP39 word list is kept with LF
+  line endings in every checkout, so its checksum test holds on Windows.
+- **Security fix: the credential check now applies to every way file text is returned.** In 0.2.0 a file whose text
+  holds a credential of a well-known shape (PEM private key, AWS key id, GitHub token, `sk-` key, JWT, Netscape cookie
+  jar) was kept out of the index and refused by `locus_read_file`, but `locus read`, the local API's
+  `/v1/files/read` and the tunnel's `fetch` returned it when it was already in the index or gained the credential
+  after indexing. They now refuse it the same way (`confinement_refused`, exit code 4, HTTP 403; the message names
+  the rule, never the match). Search results (`locus_search`, `locus query` with or without `--json`, `/v1/search`)
+  whose indexed text holds such a credential, which an older version could have indexed, keep their path and chunk
+  number and carry a notice in place of the text; the result's note says how many. The check runs in one shared
+  place (`restrictions.py`) for the MCP tools, the command line, the API and the tunnel.
+- **The `read-only` folder profile is reported as having no effect.** `policy.toml` accepted
+  `profile = "read-only"` for a `[[folder]]` entry, and the error for an unknown profile offered it, but nothing read
+  it: no Locus tool writes to an indexed file, so such a folder was handled exactly like `trusted`, and still is. A
+  policy file that names it keeps loading (rejecting it would have stopped every file tool until the file was edited);
+  `locus index`, `locus watch`, `locus estimate` and `locus quickstart` now print a warning on stderr, `locus doctor`
+  prints a `[WARN]` line and `locus_diagnose_connection` reports it, and the unknown-profile error lists only
+  `trusted`, `untrusted` and `excluded`.
+- **More file names are refused as credentials.** A Windows trial found files named for a wallet's recovery phrase, a
+  private key or passwords indexed, some with Hebrew names. The name rules now also refuse two-word names such as
+  `Private Key.txt`, `seed phrase.docx`, `recovery-codes.txt` and `wallet seed.md`, single words such as `privkey` and
+  `passphrase`, a text document whose whole name is `seed`, `wallet` or `mnemonic` (`seed.txt`; not `seed.sql` or
+  `seed-round.pdf`), and in Hebrew passwords (סיסמה, סיסמא, סיסמאות, with prefixes such as ה), private keys
+  (מפתח פרטי) and recovery words or codes (מילות שחזור, קודי שחזור). Words are now split only at characters that are
+  not letters or digits in any script, so a name such as `Secretária.docx` no longer counts as holding the word
+  "secret". A file the new rules refuse that is already in the index is hidden at once from search, listing and
+  reading; `locus index <folder> --prune` removes its entries.
+- **A wallet recovery phrase in a file's text is treated as a credential.** The content check now also recognises 12,
+  15, 18, 21 or 24 consecutive words from the English BIP39 word list whose BIP39 checksum is valid, or which form an
+  Electrum seed, with at most one word repeated. Such a file is not indexed, every read path refuses it and search
+  withholds its indexed text, as for the other shapes. Ordinary English rarely matches: the checksum has to hold, and
+  a run over about 450 MB of prose, code and documentation found no match. The word list (2,048 words, MIT licence,
+  from the reference implementation `python-mnemonic`) ships in the package and is listed in
+  `THIRD_PARTY_LICENSES.md`.
+- **The command line no longer stops on a character the output encoding cannot hold.** On Windows, output redirected
+  to a file or a pipe is written in the system code page (cp1255 on a Hebrew system); a search result, file or path
+  with Cyrillic, an arrow or an emoji stopped `locus query`, `locus read`, `locus sources` and other commands with
+  `UnicodeEncodeError`. Such a character is now written as `?`; the encoding is unchanged, so Hebrew still prints
+  as Hebrew. Set `PYTHONUTF8=1` to get every character in UTF-8. `--json` output was already UTF-8 and still is, and
+  `locus serve` (whose stdout is the MCP protocol) is unchanged.
+- **Office lock files are left out instead of failing.** Word, Excel and PowerPoint write a small `~$` file next to a
+  document while it is open (`~$Report.docx`). Locus opened it as a document and counted an error ("File is not a
+  zip file"); `locus watch` tried again each time a document was opened. A file whose name starts with `~$` is now
+  left out by name before it is read, by `locus index`, `locus watch`, the freshness step before a search and
+  `locus estimate`; `locus index` lists such files in its end-of-run "not indexed" lines, not as errors.
+- **A refused relay token request says why.** When the relay token endpoint (`locus serve --transport relay`, off
+  unless `LOCUS_ENABLE_HOSTED=1`) answered a 4xx other than 401, 402 or 426, the error said only `HTTP 400`. It now
+  adds the hosting platform's `x-vercel-error` code and the endpoint's own error text when the answer carries them,
+  for example `the relay token endpoint returned HTTP 400 (MALFORMED_REQUEST_HEADER)`, so a request refused before it
+  reached the endpoint can be told apart from one the endpoint refused. The message goes to stderr, as before.
+- **`LOCUS_API_KEY` is checked before any request carries it.** On Windows PowerShell 5.1, Ctrl+V does not paste into
+  a hidden prompt; it types the control character 0x16, which was saved as the key and sent to the relay as
+  `Bearer` plus that character, and the answer was a bare HTTP 400. Surrounding spaces and line breaks are now
+  removed when the key is read, and a key with a control character, a character outside printable ASCII, or fewer
+  than 8 characters (the shortest `locus setup --managed` saves) is refused before any request with "LOCUS_API_KEY
+  looks wrong: it contains a control character (length 1); the paste may have failed, set it again" on stderr. The
+  message names the length, never the key. `locus serve --transport relay` and managed embeddings exit with code 2,
+  `locus setup --managed` saves nothing (exit 2), `locus doctor` marks the key `[FAIL]`, and `locus_account_status`
+  and the account line of `locus_diagnose_connection` (with `check_remote`) give the same line instead of calling
+  Locus.
+- **`locus setup` and `locus doctor` no longer ask a licence question or print a licence line.** The first-run
+  "Will you use Locus for work at a company...?" prompt (0.2.0) is gone: it was the first thing a new user saw and a
+  yes stopped the command. Under Apache-2.0 nothing needs asking, so neither command asks, prints a licence notice,
+  writes a file or stops for the licence; the MCP server's instructions no longer carry a licence sentence. The
+  `licence-ack` file from 0.2.0 is ignored and can be deleted.
+- **Every link Locus prints now points at `https://locusfiles.tech`** (the server's website address, the README
+  and the PyPI page). The hosted services and sign-in keep using
+  `https://locusfiles.com` (`LOCUS_SITE_URL` still overrides it). The PyPI page now has project links (it had none).
+
 ## [0.2.0] - 2026-12-05
 
 Update an existing install with
