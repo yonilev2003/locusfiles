@@ -1977,6 +1977,15 @@ def _response_error_text(resp: Any) -> str:
     return _printable(message, 200) if isinstance(message, str) else ""
 
 
+def _token_status_problem(resp: Any) -> str:
+    """'the relay token endpoint returned HTTP 400 (MALFORMED_REQUEST_HEADER)': the status, the hosting platform's
+    `x-vercel-error` code when it sent one (it refused the request before the route saw it) and the route's own
+    `error` text. Both come from a remote server, so they are printable-only and cut."""
+    notes = [_printable(resp.headers.get("x-vercel-error", ""), 80), _response_error_text(resp)]
+    notes = list(dict.fromkeys(n for n in notes if n))
+    return f"the relay token endpoint returned HTTP {resp.status_code}" + (f" ({'; '.join(notes)})" if notes else "")
+
+
 class _RelayGrant(tuple):  # type: ignore[type-arg]
     """What _relay_fetch_jwt returns: the five values below as a plain tuple (so unpacking, equality
     and every caller are unchanged), plus `public_key`: the token answer's `realtime_public_key` exactly
@@ -2052,8 +2061,8 @@ async def _relay_fetch_jwt(
         print(f"locus_mcp: {problem}; retrying in {delay:g}s", file=sys.stderr)
         await asyncio.sleep(delay)
 
-    if not 200 <= resp.status_code < 300:
-        raise RelayTokenError(f"the relay token endpoint returned HTTP {resp.status_code}")
+    if not 200 <= resp.status_code < 300:  # a 4xx other than 401/402/426 (never retried): say what the answer says
+        raise RelayTokenError(_token_status_problem(resp))
     try:
         data = resp.json()
     except ValueError as exc:

@@ -50,6 +50,11 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
   zip file"); `locus watch` tried again each time a document was opened. A file whose name starts with `~$` is now
   left out by name before it is read, by `locus index`, `locus watch`, the freshness step before a search and
   `locus estimate`; `locus index` lists such files in its end-of-run "not indexed" lines, not as errors.
+- **A refused relay token request says why.** When the relay token endpoint (`locus serve --transport relay`, off
+  unless `LOCUS_ENABLE_HOSTED=1`) answered a 4xx other than 401, 402 or 426, the error said only `HTTP 400`. It now
+  adds the hosting platform's `x-vercel-error` code and the endpoint's own error text when the answer carries them,
+  for example `the relay token endpoint returned HTTP 400 (MALFORMED_REQUEST_HEADER)`, so a request refused before it
+  reached the endpoint can be told apart from one the endpoint refused. The message goes to stderr, as before.
 - **`locus setup` and `locus doctor` no longer ask a licence question.** The first-run "Will you use Locus for work
   at a company...?" prompt (0.2.0) is gone: it was the first thing a new user saw and a yes stopped the command. In a
   terminal both commands now print one line (the licence name, `locus license`, and the Teams product page) and
