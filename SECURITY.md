@@ -61,7 +61,7 @@ described here is welcome.
   vectors. The code sets it to owner-only (mode 0700) on macOS and Linux; that was tried once on a scratch folder, not
   checked on a live install, and Windows is not verified. Anything that can read the folder, including backups and
   synced drives, can read the text.
-- **The deny-list works on names and places, not contents.** It applies to `locus index <folder>`, `locus watch`,
+- **The deny-list works on names and places, plus a few fixed credential shapes in file text.** It applies to `locus index <folder>`, `locus watch`,
   `--prune` and `--roots`, not to `locus sync-notion`. A separate content check recognises only a few well-known
   credential shapes (a PEM private key, an AWS access key id, a GitHub token, an `sk-` API key, a JWT, a Netscape
   cookie file, a wallet recovery phrase of 12 to 24 BIP39 words whose checksum is valid or an Electrum seed): such a

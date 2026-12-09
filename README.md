@@ -588,7 +588,7 @@ entry). It is not independently audited.
 Which of them happen depends on the mode you set (`LOCUS_EMBEDDER`, and the commands you run); the default is
 `local`. **Locus's hosted modes (managed embeddings and the remote connection) and Notion sync are off in this
 version:** they refuse to run unless you set `LOCUS_ENABLE_HOSTED=1` (and give a Locus account key in
-`LOCUS_API_KEY`) or `LOCUS_ENABLE_NOTION=1`. A key alone does not switch anything on. The entries below say what
+`LOCUS_API_KEY`) or `LOCUS_ENABLE_NOTION=1`. A key alone does not switch anything on (the hosted modes stay off); it does add one tool, `locus_account_status`, which sends the key to Locus's account-status endpoint when an assistant calls it. The entries below say what
 each would send or write if you do.
 
 - **Local (the default).** Indexing and embeddings run on your computer. The only request is the first-run
@@ -642,6 +642,9 @@ each would send or write if you do.
   text, excerpts you ask it to read, and file paths and file names. That is the feature, and it is the same as
   pasting the text into that assistant; that provider's policies apply to it. Locus does not upload your raw
   files, and nothing here means that no data leaves your computer when you use an assistant.
+
+Every default that limits what Locus reads, keeps, sends or hands to an assistant, with its value, where it is set
+in the code and how to change it: [docs/safety-defaults.md](docs/safety-defaults.md).
 
 ## Which folders are closed
 
@@ -699,7 +702,8 @@ key, a wallet's recovery phrase or recovery codes (`Private Key.txt`, `seed phra
 `github-recovery-codes.txt`; in Hebrew also passwords, private keys and recovery words), key and certificate files (`.pem`, `.key`, `.p12` and similar), `~/.ssh`, `~/.aws` and similar folders,
 keychains, browser profiles, `~/Library` and package caches. It applies to `locus index <folder>` (with or
 without `--prune`), `locus watch` and `locus index --roots`; you can add rules in `~/.locus/policy.toml` but
-not remove built-in ones. It does not apply to `locus sync-notion`. It looks at names and places, not at what a
+not remove built-in ones, except that `[library] allow` lifts the `~/Library` rule for folders you name. It does not
+apply to `locus sync-notion`. It looks at names and places, not at what a
 file says. A file an older version already indexed is hidden at once from what an assistant can search, list and read
 as soon as a rule covers it; its rows stay in the index until you run `locus index <folder> --prune`.
 
