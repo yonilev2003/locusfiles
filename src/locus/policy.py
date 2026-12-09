@@ -14,12 +14,15 @@ from __future__ import annotations
 
 import dataclasses
 import functools
+import hashlib
+import hmac
 import os
 import re
 import tomllib
 import unicodedata
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
+from importlib import resources
 from pathlib import Path
 
 PROFILES: tuple[str, ...] = ("trusted", "untrusted", "read-only", "excluded")
@@ -397,10 +400,78 @@ _SECRET_CONTENT: tuple[re.Pattern[str], ...] = (
 
 
 def secret_content(text: str) -> bool:
-    """True when *text* holds a credential of a well-known shape (see `_SECRET_CONTENT`); never returns the match."""
+    """True when *text* holds a credential of a well-known shape (see `_SECRET_CONTENT`) or a wallet recovery phrase
+    (`_recovery_phrase`); never returns the match."""
     if any(p.search(text) for p in _SECRET_CONTENT):
         return True
-    return len(_NETSCAPE_LINE.findall(text)) >= 3
+    return len(_NETSCAPE_LINE.findall(text)) >= 3 or _recovery_phrase(text)
+
+
+# A wallet recovery phrase (BIP39): 12, 15, 18, 21 or 24 words in a row, every one from the standard English list of
+# 2048 words, whose last word carries the BIP39 checksum (or whose words make an Electrum seed, which uses the same
+# list and marks itself with a version prefix). Numbers and punctuation between the words ("1. abandon 2. ability")
+# do not end a run; any other word does. The phrase may sit anywhere inside a longer run of listed words ("seed:
+# <12 words> keep this safe": "seed", "keep", "this" and "safe" are listed words too), but a run of more than
+# _LONGEST_RUN listed words is a word list, not a phrase. More than one repeated word rules a candidate out: code and
+# lists of tags repeat words ("border left color border left style"), a generated phrase rarely does (a 24-word
+# phrase has two repeats in about 1 case in 100, a 12-word phrase in about 1 in 2,000). Measured before this was
+# added: about 830 runs of 12 or more listed words in roughly 450 MB of Python packages, documentation and notes, and
+# none of them matched. The list is `wordlists/bip39-english.txt`, copied unchanged from the `mnemonic` package (the
+# BIP39 reference implementation, MIT licence; `wordlists/LICENSE-bip39-english.txt` says where from and its sha256).
+_PHRASE_LENGTHS = (12, 15, 18, 21, 24)
+_LONGEST_RUN = 2 * _PHRASE_LENGTHS[-1]
+_LETTERS = re.compile(r"[^\W\d_]+")
+_ELECTRUM_PREFIXES = ("01", "100", "101", "102")  # standard, segwit, two-factor, two-factor segwit
+
+
+@functools.cache
+def _bip39_words() -> dict[str, int]:
+    text = resources.files("locus").joinpath("wordlists", "bip39-english.txt").read_text(encoding="ascii")
+    words = text.split()
+    if len(words) != 2048:  # a damaged package: fail loudly rather than check against a partial list
+        raise RuntimeError(f"the BIP39 word list in this package has {len(words)} words, not 2048: reinstall Locus")
+    return {w: i for i, w in enumerate(words)}
+
+
+def _recovery_phrase(text: str) -> bool:
+    """True when *text* holds a BIP39 or Electrum recovery phrase (see above)."""
+    listed = _bip39_words()
+    run: list[str] = []
+    for match in _LETTERS.finditer(text.lower()):
+        word = match.group()
+        if word in listed:
+            run.append(word)
+            continue
+        if _phrase_in_run(run, listed):
+            return True
+        run = []
+    return _phrase_in_run(run, listed)
+
+
+def _phrase_in_run(run: list[str], listed: dict[str, int]) -> bool:
+    if not _PHRASE_LENGTHS[0] <= len(run) <= _LONGEST_RUN:
+        return False
+    for n in _PHRASE_LENGTHS:
+        for start in range(len(run) - n + 1):
+            words = tuple(run[start : start + n])
+            if len(set(words)) >= n - 1 and (_bip39_checksum(words, listed) or _electrum_seed(words)):
+                return True
+    return False
+
+
+def _bip39_checksum(words: tuple[str, ...], listed: dict[str, int]) -> bool:
+    """The last n/3 bits of the 11-bit word numbers are the first bits of SHA-256 of the rest (the entropy)."""
+    value = 0
+    for word in words:
+        value = (value << 11) | listed[word]
+    checksum_bits = len(words) // 3
+    entropy = (value >> checksum_bits).to_bytes((len(words) * 11 - checksum_bits) // 8, "big")
+    return value & ((1 << checksum_bits) - 1) == hashlib.sha256(entropy).digest()[0] >> (8 - checksum_bits)
+
+
+def _electrum_seed(words: tuple[str, ...]) -> bool:
+    digest = hmac.new(b"Seed version", " ".join(words).encode("ascii"), hashlib.sha512).hexdigest()
+    return digest.startswith(_ELECTRUM_PREFIXES)
 
 
 class Matcher:

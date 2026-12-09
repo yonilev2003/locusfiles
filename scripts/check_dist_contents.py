@@ -85,6 +85,7 @@ REQUIRED_LICENCE_FILES = ("LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md")
 EXPECTED_LICENCE = "PolyForm-Noncommercial-1.0.0"  # the SPDX id pyproject.toml declares (decided 2026-11-14)
 # Package data the engine reads at run time: locus_help's articles (src/locus/support.py KB_DIR).
 HELP_ARTICLES_DIR = "support_kb"
+WORDLISTS_DIR = "wordlists"  # and the word list (with its licence) that the credential check reads
 HEAVY_CORE_DEPS = ("torch", "sentence-transformers", "sentence_transformers")
 
 
@@ -179,6 +180,9 @@ def check_wheel(path: Path, name: str, version: str, src: Path | None) -> list[s
         errors.extend(f"wheel: missing module {m} (present under src/)" for m in missing)
         articles = {f"locus/{p.relative_to(src).as_posix()}" for p in src.glob(f"{HELP_ARTICLES_DIR}/*.md")}
         errors.extend(f"wheel: missing help article {a} (present under src/)" for a in sorted(articles - set(names)))
+        # The credential check reads the BIP39 word list at run time (policy.secret_content).
+        wordlists = {f"locus/{p.relative_to(src).as_posix()}" for p in src.glob(f"{WORDLISTS_DIR}/*.txt")}
+        errors.extend(f"wheel: missing word list {w} (present under src/)" for w in sorted(wordlists - set(names)))
 
     meta = email.parser.Parser().parsestr(meta_raw)
     if normalize(meta.get("Name", "")) != normalize(name):

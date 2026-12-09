@@ -69,6 +69,17 @@ RUNTIME_MODELS = (
     ),
 )
 
+# Third-party data copied into this package, each with its licence text next to it.
+BUNDLED_DATA = (
+    (
+        "wordlists/bip39-english.txt",
+        "MIT (Copyright (c) 2013-2016 Pavol Rusnak)",
+        "https://pypi.org/project/mnemonic/0.21/",
+        "The BIP39 English word list, copied unchanged from the `mnemonic` package; licence text and sha256 in "
+        "wordlists/LICENSE-bip39-english.txt. Read to recognise a wallet recovery phrase in a file's text.",
+    ),
+)
+
 
 def normalize(name: str) -> str:
     """PEP 503 project-name normalization."""
@@ -191,6 +202,14 @@ def render(rows: list[dict[str, str]], on: str) -> str:
         "|---|---|---|---|",
     ]
     lines += [f"| {m} | {lic} | {url} | {when} |" for m, lic, url, when in RUNTIME_MODELS]
+    lines += [
+        "",
+        "## Data bundled in this package",
+        "",
+        "| File | Licence | Source | What it is |",
+        "|---|---|---|---|",
+    ]
+    lines += [f"| {f} | {lic} | {url} | {what} |" for f, lic, url, what in BUNDLED_DATA]
     return "\n".join(lines) + "\n"
 
 

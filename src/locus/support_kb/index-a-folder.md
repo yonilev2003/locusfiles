@@ -25,7 +25,7 @@ work, and connecting an AI app is the only step left.
   and similar). `locus index <folder>`, `locus watch` and `--prune` apply it; `locus sync-notion`
   does not. It looks at names, not file contents. A separate check looks at the text for a credential
   of a well-known shape (a private key, an AWS key id, a GitHub token, an `sk-` API key, a JWT, a
-  cookie file): such a file is not indexed, no read returns it, and a search result whose indexed text
+  cookie file, a wallet recovery phrase of 12 to 24 words): such a file is not indexed, no read returns it, and a search result whose indexed text
   holds one shows its path and chunk number with a notice in place of the text.
 - **Downloads is a closed folder.** It mixes files you wrote with files other people wrote, so Locus leaves it
   out until you open it on purpose: `locus index ~` (or a parent folder, `--roots`, a `roots` list) skips it and

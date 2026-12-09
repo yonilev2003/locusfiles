@@ -671,7 +671,8 @@ file says. A file an older version already indexed is hidden at once from what a
 as soon as a rule covers it; its rows stay in the index until you run `locus index <folder> --prune`.
 
 A separate check looks at the text for a credential of a well-known shape (a PEM private key, an AWS access key id, a
-GitHub token, an `sk-` API key, a JWT, a Netscape cookie file): such a file is not indexed, and `locus_read_file`,
+GitHub token, an `sk-` API key, a JWT, a Netscape cookie file, a wallet recovery phrase of 12 to 24 words with a
+valid BIP39 checksum or an Electrum seed version): such a file is not indexed, and `locus_read_file`,
 `locus read`, the local API and the tunnel's `fetch` refuse to return it. A search result whose indexed text holds one
 (an older version indexed it) keeps its path and chunk number, and its text is replaced by a notice. Any other
 password written inside an ordinary note is indexed.

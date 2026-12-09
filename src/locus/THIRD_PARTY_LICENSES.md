@@ -33,3 +33,9 @@ Notes:
 | Model | Licence | Source | When |
 |---|---|---|---|
 | intfloat/multilingual-e5-small | MIT | https://huggingface.co/intfloat/multilingual-e5-small | Downloaded from Hugging Face on first use when LOCUS_EMBEDDER=local (the `local` extra). |
+
+## Data bundled in this package
+
+| File | Licence | Source | What it is |
+|---|---|---|---|
+| wordlists/bip39-english.txt | MIT (Copyright (c) 2013-2016 Pavol Rusnak) | https://pypi.org/project/mnemonic/0.21/ | The BIP39 English word list, copied unchanged from the `mnemonic` package; licence text and sha256 in wordlists/LICENSE-bip39-english.txt. Read to recognise a wallet recovery phrase in a file's text. |

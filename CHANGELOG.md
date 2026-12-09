@@ -32,6 +32,13 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
   not letters or digits in any script, so a name such as `Secretária.docx` no longer counts as holding the word
   "secret". A file the new rules refuse that is already in the index is hidden at once from search, listing and
   reading; `locus index <folder> --prune` removes its entries.
+- **A wallet recovery phrase in a file's text is treated as a credential.** The content check now also recognises 12,
+  15, 18, 21 or 24 consecutive words from the English BIP39 word list whose BIP39 checksum is valid, or which form an
+  Electrum seed, with at most one word repeated. Such a file is not indexed, every read path refuses it and search
+  withholds its indexed text, as for the other shapes. Ordinary English rarely matches: the checksum has to hold, and
+  a run over about 450 MB of prose, code and documentation found no match. The word list (2,048 words, MIT licence,
+  from the reference implementation `python-mnemonic`) ships in the package and is listed in
+  `THIRD_PARTY_LICENSES.md`.
 - **`locus setup` and `locus doctor` no longer ask a licence question.** The first-run "Will you use Locus for work
   at a company...?" prompt (0.2.0) is gone: it was the first thing a new user saw and a yes stopped the command. In a
   terminal both commands now print one line (the licence name, `locus license`, and the Teams product page) and

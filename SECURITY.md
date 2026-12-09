@@ -64,7 +64,8 @@ described here is welcome.
 - **The deny-list works on names and places, not contents.** It applies to `locus index <folder>`, `locus watch`,
   `--prune` and `--roots`, not to `locus sync-notion`. A separate content check recognises only a few well-known
   credential shapes (a PEM private key, an AWS access key id, a GitHub token, an `sk-` API key, a JWT, a Netscape
-  cookie file): such a file is not indexed, every read path (`locus_read_file`, `locus read`, the local API, the
+  cookie file, a wallet recovery phrase of 12 to 24 BIP39 words whose checksum is valid or an Electrum seed): such a
+  file is not indexed, every read path (`locus_read_file`, `locus read`, the local API, the
   tunnel's `fetch`) refuses it, and a search result whose indexed text holds one is returned with its path and chunk
   number but not its text. Search checks each chunk on its own, so a credential that an older version split across
   two chunks may be missed. A password inside an ordinary note is indexed and returned. A file
