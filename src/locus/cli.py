@@ -1470,8 +1470,25 @@ def _boot(args: argparse.Namespace) -> None:
         pass
 
 
+def _tolerant_stdout(command: str) -> None:
+    """Printing never stops a command: a character stdout's encoding cannot hold (Windows writes redirected output in
+    the code page, such as cp1255, which has no Cyrillic, arrows or emoji) is written as "?" instead of raising
+    UnicodeEncodeError. The encoding is kept, so Hebrew stays Hebrew; `--json` output still switches to UTF-8
+    (_emit_json). `serve` is left as Python set it up: its stdout is the MCP protocol, not text for a person."""
+    if command == "serve":
+        return
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is None:
+        return
+    try:
+        reconfigure(errors="replace")
+    except (ValueError, OSError):  # a closed or unusual stream: leave it as it is
+        pass
+
+
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
+    _tolerant_stdout(args.command)
     try:
         _boot(args)
         sys.exit(args.func(args))

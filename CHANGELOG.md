@@ -39,6 +39,12 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
   a run over about 450 MB of prose, code and documentation found no match. The word list (2,048 words, MIT licence,
   from the reference implementation `python-mnemonic`) ships in the package and is listed in
   `THIRD_PARTY_LICENSES.md`.
+- **The command line no longer stops on a character the output encoding cannot hold.** On Windows, output redirected
+  to a file or a pipe is written in the system code page (cp1255 on a Hebrew system); a search result, file or path
+  with Cyrillic, an arrow or an emoji stopped `locus query`, `locus read`, `locus sources` and other commands with
+  `UnicodeEncodeError`. Such a character is now written as `?`; the encoding is unchanged, so Hebrew still prints
+  as Hebrew. Set `PYTHONUTF8=1` to get every character in UTF-8. `--json` output was already UTF-8 and still is, and
+  `locus serve` (whose stdout is the MCP protocol) is unchanged.
 - **`locus setup` and `locus doctor` no longer ask a licence question.** The first-run "Will you use Locus for work
   at a company...?" prompt (0.2.0) is gone: it was the first thing a new user saw and a yes stopped the command. In a
   terminal both commands now print one line (the licence name, `locus license`, and the Teams product page) and
