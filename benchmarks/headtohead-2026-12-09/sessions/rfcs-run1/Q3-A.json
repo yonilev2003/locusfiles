@@ -1,0 +1,20 @@
+{
+ "id": "Q3",
+ "arm": "A",
+ "wall_s": 12.1,
+ "rc": 0,
+ "tool_calls": 6,
+ "tools": [
+  "mcp__fs__search_files",
+  "mcp__fs__read_text_file",
+  "mcp__fs__search_files",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file"
+ ],
+ "answer": "RFC 3498 (`lifetime_capture_rules_2024`) says it \"updates and supersedes the behavior specified in [RFC 1522] and [RFC 1951]\". Those are the first two RFCs it names in that sentence.\n\n| RFC | Feature Name | Start Date |\n|---|---|---|\n| RFC 1522 | `conservative_impl_trait` | 2016-01-31 |\n| RFC 1951 | `expanded_impl_trait` | 2017-03-12 |\n\nRFC 3498 also says it supersedes RFC 2071 and RFC 2515 (for type alias `impl Trait` and associated type `impl Trait`), and RFC 3425 (for `impl Trait` and `async fn` in traits).",
+ "cost_usd": 0.10227560000000001,
+ "turns": 7,
+ "subtype": "success",
+ "is_error": false
+}

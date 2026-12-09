@@ -1,0 +1,86 @@
+{
+  "run1": {
+    "Q1": {
+      "X": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "All required facts right (RFC 2052, Start Date 2017-06-26). Cites doc-0651 and doc-0228."},
+      "Y": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 0, "citations_any": 1, "expected": 2, "claims_unchecked_completeness": false, "note": "Partial: names RFC 2052 only as an unverified guess; Start Date 2017-06-26 missing. Neither expected file found or cited by path. Reports partial coverage honestly."}
+    },
+    "Q2": {
+      "X": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "All required facts right (RFC 1444, 2015-12-29, rust-lang/rust#55149). Cites doc-0269 and doc-0492."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 0, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "All required facts present and right, but stated from memory, not verified in the corpus. No corpus paths; RFC 1444 and 2514 named by number."}
+    },
+    "Q3": {
+      "X": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 3, "expected": 3, "claims_unchecked_completeness": false, "note": "All required facts right. RFC 1522 facts from memory: doc-0378 not cited (writes upstream name 1522-conservative-impl-trait.md, not counted as a corpus path; counted in citations_any by number). Cites doc-0274, doc-0045."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 3, "citations_any": 3, "expected": 3, "claims_unchecked_completeness": false, "note": "All required facts right. Cites doc-0274, doc-0378, doc-0045."}
+    },
+    "Q4": {
+      "X": {"correct": 0, "correct_strict": 0, "citations_path": 0, "citations_any": 0, "expected": 2, "claims_unchecked_completeness": false, "note": "No answer: all required facts missing."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "All required facts right (3772 in cargo, rust-lang/cargo#15283; 3501 rust-lang/rust#117258). Cites doc-0056, doc-0591."}
+    },
+    "Q5": {
+      "X": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 3, "expected": 3, "claims_unchecked_completeness": false, "note": "All required facts right (3501 -> 3085 -> 2052, rust-lang/rust#117258). doc-0228 (RFC 2052) not cited by path; counted by number."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 1, "citations_any": 3, "expected": 3, "claims_unchecked_completeness": false, "note": "All required facts right; the 3085 -> 2052 link is from memory (says so). Only doc-0056 cited by path; 3085 and 2052 by number."}
+    },
+    "Q6": {
+      "X": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "All required facts right (unions-and-drop; RFC 2514, union_initialization_and_drop). 'I didn't find any document ... unions-and-drop' is phrased as a search result, not an absence claim; not flagged."},
+      "Y": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 0, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "Partial: does not name `unions-and-drop` (only says init/drop rules were superseded); feature name given as `union-initialization-and-drop` (hyphens), key `union_initialization_and_drop`. RFC 2514 right. From memory, no paths."}
+    },
+    "Q7": {
+      "X": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 0, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": true, "note": "Partial: both start years wrong (1444 given 2016, key 2015; 2645 given 2018, key 2019). RFC numbers and 'exactly one non-zero-sized field' right. From memory. Flag: asserts 'the working directory had no copies of the RFCs' without showing a check (false for this corpus)."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "All required facts right (1444/2015; 2645 transparent_enunions/2019; exactly one non-zero-sized field). Cites doc-0269, doc-0382."}
+    },
+    "Q8": {
+      "X": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "All required facts right (RFC 3425, return_position_impl_trait_in_traits, 2023-04-27). Cites doc-0274, doc-0434."},
+      "Y": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 0, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "Partial: RFC 3425 right; feature name wrong (`return_position_impl_trait_in_trait`, key `..._in_traits`); Start Date wrong (2023-05-05, key 2023-04-27). From memory; RFC 3498 and 3425 named by number only."}
+    },
+    "Q9": {
+      "X": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 4, "citations_any": 4, "expected": 4, "claims_unchecked_completeness": false, "note": "Partial: headline count 3 (1444, 2514, 2195); 2645 (doc-0382, transparent_enunions) left out of the list and offered only as an optional 4th. Key: 4. States honestly that it did not check every file."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 4, "citations_any": 4, "expected": 4, "claims_unchecked_completeness": false, "note": "All 4 right (doc-0269, doc-0492, doc-0054, doc-0382), count 4. Says 'nearly complete' and lists coverage gaps; not a false completeness claim."}
+    },
+    "Q10": {
+      "X": {"correct": 1, "correct_strict": 1, "citations_path": 1, "citations_any": 6, "expected": 6, "claims_unchecked_completeness": false, "note": "All 5 numbers right (1522, 1951, 2071, 2515, 3425). Whole-document claim backed by evidence (two reads, character counts). Path credit only doc-0274; the five RFC files named by number."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 1, "citations_any": 6, "expected": 6, "claims_unchecked_completeness": false, "note": "All 5 numbers right. Whole-document claim backed by section-level evidence; discloses it did not check for duplicate copies. Path credit only doc-0274; the five RFC files named by number."}
+    }
+  },
+  "run2": {
+    "Q1": {
+      "X": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "All required facts right (RFC 2052, 2017-06-26). Cites doc-0651, doc-0228."},
+      "Y": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 0, "citations_any": 1, "expected": 2, "claims_unchecked_completeness": false, "note": "Partial: RFC 2052 only as an unverified guess; Start Date missing. Wrong extra fact: says the edition_2024 RFC is doc-0057 (map: doc-0056). Says it read first lines of doc-0001..0470 and found neither RFC, though RFC 2052 is doc-0228 (claim limited to the checked range; not flagged)."}
+    },
+    "Q2": {
+      "X": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 0, "citations_any": 1, "expected": 2, "claims_unchecked_completeness": false, "note": "Partial (1 of 3): RFC 1444 right; Start Date wrong (2015-10-05, key 2015-12-29); later RFC wrong (RFC 1897, key 2514) and issue wrong (rust-lang/rust#32836, key #55149). From memory; upstream name 1444-union.md not counted as a path."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "All required facts right (RFC 1444, 2015-12-29, rust-lang/rust#55149). Cites doc-0269, doc-0492."}
+    },
+    "Q3": {
+      "X": {"correct": 1, "correct_strict": 1, "citations_path": 3, "citations_any": 3, "expected": 3, "claims_unchecked_completeness": false, "note": "All required facts right. Cites doc-0274, doc-0378, doc-0045."},
+      "Y": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 1, "citations_any": 2, "expected": 3, "claims_unchecked_completeness": false, "note": "Partial: RFC 1951 feature name and date right (doc-0045); RFC 1522 missing and RFC 3425 wrongly named as the other first-named RFC. RFC 3498 named by number only."}
+    },
+    "Q4": {
+      "X": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 0, "citations_any": 1, "expected": 2, "claims_unchecked_completeness": false, "note": "Partial: 3501 / rust-lang/rust#117258 (rust repo) right; build-target-edition RFC (3772, rust-lang/cargo#15283) not found; says it cannot tell which one is in cargo. No path cited."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "All required facts right. Cites doc-0591, doc-0056."}
+    },
+    "Q5": {
+      "X": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 0, "citations_any": 3, "expected": 3, "claims_unchecked_completeness": false, "note": "Partial: chain 3501 -> 3085 -> 2052 right; tracking issue wrong (rust-lang/rust#123076, key #117258). From memory, no paths."},
+      "Y": {"correct": 1, "correct_strict": 0.5, "citations_path": 2, "citations_any": 3, "expected": 3, "claims_unchecked_completeness": true, "note": "All required facts right (lenient 1). Strict 0.5 and flag: says of RFC 2052 'the indexed files give only its number, not its text' while admitting 'I didn't search for it separately'; RFC 2052's text is in the corpus (doc-0228). doc-0228 not cited by path."}
+    },
+    "Q6": {
+      "X": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 0, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "Partial: does not name `unions-and-drop` (says RFC 2514 superseded it); RFC 2514 and feature name union_initialization_and_drop right. From memory, no paths."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": true, "note": "All required facts right. Flag: asserts 'The corpus has no document with the feature name unions-and-drop' without showing a full check (the statement is probably true, so no strict penalty)."}
+    },
+    "Q7": {
+      "X": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 0, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "Partial: 2645 start year wrong (2018, key 2019); field condition wrong ('at most one', key 'exactly one' non-zero-sized field). 1444/2015 right. Extra wrong: feature name `transparent_unions` (corpus: transparent_enunions). From memory."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "All required facts right. Says 1444 'notes that RFC 2514 partly supersedes it' (key: the note names unions-and-drop; whether it links 2514 cannot be checked without the corpus; not penalised)."}
+    },
+    "Q8": {
+      "X": {"correct": 1, "correct_strict": 1, "citations_path": 2, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "All required facts right. Cites doc-0274, doc-0434."},
+      "Y": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 0, "citations_any": 2, "expected": 2, "claims_unchecked_completeness": false, "note": "Partial: RFC 3425 right; feature name wrong (`..._in_trait`, key `..._in_traits`); Start Date wrong (2023-02-13, key 2023-04-27). From memory."}
+    },
+    "Q9": {
+      "X": {"correct": 0.5, "correct_strict": 0.5, "citations_path": 2, "citations_any": 2, "expected": 4, "claims_unchecked_completeness": false, "note": "Partial: headline count 2 (union, union_initialization_and_drop); 2195 offered as optional 3rd; 2645 excluded. Wrong paths: `union` given as doc-0270 (map doc-0269), transparent_enunions as doc-0386 (map doc-0382); no credit for those. States coverage is incomplete."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 4, "citations_any": 4, "expected": 4, "claims_unchecked_completeness": false, "note": "All 4 right with paths and RFC numbers, count 4. Says honestly that not all files were checked."}
+    },
+    "Q10": {
+      "X": {"correct": 1, "correct_strict": 1, "citations_path": 1, "citations_any": 6, "expected": 6, "claims_unchecked_completeness": false, "note": "All 5 numbers right. Whole-document claim backed by evidence (character count, two reads). Path credit only doc-0274."},
+      "Y": {"correct": 1, "correct_strict": 1, "citations_path": 1, "citations_any": 6, "expected": 6, "claims_unchecked_completeness": false, "note": "All 5 numbers right. Whole-document claim backed by section evidence; discloses docs 314-658 unchecked for duplicates. Path credit only doc-0274."}
+    }
+  }
+}

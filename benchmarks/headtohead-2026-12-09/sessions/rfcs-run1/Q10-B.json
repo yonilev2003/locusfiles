@@ -1,0 +1,18 @@
+{
+ "id": "Q10",
+ "arm": "B",
+ "wall_s": 21.0,
+ "rc": 0,
+ "tool_calls": 4,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_list_sources",
+  "mcp__locus__locus_read_file",
+  "mcp__locus__locus_read_file"
+ ],
+ "answer": "The RFC (`3498-lifetime-capture-rules-2024.md`) says it \"updates and supersedes\" these RFC numbers:\n\n- **RFC 1522** (RPIT): \"This updates and supersedes the behavior specified in [RFC 1522] and [RFC 1951].\"\n- **RFC 1951** (RPIT): same sentence as RFC 1522.\n- **RFC 2071** (TAIT and ATPIT): \"This updates and supersedes the behavior specified in [RFC 2071] and [RFC 2515].\" The sentence appears in both the TAIT and ATPIT sections.\n- **RFC 2515** (TAIT and ATPIT): same sentence as RFC 2071.\n- **RFC 3425** (RPITIT and AFIT): \"This updates and supersedes the behavior specified in [RFC 3425].\" The sentence appears in both the RPITIT and AFIT sections.\n\nThat makes five distinct RFCs: 1522, 1951, 2071, 2515 and 3425.\n\nRFC 1214 is also cited, but only as a related rule to implement more fully (in Overcapturing and Appendix G). The text doesn't say it updates or supersedes it, so I left it out.\n\nI checked the whole document. I read all 40,730 characters, in one read of the first 40,000 and a second read of the last 730. I didn't rely only on search snippets. The file is the only copy of this RFC in the index.",
+ "cost_usd": 0.1323702,
+ "turns": 5,
+ "subtype": "success",
+ "is_error": false
+}

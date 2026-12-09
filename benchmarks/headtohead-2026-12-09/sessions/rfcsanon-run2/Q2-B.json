@@ -1,0 +1,16 @@
+{
+ "id": "Q2",
+ "arm": "B",
+ "wall_s": 10.8,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "- **RFC that introduced `union`:** RFC 1444 (feature name `union`, rust-lang/rfcs#1444). It added `union` as a contextual keyword, so existing code that uses `union` as an identifier still compiles. Source: `doc-0269.md`.\n- **Start Date:** 2015-12-29.\n- **Later RFC on union initialization and drop:** RFC 2514 (`union_initialization_and_drop`, start date 2018-08-03). Its Rust Issue is **rust-lang/rust#55149**. Source: `doc-0492.md`.\n\nRFC 1444 notes that `unions-and-drop` partially superseded it. The RFC 2514 file doesn't say this itself, so I'm assuming `unions-and-drop` refers to it.",
+ "cost_usd": 0.032587,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

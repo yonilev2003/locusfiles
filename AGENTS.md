@@ -26,6 +26,7 @@ Python 3.11+, Pydantic v2, the official `mcp` SDK, Chroma as the vector store. C
 | `api.py` | `locus api`: the same engine over local HTTP |
 | `remote_*.py`, `relay_*.py` | tunnel and relay paths for web assistants (off by default) |
 | `docs/safety-defaults.md` (not code) | every safety default in these modules: value, file:line, how a user changes it; update it when a default changes |
+| `benchmarks/` (not code, not packaged) | published measurements with their inputs, scores and scripts; numbers in README come from here |
 
 ## Rules the tests enforce. Do not weaken them
 1. Every search result carries `path` and `chunk_index`.

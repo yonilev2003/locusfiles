@@ -1,0 +1,16 @@
+{
+ "id": "Q1",
+ "arm": "B",
+ "wall_s": 12.1,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "The earlier RFC is **RFC 2052** (\"epochs\", the original editions plan). Its Start Date is **2017-06-26**.\n\n- RFC 3085 (`edition_2021`) says in its Summary: \"This RFC describes the plan for the 2021 Edition. It supersedes [RFC 2052].\" (`doc-0651.md`)\n- RFC 2052's header gives Start Date 2017-06-26 and RFC PR rust-lang/rfcs#2052. (`doc-0228.md`)\n\nBoth files are in `<corpus-rfcsanon>/`.",
+ "cost_usd": 0.0331572,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

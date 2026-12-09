@@ -16,6 +16,12 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
   Apache-2.0 is broader, so nothing anyone already had is taken away. The name and the logo are not licensed as
   trademarks (Apache section 6). Contributions are accepted under Apache-2.0 (inbound = outbound, section 5); see
   `CONTRIBUTING.md` and `LICENSE-FAQ.md`. `locus license` and the `locus_help` article `licence` say the same.
+- **Published benchmarks, with their inputs.** `benchmarks/` (not part of the package) holds two measurements with
+  their protocol, inputs, scores and scripts. `headtohead-2026-12-09/`: the same 10 frozen questions through Locus and
+  through the reference filesystem MCP server, in Claude Code with one model and the client's built-in tools off,
+  blind-scored by two scorers, on 658 public files with descriptive names and, pre-registered, on the same files
+  renamed `doc-NNNN.md`. `multilingual-2026-12-09/`: search only, the default local model on Belebele and XQuAD in 26
+  languages. The README's new section "Where Locus helps most" quotes them, with their limits.
 - **Security fix: the credential check now applies to every way file text is returned.** In 0.2.0 a file whose text
   holds a credential of a well-known shape (PEM private key, AWS key id, GitHub token, `sk-` key, JWT, Netscape cookie
   jar) was kept out of the index and refused by `locus_read_file`, but `locus read`, the local API's

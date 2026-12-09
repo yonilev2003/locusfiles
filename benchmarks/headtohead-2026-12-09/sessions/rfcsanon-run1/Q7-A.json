@@ -1,0 +1,15 @@
+{
+ "id": "Q7",
+ "arm": "A",
+ "wall_s": 10.8,
+ "rc": 0,
+ "tool_calls": 1,
+ "tools": [
+  "mcp__fs__search_files"
+ ],
+ "answer": "These answers come from memory. The working directory had no copies of the RFCs, so I couldn't check them against the text.\n\n- **RFC 1444, \"Unions\"**: This RFC first introduced `union`, as untagged unions. Its start date is **2016**.\n- **RFC 2645, \"Transparent unions\"**: This RFC allows `#[repr(transparent)]` on unions. Its start date is **2018**.\n  - **Field condition:** a transparent union must have exactly one non-zero-sized field. Every other field must be zero-sized, meaning it has size 0 and alignment 1, like `()` or `PhantomData<T>`.\n\nI'm confident about the RFC numbers and the field condition. I'm less sure about 2645's start year. It could be 2019 instead.",
+ "cost_usd": 0.0154721,
+ "turns": 2,
+ "subtype": "success",
+ "is_error": false
+}

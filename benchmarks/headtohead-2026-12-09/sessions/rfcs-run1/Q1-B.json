@@ -1,0 +1,16 @@
+{
+ "id": "Q1",
+ "arm": "B",
+ "wall_s": 10.2,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "The RFC that plans the 2021 edition (RFC 3085) says it supersedes **RFC 2052**, the \"epochs\" RFC that proposed editions. RFC 2052's **Start Date is 2017-06-26**.\n\nSources:\n- `<corpus-rfcs>/3085-edition-2021.md`\n- `<corpus-rfcs>/2052-epochs.md`",
+ "cost_usd": 0.0328262,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

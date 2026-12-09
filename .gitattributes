@@ -4,3 +4,5 @@ src/locus/wordlists/*.txt -text
 # The licence is the canonical Apache License 2.0 text byte for byte (tests/test_licence.py, the release check).
 LICENSE -text
 src/locus/LICENSE -text
+# The head-to-head answer key is checked against the SHA-256 frozen before the runs (tests/test_benchmarks.py).
+benchmarks/headtohead-2026-12-09/key/answer-key.md -text

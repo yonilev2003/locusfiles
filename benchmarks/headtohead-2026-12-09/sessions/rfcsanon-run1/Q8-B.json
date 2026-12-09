@@ -1,0 +1,18 @@
+{
+ "id": "Q8",
+ "arm": "B",
+ "wall_s": 16.0,
+ "rc": 0,
+ "tool_calls": 4,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_read_file",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "It's **RFC 3425**, \"return position `impl Trait` in traits\".\n\n- **Feature name:** `return_position_impl_trait_in_traits`\n- **Start Date:** 2023-04-27\n\nThe lifetime-capture-rules RFC is RFC 3498 (feature `lifetime_capture_rules_2024`). Its RPITIT section ends with \"This updates and supersedes the behavior specified in [RFC 3425]\" (`doc-0274.md`). RFC 3425's own header, with the feature name and start date, is in `doc-0434.md`.\n\nThe same RFC also says it updates and supersedes RFC 2071 and RFC 2515. Those cover associated-type-position `impl Trait` (ATPIT) and type alias `impl Trait` (TAIT), not the RPITIT case you asked about.",
+ "cost_usd": 0.06559709999999999,
+ "turns": 5,
+ "subtype": "success",
+ "is_error": false
+}

@@ -1,0 +1,18 @@
+{
+ "id": "Q10",
+ "arm": "B",
+ "wall_s": 22.5,
+ "rc": 0,
+ "tool_calls": 4,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_list_sources",
+  "mcp__locus__locus_read_file",
+  "mcp__locus__locus_read_file"
+ ],
+ "answer": "The RFC is RFC 3498, \"lifetime_capture_rules_2024\". It's in `doc-0274.md`. It says it \"updates and supersedes\" these RFCs:\n\n| RFC | Where it says so | Feature |\n|---|---|---|\n| RFC 1522 | \"Apply `async fn` rule to RPIT in 2024 edition\" | RPIT |\n| RFC 1951 | Same section | RPIT |\n| RFC 2071 | TAIT section and ATPIT section | TAIT and ATPIT |\n| RFC 2515 | TAIT section and ATPIT section | TAIT and ATPIT |\n| RFC 3425 | RPITIT section and `async fn` in trait (AFIT) section | RPITIT and AFIT |\n\nThat is five RFCs: 1522, 1951, 2071, 2515 and 3425.\n\nI checked the whole document. I read it from the first character to the last (40,730 characters) in two reads, and I read the text directly instead of relying on search hits.\n\nThe phrase \"updates and supersedes\" appears five times, once at the end of each of the five sections above. RFC 1214 is also mentioned, in the overcapturing discussion and Appendix G. It is only cited as a source of rules that could be implemented more fully, so it isn't updated or superseded.",
+ "cost_usd": 0.1203333,
+ "turns": 5,
+ "subtype": "success",
+ "is_error": false
+}

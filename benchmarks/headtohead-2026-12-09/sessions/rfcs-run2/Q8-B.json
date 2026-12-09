@@ -1,0 +1,16 @@
+{
+ "id": "Q8",
+ "arm": "B",
+ "wall_s": 11.6,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "The RFC is **RFC 3425, \"Return position impl Trait in traits\"**.\n\n- **Feature name:** `return_position_impl_trait_in_traits`\n- **Start Date:** 2023-04-27\n\nRFC 3498 (`lifetime_capture_rules_2024`) covers return-position `impl Trait` in traits (RPITIT) in a section of its own. That section ends with \"This updates and supersedes the behavior specified in [RFC 3425].\" RFC 3498 also supersedes other RFCs for other `impl Trait` positions: RFC 1522 and RFC 1951 for plain return position, and RFC 2071 and RFC 2515 for associated types. Those don't apply to the traits case.\n\nSources:\n- `<corpus-rfcs>/3498-lifetime-capture-rules-2024.md` (chunk 32)\n- `<corpus-rfcs>/3425-return-position-impl-trait-in-traits.md` (chunk 0, header with feature name and start date)",
+ "cost_usd": 0.035410000000000004,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

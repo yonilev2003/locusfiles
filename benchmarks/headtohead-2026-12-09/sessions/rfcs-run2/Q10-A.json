@@ -1,0 +1,18 @@
+{
+ "id": "Q10",
+ "arm": "A",
+ "wall_s": 12.1,
+ "rc": 0,
+ "tool_calls": 4,
+ "tools": [
+  "mcp__fs__search_files",
+  "mcp__fs__search_files",
+  "mcp__fs__list_directory",
+  "mcp__fs__read_text_file"
+ ],
+ "answer": "I read the whole document (RFC 3498, `3498-lifetime-capture-rules-2024.md`) in one pass, from the header through Appendix I. It says it \"updates and supersedes\" these RFCs:\n\n| RFC | Where it appears |\n|---|---|\n| **RFC 1522** (conservative impl Trait) | \"Apply `async fn` rule to RPIT in 2024 edition\" |\n| **RFC 1951** (expand impl Trait) | Same sentence as RFC 1522 |\n| **RFC 2071** (impl-trait existential types) | TAIT section and ATPIT section |\n| **RFC 2515** (type_alias_impl_trait) | TAIT section and ATPIT section |\n| **RFC 3425** (return-position impl Trait in traits) | RPITIT section and AFIT section |\n\n**Total: 1522, 1951, 2071, 2515, 3425.**\n\nThe \"updates and supersedes\" phrase appears five times:\n- \"This updates and supersedes the behavior specified in [RFC 1522] and [RFC 1951].\"\n- \"This updates and supersedes the behavior specified in [RFC 2071] and [RFC 2515].\" This appears twice, in the TAIT and ATPIT sections.\n- \"This updates and supersedes the behavior specified in [RFC 3425].\" This appears twice, in the RPITIT and AFIT sections.\n\n**RFC 1214:** The text also mentions it, but not as superseded. It appears in the Overcapturing section and Appendix G, where it is described as a rule set whose fuller implementation would help. I left it out of the list.",
+ "cost_usd": 0.141611,
+ "turns": 5,
+ "subtype": "success",
+ "is_error": false
+}

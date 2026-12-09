@@ -1,0 +1,16 @@
+{
+ "id": "Q5",
+ "arm": "B",
+ "wall_s": 10.8,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "bash_placeholder"
+ ],
+ "answer": "The chain, from your indexed RFC files:\n\n- **2024 edition RFC: RFC 3501** (`edition_2024`, doc-0056.md). It says it is \"an amendment to RFC 3085\". Its tracking issue is **rust-lang/rust#117258**.\n- **Amended RFC: RFC 3085** (`edition_2021`, doc-0651.md). Its summary says \"It supersedes RFC 2052\".\n- **Superseded RFC: RFC 2052**. This is the number the RFC 3085 text gives. I didn't open the RFC 2052 file itself.\n\nSo the chain is 3501 → amends 3085 → supersedes 2052.",
+ "cost_usd": 0.025641399999999998,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

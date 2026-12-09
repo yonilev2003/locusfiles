@@ -1,0 +1,17 @@
+{
+ "id": "Q6",
+ "arm": "B",
+ "wall_s": 12.7,
+ "rc": 0,
+ "tool_calls": 3,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "The original `union` RFC (RFC 1444, `1444-union.md`) says it \"has been partially superseded by `unions-and-drop`.\"\n\nThe RFC in this corpus that covers that topic is **RFC 2514, \"union initialization and drop\"**. Its feature name is `union_initialization_and_drop`, and the file is `2514-union-initialization-and-drop.md`. It says unions may not have fields that need drop glue, though a union can still `impl Drop` itself. It also sets out when you can move out of a union field and when the union's `drop` is called.\n\nThe note names `unions-and-drop`, not RFC 2514 itself. I matched them by topic. The RFC 2514 text I read never uses the name `unions-and-drop`, so the link is my inference.\n\nSources:\n- `<corpus-rfcs>/1444-union.md`\n- `<corpus-rfcs>/2514-union-initialization-and-drop.md`",
+ "cost_usd": 0.0431213,
+ "turns": 4,
+ "subtype": "success",
+ "is_error": false
+}

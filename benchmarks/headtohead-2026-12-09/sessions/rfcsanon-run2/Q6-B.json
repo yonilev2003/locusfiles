@@ -1,0 +1,16 @@
+{
+ "id": "Q6",
+ "arm": "B",
+ "wall_s": 10.5,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "The original `union` RFC (RFC 1444, `doc-0269.md`) says: \"This RFC has been partially superseded by `unions-and-drop`.\"\n\nThe RFC in this corpus that covers that topic is `doc-0492.md`, RFC 2514. Its feature name is **`union_initialization_and_drop`**. It sets out when you can move out of a union field and when a union's `drop` is called. It also restricts `DerefMut` when unions are involved.\n\nThe corpus has no document with the feature name `unions-and-drop` itself. I matched `doc-0492.md` on subject. The note's name and the RFC's feature name differ, so RFC 2514 is the likely successor but I can't confirm it from the text.",
+ "cost_usd": 0.031836,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

@@ -1,0 +1,16 @@
+{
+ "id": "Q4",
+ "arm": "B",
+ "wall_s": 8.7,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "The build-target-edition RFC is the one whose issue is in the cargo repository.\n\n- **Build-target-edition RFC (RFC 3772):** its issue is [rust-lang/cargo#15283](https://github.com/rust-lang/cargo/issues/15283). The RFC PR is rust-lang/rfcs#3772. Source: `3772-build-target-edition.md`.\n- **2024 edition RFC (RFC 3501):** its tracking issue is [rust-lang/rust#117258](https://github.com/rust-lang/rust/issues/117258), in the rust repository, not cargo. The RFC PR is rust-lang/rfcs#3501. Source: `3501-edition-2024.md`.\n\nBoth files are in `<corpus-rfcs>/`.",
+ "cost_usd": 0.0401008,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

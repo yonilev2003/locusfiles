@@ -1,0 +1,14 @@
+{
+ "mcpServers": {
+  "locus": {
+   "command": "/ABSOLUTE/PATH/TO/locus",
+   "args": [
+    "serve"
+   ],
+   "env": {
+    "LOCUS_DATA_DIR": "/ABSOLUTE/PATH/TO/data-rfcs",
+    "LOCUS_EMBEDDER": "local"
+   }
+  }
+ }
+}

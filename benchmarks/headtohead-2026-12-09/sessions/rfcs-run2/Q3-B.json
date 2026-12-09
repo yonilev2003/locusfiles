@@ -1,0 +1,18 @@
+{
+ "id": "Q3",
+ "arm": "B",
+ "wall_s": 14.6,
+ "rc": 0,
+ "tool_calls": 4,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "The RFC is 3498, \"lifetime-capture-rules-2024\". The first \"updates and supersedes\" statement in it, which covers RPIT, names these two RFCs:\n\n| RFC | Feature Name | Start Date |\n|---|---|---|\n| RFC 1522 | `conservative_impl_trait` | 2016-01-31 |\n| RFC 1951 | `expanded_impl_trait` | 2017-03-12 |\n\nLater sections of RFC 3498 name other RFCs. TAIT and ATPIT cite RFC 2071 and RFC 2515, and RPITIT cites RFC 3425. I took RFC 1522 and RFC 1951 as the first two because they appear first in the document.\n\nSources:\n- `<corpus-rfcs>/3498-lifetime-capture-rules-2024.md`\n- `<corpus-rfcs>/1522-conservative-impl-trait.md`\n- `<corpus-rfcs>/1951-expand-impl-trait.md`",
+ "cost_usd": 0.0685669,
+ "turns": 5,
+ "subtype": "success",
+ "is_error": false
+}

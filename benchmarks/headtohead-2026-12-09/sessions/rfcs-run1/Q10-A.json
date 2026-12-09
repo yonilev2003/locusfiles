@@ -1,0 +1,18 @@
+{
+ "id": "Q10",
+ "arm": "A",
+ "wall_s": 11.2,
+ "rc": 0,
+ "tool_calls": 4,
+ "tools": [
+  "mcp__fs__search_files",
+  "mcp__fs__search_files",
+  "mcp__fs__list_directory",
+  "mcp__fs__read_text_file"
+ ],
+ "answer": "The RFC says it \"updates and supersedes\" these RFCs: **1522, 1951, 2071, 2515 and 3425**.\n\nI read the whole document in one pass. I found three kinds of passage that use the \"updates and supersedes\" wording:\n\n- **RFC 1522 and RFC 1951:** the section \"Apply `async fn` rule to RPIT in 2024 edition\" says \"This updates and supersedes the behavior specified in [RFC 1522] and [RFC 1951].\"\n- **RFC 2071 and RFC 2515:** the \"Type alias `impl Trait` (TAIT)\" section and the \"Associated type position `impl Trait` (ATPIT)\" section each say \"This updates and supersedes the behavior specified in [RFC 2071] and [RFC 2515].\"\n- **RFC 3425:** the \"Return position `impl Trait` in Trait (RPITIT)\" section and the \"`async fn` in trait (AFIT)\" section each say \"This updates and supersedes the behavior specified in [RFC 3425].\"\n\nRFC 1214 also appears, in the \"Overcapturing\" background section and in Appendix G. Those passages only discuss implementing its rules more fully, so I left it out.\n\nThe file is `3498-lifetime-capture-rules-2024.md`. Searching for \"capture\" also matched 0151, 0231 and 2229, which are unrelated RFCs.",
+ "cost_usd": 0.1458374,
+ "turns": 5,
+ "subtype": "success",
+ "is_error": false
+}

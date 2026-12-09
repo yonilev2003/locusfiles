@@ -1,0 +1,17 @@
+{
+ "id": "Q6",
+ "arm": "A",
+ "wall_s": 9.4,
+ "rc": 0,
+ "tool_calls": 3,
+ "tools": [
+  "mcp__fs__search_files",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file"
+ ],
+ "answer": "RFC 1444 (`union`) says it \"has been partially superseded by `unions-and-drop`\". That is the note's name for the RFC that replaced part of it.\n\nThe RFC in this corpus that covers that topic is **RFC 2514, `2514-union-initialization-and-drop.md`**. Its feature name is **`union_initialization_and_drop`**. I inferred the match from the similar name and the topic. I didn't open RFC 2514's body to confirm that it explicitly supersedes parts of 1444.",
+ "cost_usd": 0.012716100000000001,
+ "turns": 4,
+ "subtype": "success",
+ "is_error": false
+}

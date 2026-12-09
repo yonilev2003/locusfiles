@@ -14,4 +14,5 @@
 ## Optional
 - [Security policy](https://github.com/yonilev2003/locusfiles/blob/main/SECURITY.md)
 - [Changelog](https://github.com/yonilev2003/locusfiles/blob/main/CHANGELOG.md)
+- [Benchmarks](https://github.com/yonilev2003/locusfiles/tree/main/benchmarks): a blind-scored head-to-head with the reference filesystem MCP server on public files, and multilingual search on Belebele and XQuAD, with inputs, scores and scripts.
 - [Licence](https://github.com/yonilev2003/locusfiles/blob/main/LICENSE): Apache-2.0 from 0.2.1; earlier versions keep the licence they were published under ([FAQ](https://github.com/yonilev2003/locusfiles/blob/main/LICENSE-FAQ.md)).

@@ -1,0 +1,15 @@
+3085-edition-2021.md -> doc-0651.md
+2052-epochs.md -> doc-0228.md
+1444-union.md -> doc-0269.md
+2514-union-initialization-and-drop.md -> doc-0492.md
+3498-lifetime-capture-rules-2024.md -> doc-0274.md
+1522-conservative-impl-trait.md -> doc-0378.md
+1951-expand-impl-trait.md -> doc-0045.md
+3772-build-target-edition.md -> doc-0591.md
+3501-edition-2024.md -> doc-0056.md
+2645-transparent-unions.md -> doc-0382.md
+3425-return-position-impl-trait-in-traits.md -> doc-0434.md
+2195-really-tagged-unions.md -> doc-0054.md
+2071-impl-trait-type-alias.md -> doc-0220.md
+2071-impl-trait-existential-types.md -> doc-0454.md
+2515-type_alias_impl_trait.md -> doc-0575.md

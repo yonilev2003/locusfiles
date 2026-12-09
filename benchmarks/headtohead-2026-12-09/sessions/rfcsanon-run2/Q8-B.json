@@ -1,0 +1,16 @@
+{
+ "id": "Q8",
+ "arm": "B",
+ "wall_s": 10.5,
+ "rc": 0,
+ "tool_calls": 2,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "The earlier RFC is **RFC 3425**, \"Return position `impl Trait` in traits\" (rust-lang/rfcs#3425).\n\n- **Feature name:** `return_position_impl_trait_in_traits`\n- **Start Date:** 2023-04-27\n\nThe 2024 lifetime-capture-rules RFC is `lifetime_capture_rules_2024` (RFC 3498, Start Date 2023-07-26). In its RPITIT section it says: \"This updates and supersedes the behavior specified in [RFC 3425].\" That line is in `doc-0274.md`. The feature name and Start Date for RFC 3425 come from the header of `doc-0434.md`.\n\nThe same RFC also says it supersedes RFC 2071 and RFC 2515, but those cover type alias `impl Trait` (TAIT), not return-position `impl Trait` in traits.\n\nSources:\n- `<corpus-rfcsanon>/doc-0274.md`\n- `<corpus-rfcsanon>/doc-0434.md`",
+ "cost_usd": 0.0377388,
+ "turns": 3,
+ "subtype": "success",
+ "is_error": false
+}

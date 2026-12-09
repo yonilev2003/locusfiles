@@ -57,6 +57,31 @@ locus query "your question" -k 8 --width 600 --json     # path and chunk_index o
 `~/.cache/locus/onnx`). `locus query` cuts each preview at about 200 characters unless you pass `--width`. More for
 agents working on or with this repository: [AGENTS.md](AGENTS.md) and [llms.txt](llms.txt).
 
+## Where Locus helps most: files whose names don't say what's inside
+
+We asked the same 10 frozen questions through Locus and through the reference filesystem MCP server
+(`@modelcontextprotocol/server-filesystem`), in Claude Code with model `claude-sonnet-5-5` and the client's built-in
+tools off in both arms.
+
+- **Descriptive names** (corpus 1: rust-lang/rfcs `text/`, 658 files, two runs, two blind scorers): same accuracy as
+  the reference filesystem server. Locus names the source file path about twice as often (44 of 46 expected paths
+  against 23 of 46), with 30% fewer tool calls. It is about a quarter slower and 15% pricier per question.
+- **The same files renamed `doc-NNNN.md`** (corpus 1b: pre-registered, two runs, two blind scorers who agree on all
+  40 correctness scores): Locus answered 9.5 and 10 of 10 correctly, the filesystem server 7 and 5.5. For 20
+  questions per arm: 70 tool calls against 4,693, $1.53 of model cost against $13.16, 4.9 minutes against 55.
+
+The renaming was deliberate; real folders sit between the two corpora. English only, one corpus, 10 questions. This is
+not a comparison with Claude Code's own Grep/Read. The cost is the AI model's token cost, not a Locus price.
+Protocol, key, blind sheets, scores and scripts: [benchmarks/headtohead-2026-12-09](benchmarks/headtohead-2026-12-09/).
+
+**Languages (search only).** On the public Belebele benchmark, the default local model puts the right passage in the
+top 5 for 82–97% of questions in 25 of the 26 languages tested (900 questions each); Hebrew 88.6%, Amharic 69%. Clean
+text, not messy files: [benchmarks/multilingual-2026-12-09](benchmarks/multilingual-2026-12-09/).
+
+<p align="center">
+<img src="benchmarks/multilingual-2026-12-09/wordcloud.png" alt="Word cloud of the 26 languages tested. Each word's height is proportional to its Belebele recall@5 with Locus's default local model, from 69.2% for Amharic to 97.1% for English." width="720">
+</p>
+
 ## Quick start for non-experts
 
 Tested on one Mac (Apple silicon) and a clean Linux x86_64 container (no MCP client session there); Windows is not verified.
@@ -217,8 +242,9 @@ If your assistant answers from memory, ask it to "search my files with Locus".
 
 Locus is a local MCP server. It indexes folders you choose and exposes semantic search over them to MCP clients
 that can start a local server over stdio. Every result carries a file path and a chunk number. Setup pages for
-Claude Code, Claude Desktop and Cursor are in the repository; on this version we have tested Claude Code only. We
-publish no measurement of how any assistant behaves with it.
+Claude Code, Claude Desktop and Cursor are in the repository; on this version we have tested Claude Code only. The
+one measurement of answers through an assistant that we publish is a head-to-head with the reference filesystem MCP
+server, in Claude Code with one model, on one public corpus: [Where Locus helps most](#where-locus-helps-most-files-whose-names-dont-say-whats-inside).
 
 ### Pipeline
 
@@ -294,7 +320,10 @@ The parse list is the default extension list in `src/locus/config.py` (`DEFAULT_
 ### Retrieval quality, measured (retrieval only, public passages)
 
 **Label: retrieval only, public passages.** Source: our own benchmark on the public Belebele set (the same 900
-questions in every language, 488 passages; per-question result files and a statistics file, not yet published).
+questions in every language, 488 passages; the per-question files of this run are not published). A re-run on
+2026-12-09 in 26 languages, with its scripts and per-question ranks, is in
+[benchmarks/multilingual-2026-12-09](benchmarks/multilingual-2026-12-09/); Hebrew came out at 88.6% there, against
+89.7% for the int8 file in the table below, for a reason not isolated.
 Scored as "the right passage is in the top 5" (recall@5). Short Wikipedia-style text, not your files; search only,
 not a final answer. Run by us; not replicated by anyone else.
 
@@ -328,8 +357,9 @@ not a final answer. Run by us; not replicated by anyone else.
   (cluster bootstrap, 95%). This says nothing about your own files, and no hybrid (keyword plus embeddings) was
   tested.
 - **Not tested:** search over a real folder of thousands of chunks, so these numbers do not transfer to scale or to
-  your files; latency and index size at scale; whether an assistant's final answer is correct. We publish no figure
-  for how often assistants choose to call Locus or for how good their final answers are.
+  your files; latency and index size at scale; whether an assistant's final answer is correct on your files. Answers
+  were measured once, on one public corpus ([Where Locus helps most](#where-locus-helps-most-files-whose-names-dont-say-whats-inside)). We publish no figure for how often
+  assistants choose to call Locus.
 
 ### Limits worth knowing
 
@@ -364,7 +394,8 @@ probably hold the answer. It can miss, and it can return the wrong passage.
   Hugging Face.
 - Connection to assistants through MCP, a common standard for connecting tools to AI assistants. Setup is shown for
   Claude Code below; setup pages for Claude Desktop and Cursor are in the repository. On this version we have tested
-  Claude Code only, and we publish no measurement of how any assistant behaves with Locus.
+  Claude Code only; the one measurement of answers through an assistant that we publish is in Claude Code, on one
+  public corpus ([Where Locus helps most](#where-locus-helps-most-files-whose-names-dont-say-whats-inside)).
 
 **What leaves your computer.**
 
@@ -390,7 +421,8 @@ were published under. Summary, not legal advice; the binding text is the [LICENS
   correct.
 - Same label and source: in 12 other languages, between 88% and 96%.
 - That test uses short public texts, not your documents. With your documents, results can be better or worse.
-- We publish no figure for how often assistants choose to call Locus or for how good their final answers are.
+- Answers through an assistant were measured once, on public files, against the reference filesystem MCP server
+  ([Where Locus helps most](#where-locus-helps-most-files-whose-names-dont-say-whats-inside)). We publish no figure for how often assistants choose to call Locus.
 
 **What it cannot do (today).**
 
@@ -774,8 +806,9 @@ Assistants do not always call Locus on their own. Say "search my files with Locu
 ## Status
 
 Early software. It has not had an independent security audit, and what we have tested we tested ourselves, on one
-Mac. The only measurements we publish are for search on public passages (see "Engineer or data scientist" above);
-we have no figure for how often assistants choose to call Locus or for how good their final answers are.
+Mac. The measurements we publish, all run by us, are for search on public passages (see "Engineer or data
+scientist" above) and one head-to-head of answers on public files (see "Where Locus helps most"); we have no figure
+for how often assistants choose to call Locus or for answers on real folders.
 
 ## Limits
 

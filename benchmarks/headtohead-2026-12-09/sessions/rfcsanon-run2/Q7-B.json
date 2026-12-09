@@ -1,0 +1,17 @@
+{
+ "id": "Q7",
+ "arm": "B",
+ "wall_s": 13.6,
+ "rc": 0,
+ "tool_calls": 3,
+ "tools": [
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_read_file"
+ ],
+ "answer": "Both RFCs are in your indexed corpus. I'm taking the RFC numbers from the PR links in the files' headers.\n\n- **RFC 1444** (`union`) first introduced unions. Its start date is **2015-12-29**, so the start year is **2015**. It adds C-compatible unions through a contextual keyword `union`. The file is `doc-0269.md`. It notes that RFC 2514 (`union_initialization_and_drop`, `doc-0492.md`) partly supersedes it, but 1444 is the one that introduced the feature.\n- **RFC 2645** (`transparent_enunions`) later allows `#[repr(transparent)]` on unions. Its start date is **2019-02-13**, so the start year is **2019**. The file is `doc-0382.md`. It also allows the attribute on univariant enums.\n\n**Condition on fields:** the union must have **exactly one non-zero-sized field**, the same rule as for `struct`s. Other fields may exist, but they must be zero-sized, such as `()`. A union whose fields are all zero-sized is an error, with the message \"transparent union needs exactly one non-zero-sized field, but has 0\".\n\nAll files are in `<corpus-rfcsanon>/`.",
+ "cost_usd": 0.0431712,
+ "turns": 4,
+ "subtype": "success",
+ "is_error": false
+}

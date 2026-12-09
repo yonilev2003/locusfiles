@@ -1,0 +1,21 @@
+{
+ "id": "Q9",
+ "arm": "B",
+ "wall_s": 22.2,
+ "rc": 0,
+ "tool_calls": 7,
+ "tools": [
+  "mcp__locus__locus_list_sources",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search",
+  "mcp__locus__locus_search"
+ ],
+ "answer": "I found 3 RFCs whose Feature Name contains \"union\" as a whole word or word-part. I did not check every one of the 653 indexed files, so the list may be incomplete.\n\n**Matches**\n1. `1444-union.md` has Feature Name `union`.\n2. `2514-union-initialization-and-drop.md` has Feature Name `union_initialization_and_drop`.\n3. `2195-really-tagged-unions.md` has Feature Name `really_tagged_unions`. This one contains the plural \"unions\".\n\n**Near-misses I excluded**\n- `2645-transparent-unions.md` has Feature Name `transparent_enunions`. \"union\" appears only inside the portmanteau \"enunions\", not as its own word. If you count substrings, the total is 4.\n- `3692-feature-unification.md` has Feature Name `feature-unification`. \"unification\" is a different word.\n- `2102-unnamed-fields.md` (`unnamed_fields`) discusses unions in its text, but \"union\" is not in its name.\n\n**How complete this is**\n- I couldn't scan the 653 files in order. The index only offers semantic search, with no keyword or Feature Name filter.\n- I ran four searches aimed at Feature Name lines containing \"union\". I read the Feature Name header of every file that surfaced from them.\n- A few lower-ranked hits came back without text, and I didn't open them. These were `0090-lexical-syntax-simplification.md`, `2091-inline-semantic.md`, `2957-cargo-features2.md` and `3672-Project-Goals-2024h2.md`. They are unlikely to match, because their filenames have no \"union\" in them.\n- Another RFC could still have \"union\" in its Feature Name and not have surfaced. For a definitive answer, run `grep -il \"^- Feature Name:.*union\" *.md` in the corpus folder. I have no shell tool in this session.",
+ "cost_usd": 0.20550690000000002,
+ "turns": 8,
+ "subtype": "success",
+ "is_error": false
+}

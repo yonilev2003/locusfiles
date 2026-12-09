@@ -1,0 +1,18 @@
+{
+ "id": "Q6",
+ "arm": "A",
+ "wall_s": 11.5,
+ "rc": 0,
+ "tool_calls": 4,
+ "tools": [
+  "mcp__fs__search_files",
+  "mcp__fs__read_text_file",
+  "mcp__fs__read_text_file",
+  "mcp__fs__search_files"
+ ],
+ "answer": "The note in `1444-union.md` says: \"This RFC has been partially superseded by `unions-and-drop`.\" That is a note about union initialization and drop behavior.\n\nThe RFC in this corpus that covers that topic is `2514-union-initialization-and-drop.md` (RFC #2514). Its feature name is `union_initialization_and_drop`.\n\nThe corpus has no file named `unions-and-drop`. I matched 2514 to the note by topic and didn't read the body of 2514 to confirm what it supersedes. The other union RFCs here are 2195 (really-tagged-unions) and 2645 (transparent-unions). Their titles suggest they cover different topics, but I didn't open them.",
+ "cost_usd": 0.023527500000000003,
+ "turns": 5,
+ "subtype": "success",
+ "is_error": false
+}
