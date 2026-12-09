@@ -43,6 +43,20 @@ Then ask Claude Code: *"Using Locus, what did I decide about pricing?"* Each sea
 the chunk number, so your assistant can cite where an answer came from. Other assistants:
 [Works with](#works-with). Try it first on the bundled [demo folder](#try-it-on-the-demo-folder).
 
+### Agent quick start (no prompts, no terminal questions)
+
+```bash
+uv tool install --python 3.12 "locusfiles[local]"
+export LOCUS_DATA_DIR=./locus-data FASTEMBED_CACHE_PATH=./locus-data/model LOCUS_EMBEDDER=local
+locus doctor </dev/null                                 # every line should say OK
+locus index ./folder --prune                            # the last line reports seen / indexed / chunks / errors
+locus query "your question" -k 8 --width 600 --json     # path and chunk_index on every hit
+```
+
+`LOCUS_DATA_DIR` moves the index only. The embedding model is stored in `FASTEMBED_CACHE_PATH` (default
+`~/.cache/locus/onnx`). `locus query` cuts each preview at about 200 characters unless you pass `--width`. More for
+agents working on or with this repository: [AGENTS.md](AGENTS.md) and [llms.txt](llms.txt).
+
 ## Quick start for non-experts
 
 Tested on one Mac (Apple silicon) and a clean Linux x86_64 container (no MCP client session there); Windows is not verified.
@@ -84,6 +98,24 @@ themselves, so naming it in the question helps.
 - **A very large spreadsheet or CSV file can dominate the results** for some questions, because one big file produces
   many matching pieces. If an answer is mostly one table, ask about a different file by name.
 - **The index is readable text, not encrypted.** It sits on your computer in `~/.locus`.
+
+## What each command does
+
+| Command | What it does | When to run it |
+|---|---|---|
+| `locus doctor` | Checks Python, packages, settings and the embedder; the first run downloads the model (134 MB). Prints one licence line in a terminal and asks nothing. | After installing, and whenever something stops working. |
+| `locus estimate <folder>` | Counts files, size and embedding tokens; sends nothing. | Before indexing a large folder. |
+| `locus index <folder>` | Parses, chunks, embeds and indexes a folder; unchanged files are skipped. `--prune` removes files that vanished. | First run, and after files change. |
+| `locus query "..."` | Semantic search from the terminal. `-k` sets the number of results, `--width` the preview length, `--json` prints machine-readable output. | To check what an assistant will see. |
+| `locus sources` / `locus read <path>` | Lists indexed files; reads an excerpt of one indexed file (refuses any other path). | To verify a citation. |
+| `locus setup --client NAME --print` | Prints the line that connects an AI app; writes nothing (`--write` adds it after a backup). `--list` shows the clients. | To connect Claude Code, Claude Desktop, Cursor and others. |
+| `locus serve` | Runs the MCP server on stdio; this is what the assistant starts. | You do not run it by hand. |
+| `locus quickstart` | First run in one command: check, estimate, index a folder, connect an app, try one query. | If you want one command instead of four. |
+| `locus status` / `locus stats` | Version, index size, files pending, paused or not, embedder, connected clients. | When you wonder what is indexed. |
+| `locus pause` / `locus resume` / `locus audit` | Stops the file tools at once; undoes that; shows what was handed over (paths and counts, never file text). | When you want control. |
+| `locus watch <folder>` | Indexes, then keeps the index in sync as files change. | Long-running use. |
+| `locus api`, `locus sync-notion`, `locus feedback` | Local HTTP API for tools without MCP; Notion import; opens a prefilled issue. | Only if you need them. |
+| `locus license` | What the licence allows, in two sentences. | For questions about commercial use. |
 
 ## Why Locus
 
