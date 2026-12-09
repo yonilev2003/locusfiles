@@ -194,7 +194,12 @@ def test_the_api_doc_exit_code_rows_say_what_help_says():
 
     doc = " ".join((ROOT / "docs" / "api.md").read_text(encoding="utf-8").split())
     help_text = " ".join(cli.EXIT_CODES_EPILOG.split())
-    for phrase in ("a folder rule closes it", "or Locus is paused", "the confinement check failed"):
+    for phrase in (
+        "a folder rule closes it",
+        "or Locus is paused",
+        "the confinement check failed",
+        "the file's text holds what looks like a credential",
+    ):
         assert phrase in help_text and phrase in doc, phrase
     assert "folder rules" in help_text and "folder rules (`policy.toml`) cannot be read" in doc
 

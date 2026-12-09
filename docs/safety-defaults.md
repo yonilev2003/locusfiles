@@ -4,9 +4,10 @@ This page lists the defaults in Locus's code (`src/locus/`) that limit what it r
 over the network and what it hands to an AI assistant. For each one it says what it does, its default value, where it
 is set in the code, how you change it, and what it does not cover.
 
-It was written from the source in this repository on 2026-12-09 (the package reports version 0.2.0). It is our own
-reading of the code, not an independent audit. Line numbers are those of that revision and can move; the constant or
-function named next to each one is the thing to search for.
+It was written from the source in this repository on 2026-12-09, for the release after 0.2.0 (0.2.1; until that
+release the package still reports version 0.2.0). It is our own reading of the code, not an independent audit. Line
+numbers are those of that revision and can move; the constant or function named next to each one is the thing to
+search for.
 
 Other pages say more about parts of this:
 
@@ -24,16 +25,16 @@ and so is what follows from it. Even with every default left on, each entry belo
 
 - **Environment variables.** Locus also reads a `.env` file in the current folder or the nearest parent folder that
   has one; a variable that is already set in the environment wins over the file. From a source checkout it also reads
-  the checkout's own `.env`. (`src/locus/config.py:271-275`, `get_settings`.) An AI app passes variables to
+  the checkout's own `.env`. (`src/locus/config.py:300-304`, `get_settings`.) An AI app passes variables to
   `locus serve` through the `env` block of its MCP settings; a changed variable takes effect when the app starts
   `locus serve` again.
 - **`policy.toml`** in the data folder (`~/.locus/policy.toml` by default). The file tools read it again on the next
-  call after it changes, with no restart (`src/locus/restrictions.py:164-185`, `open_gate`). Its keys: `version`,
+  call after it changes, with no restart (`src/locus/restrictions.py:186-207`, `open_gate`). Its keys: `version`,
   `roots`, `[[folder]]` (`path`, `profile`), `[library] allow`, `[deny] paths`, `[audit] queries`. Every path must
-  start with `~/` or `/` (`src/locus/policy.py:176-223`, `parse_policy`).
+  start with `~/` or `/` (`src/locus/policy.py:222-270`, `parse_policy`).
 - **A policy file with a mistake stops the file tools.** An unknown key, a wrong type or a file that cannot be read
   makes `locus_search`, `locus_list_sources` and `locus_read_file` (and the command line and API equivalents) answer
-  with one sentence naming the problem, and no results (`restrictions.py:178-182`). `locus index` and `locus watch`
+  with one sentence naming the problem, and no results (`restrictions.py:200-204`). `locus index` and `locus watch`
   stop with exit code 2 (`src/locus/cli.py:106-108`). `locus doctor` names the problem.
 - **The pause flag** (`PAUSED` in the data folder) is checked on every call.
 
@@ -44,9 +45,9 @@ and so is what follows from it. Even with every default left on, each entry belo
 | Folders indexed | only the ones you name | `locus index <folder>` |
 | Whole home folder | refused | `--all` on `locus index` / `locus watch` |
 | Built-in deny-list (places and names) | always on | add rules in `policy.toml`; `[library] allow` lifts the `~/Library` rule for named folders |
-| Credential-content check | on | no setting |
+| Credential-content check (indexing, every read, search results) | on | no setting |
 | `~/Downloads` | closed | `locus index ~/Downloads` (asks), or a `[[folder]]` entry |
-| Hidden files and folders, `node_modules`, `.git` and similar | skipped | no setting |
+| Hidden files and folders, Office `~$` lock files, `node_modules`, `.git` and similar | skipped | no setting |
 | Symbolic links | not followed | no setting |
 | Files with more than one hard link | skipped | `LOCUS_ALLOW_HARD_LINKS=1` |
 | Pipes, sockets, devices | never opened | no setting |
@@ -60,6 +61,7 @@ and so is what follows from it. Even with every default left on, each entry belo
 | Embedder | `local` (on this computer) | `LOCUS_EMBEDDER` |
 | Ask before text goes to a hosted embedder | on | `--yes` |
 | Hosted modes (managed embeddings, relay) | off | `LOCUS_ENABLE_HOSTED=1` |
+| A `LOCUS_API_KEY` that cannot be a key (control character, non-ASCII, under 8 characters) | refused before any request | set the key again |
 | Notion sync | off | `LOCUS_ENABLE_NOTION=1` |
 | Library telemetry (ONNX Runtime, Hugging Face, Chroma) | switched off | no setting |
 | Update check | off | `locus status --check-update` |
@@ -75,7 +77,7 @@ and so is what follows from it. Even with every default left on, each entry belo
   or a folder above it (`~`, `$HOME`, a link to it) is refused, because it reads far more than most people mean.
   `locus quickstart` refuses it every time. With `--roots` over the home folder and no scope (`--kinds`, `--since`,
   `--max-files`, `--budget-seconds`), Locus shows the counts and asks for a scope.
-- **Default:** refused. **Where:** `src/locus/cli.py:252-279` (`_refuse_whole_home`), `cli.py:241-249`
+- **Default:** refused. **Where:** `src/locus/cli.py:262-289` (`_refuse_whole_home`), `cli.py:251-259`
   (`_needs_scope`).
 - **Change:** `--all` on `locus index` or `locus watch`. The deny-list and the closed Downloads folder still apply.
 - **Does not cover:** a large folder that is not your home folder; `locus estimate <folder>` shows the size first.
@@ -92,14 +94,14 @@ and so is what follows from it. Even with every default left on, each entry belo
   - `~/Library` on macOS (and `/Users/<name>/Library` on any disk);
   - package caches: `site-packages`, `.tox`, `.gradle`, `.m2`, `pods`, `.npm`, `.pnpm-store`;
   - folders named `security-evidence-*`.
-- **Default:** always on. **Where:** `src/locus/policy.py:52-95` (`_SECRETS_DIRS`, `_KEYCHAIN_DIRS`,
-  `_BROWSER_DIRS`, `_PACKAGE_DIRS`, `_EVIDENCE_GLOB`), applied in `Matcher.decide` (`policy.py:393-428`). It applies
+- **Default:** always on. **Where:** `src/locus/policy.py:60-103` (`_SECRETS_DIRS`, `_KEYCHAIN_DIRS`,
+  `_BROWSER_DIRS`, `_PACKAGE_DIRS`, `_EVIDENCE_GLOB`), applied in `Matcher.decide` (`policy.py:542-577`). It applies
   to `locus index`, `locus watch`, `--roots`, `--prune` and the index-on-search step, and again to every answer (see
   section 2).
 - **Change:** you can add rules in `policy.toml`: `[deny] paths = ["~/Documents/taxes"]`, or a `[[folder]]` entry with
   `profile = "excluded"`. A `[[folder]]` entry cannot lift a built-in rule. One exception: `[library] allow =
   ["~/Library/Mobile Documents/com~apple~CloudDocs"]` lifts the `~/Library` rule for the folders it names
-  (`policy.py:385-391`); the keychain and browser-profile rules inside `~/Library` still apply. Removing a built-in
+  (`policy.py:534-540`); the keychain and browser-profile rules inside `~/Library` still apply. Removing a built-in
   rule means editing the code.
 - **Does not cover:** credentials kept anywhere else, under ordinary folder names.
 
@@ -110,31 +112,59 @@ and so is what follows from it. Even with every default left on, each entry belo
   (`.keychain`, `.keychain-db`, `.kdbx`, `.1pux`, `.opvault`); names starting with `id_rsa`, `id_ed25519`, `id_ecdsa`,
   `id_dsa`; `.env` and `.env.*`, `.netrc`, `.npmrc`, `.pypirc`, `kubeconfig`; browser stores (`Cookies`,
   `cookies.sqlite`, `Login Data`, `Web Data`, `logins.json`, `key3.db`, `key4.db`); and any name containing the
-  whole word token(s), secret(s), credential(s), password(s), passwd, cookie(s), or `apikey`. A Markdown note whose
-  name pairs "token" only with topic words (`design-tokens.md`) is not refused by name.
-- **Default:** always on. **Where:** `src/locus/policy.py:97-135` and `secret_name` (`policy.py:290-304`).
+  whole word token(s), secret(s), credential(s), password(s), passwd, cookie(s), passphrase(s), privkey,
+  privatekey(s), seedphrase, recoveryphrase, or `apikey`. A Markdown note whose name pairs "token" only with topic
+  words (`design-tokens.md`) is not refused by name.
+- **Also refused:** two words in a row that name a wallet's recovery phrase, a private key or recovery codes, such as
+  `Private Key.txt`, `seed phrase.docx`, `recovery-codes.txt`, `backup codes`, `mnemonic words` and `wallet seed.md`;
+  a text document (`.txt`, `.md`, `.rtf`, `.doc`, `.docx`, `.odt`, `.pages` and similar) whose whole name is `seed`,
+  `seeds`, `wallet` or `mnemonic` (`seed.txt`, `my wallet.docx`; not `seed.sql` or `seed-round.pdf`); and Hebrew
+  names for passwords (סיסמה, סיסמא, סיסמאות and their forms), private keys (מפתח פרטי) and recovery words or codes
+  (מילות שחזור, קודי שחזור), with up to two one-letter prefixes such as ה. Each of these words on its own is ordinary
+  (`key-notes.md`, `disaster-recovery.md`, פרטי קשר).
+- **How words are found:** a name is split at camelCase and at every character that is not a letter or a digit in
+  any script, and between Latin and Hebrew letters; matching ignores letter case. So `Secretária.docx` does not hold
+  the word "secret", and `api-token.txt` and `accessToken.json` do hold "token".
+- **Default:** always on. **Where:** `src/locus/policy.py:105-175` (`_SECRET_WORDS`, `_SECRET_PHRASES`,
+  `_SECRET_ALONE`, `_HEBREW_SECRET_WORD`, `_HEBREW_SECRET_PHRASES`) and `secret_name` (`policy.py:348-362`,
+  `_words`, `_wallet_or_key_name`). A file these rules refuse that is already in the index is hidden from search,
+  listing and reading at once (section 2); `locus index <folder> --prune` removes its entries.
 - **Change:** no setting; editing the code. Renaming a file changes whether this rule sees it.
-- **Does not cover:** a credential inside a file with an ordinary name (the next rule catches some shapes), or a file
-  with a misleading name.
+- **Does not cover:** a credential inside a file with an ordinary name (the next rule catches some shapes), a file
+  with a misleading name, and names in languages other than English and Hebrew.
 
 ### Credential content
 
 - **Does:** refuses a file whose text holds a credential of a well-known shape: a PEM private key, an AWS access key
-  id, a GitHub token, an `sk-` API key, a JSON Web Token, or a Netscape cookie file. The file is not indexed and any
-  earlier index entries for it are removed. `locus_read_file` checks the same before it returns text.
-- **Default:** on. **Where:** `src/locus/policy.py:307-325` (`_SECRET_CONTENT`, `secret_content`); applied in
-  `src/locus/ingest/indexer.py:399-405` and `src/locus/mcp_server.py:1242-1244`.
+  id, a GitHub token, an `sk-` API key, a JSON Web Token, a Netscape cookie file, or a wallet recovery phrase (12,
+  15, 18, 21 or 24 words in a row from the English BIP39 word list whose BIP39 checksum is valid, or which form an
+  Electrum seed, with at most one word repeated; numbers and punctuation between the words do not break the run).
+  The same check runs in three places:
+  - **Indexing:** the file is not indexed and any earlier index entries for it are removed.
+  - **Every read:** `locus_read_file`, `locus read`, the local API's `/v1/files/read` and the tunnel's `fetch` check
+    the whole text they read, before any excerpt is cut, and refuse it with `confinement_refused` (exit code 4 on the
+    command line, HTTP 403 from the API). The message names the rule (`secret-content`), never the match. This also
+    covers a file that gained a credential after it was indexed.
+  - **Search results:** `locus_search`, `locus query` (with or without `--json`) and `/v1/search` check the text of
+    each returned result. A result whose indexed text holds a credential (which an older version could have indexed)
+    keeps its path and chunk number and carries `[Text withheld: this chunk holds what looks like a credential
+    (secret-content).]` in place of its text; the answer's note says how many were withheld.
+- **Default:** on. **Where:** `src/locus/policy.py:388-407` (`_SECRET_CONTENT`, `secret_content`), `410-474`
+  (`_recovery_phrase`, `_bip39_checksum`, `_electrum_seed`; the word list is `src/locus/wordlists/bip39-english.txt`);
+  `src/locus/restrictions.py:237-262` (`credential_refusal`, `withhold_credentials`, `WITHHELD_TEXT` at `79`),
+  shared by the MCP tools, the command line, the API and the tunnel; applied in `src/locus/ingest/indexer.py:411-417`,
+  `src/locus/mcp_server.py:1242-1243` and `599`, `src/locus/service.py:309` and `431-433`, `src/locus/cli.py:410`.
 - **Change:** no setting; editing the code.
-- **Does not cover:** a password written in ordinary words, keys of other shapes, text in images or scans. It is not
-  run again on chunks that are already in the index when `locus_search` returns them, and the command-line and HTTP
-  reads (`locus read`, `locus api`, the tunnel's `fetch`) do not run it (`src/locus/service.py:356-421`).
+- **Does not cover:** a password written in ordinary words, keys and tokens of other shapes, a recovery phrase in a
+  language other than English or with a word misspelled, text in images or scans, and the file's name (the name rules
+  above do that). The match is on shape: a test key or an example token in documentation is refused too.
 
 ### `~/Downloads` is closed
 
 - **Does:** refuses everything at or below `~/Downloads` (on Windows `%USERPROFILE%\Downloads`) until you open it,
   because it mixes files you wrote with files other people wrote. A parent folder, `locus index ~ --all`, `--roots`
   and a `roots` list never open it; the run says how many files were left out and which command opens them.
-- **Default:** closed. **Where:** `src/locus/policy.py:49` (`CLOSED_FOLDER_NAMES`), `policy.py:363-372`;
+- **Default:** closed. **Where:** `src/locus/policy.py:57` (`CLOSED_FOLDER_NAMES`), `policy.py:512-521`;
   `src/locus/closed_folders.py:153-207` (`gate`).
 - **Change:** `locus index ~/Downloads` (or `locus watch ~/Downloads`) shows the file count and asks once; `--yes`
   answers for scripts; without a terminal and without `--yes` it does nothing. Opening adds one marked `[[folder]]`
@@ -146,11 +176,17 @@ and so is what follows from it. Even with every default left on, each entry belo
   a folder named Downloads anywhere other than directly in your home folder; an assistant that can run commands and
   runs `locus index ~/Downloads --yes` itself.
 
-### Hidden files, hidden folders and tool folders
+### Hidden files, Office lock files, hidden folders and tool folders
 
 - **Does:** skips every file and folder whose name starts with `.`, and never walks `.git`, `.hg`, `.svn`,
   `node_modules`, `.venv`, `venv`, `__pycache__`, `.locus`, `.idea`, `.vscode`, `dist`, `build`, `.cache`, `.Trash`.
-- **Default:** on. **Where:** `src/locus/config.py:71-88` (`SKIP_DIRS`), `src/locus/ingest/indexer.py:262-281`.
+  It also leaves out, by name and before reading, every file whose name starts with `~$`: the small lock file Word,
+  Excel and PowerPoint write next to an open document (`~$Report.docx`). `locus index`, `locus watch`, the
+  index-on-search step and `locus estimate` all skip it; `locus index` lists such files in its end-of-run "not
+  indexed" lines, not as errors.
+- **Default:** on. **Where:** `src/locus/config.py:71-88` (`SKIP_DIRS`), `src/locus/ingest/indexer.py:271-293`;
+  `office_lock_file` (`indexer.py:127-131`), also called in `src/locus/ingest/scan.py:161` and
+  `src/locus/ingest/watcher.py:213`.
 - **Change:** no setting; editing the code.
 - **Does not cover:** sensitive files with ordinary names in ordinary folders.
 
@@ -159,7 +195,7 @@ and so is what follows from it. Even with every default left on, each entry belo
 - **Does:** a file that is a link is skipped and a folder that is a link is not entered, so a link cannot pull in
   something from outside the folder you chose. The folder you name is resolved first, so naming it through a link
   works.
-- **Default:** on. **Where:** `src/locus/ingest/indexer.py:246` and `282-287`; `src/locus/ingest/scan.py:151` and
+- **Default:** on. **Where:** `src/locus/ingest/indexer.py:255` and `294-299`; `src/locus/ingest/scan.py:151` and
   `167`; `src/locus/ingest/watcher.py:223`.
 - **Change:** no setting.
 - **Does not cover:** hard links (next entry), and a file copied into the folder.
@@ -178,7 +214,7 @@ and so is what follows from it. Even with every default left on, each entry belo
 
 - **Does:** a named pipe, socket or device file is never opened (opening a pipe can wait for ever). The check is made
   on the open file, so the file that is read is the one that was checked.
-- **Default:** on. **Where:** `src/locus/ingest/indexer.py:112-118` and `133-149`.
+- **Default:** on. **Where:** `src/locus/ingest/indexer.py:112-118` and `140-156`.
 - **Change:** no setting.
 
 ### File types
@@ -192,7 +228,7 @@ and so is what follows from it. Even with every default left on, each entry belo
 
 | Limit | Default | Where | Change |
 |---|---|---|---|
-| Largest file indexed | 25 MB | `config.py:309`, `ingest/indexer.py:245`, `299` | `LOCUS_MAX_FILE_MB` |
+| Largest file indexed | 25 MB | `config.py:338`, `ingest/indexer.py:254`, `311` | `LOCUS_MAX_FILE_MB` |
 | PDF pages read per file | 400 | `ingest/parsers.py:282`, `299-300` | `LOCUS_PDF_MAX_PAGES` |
 | PDF time per file (checked between pages) | 20 s | `ingest/parsers.py:283`, `303-304` | `LOCUS_PDF_MAX_SECONDS` |
 | PDF treated as a scan below | 20 characters a page | `ingest/parsers.py:281`, `295-296` | `LOCUS_PDF_MIN_CHARS_PER_PAGE` (0 turns the check off) |
@@ -224,21 +260,21 @@ default, not "no limit". These limits keep one file from taking over a run; they
 - **Does:** every path the index returns is checked against the deny-list, your `[deny] paths`, `excluded` folders
   and closed folders before it is handed over. A rule you add applies to the next answer, with no re-index and no
   restart. The answer says how many results were hidden, without naming them.
-- **Default:** on. **Where:** `src/locus/restrictions.py:79-140` (`Guard`), `188-205` (`visible_hits`). It is the same
+- **Default:** on. **Where:** `src/locus/restrictions.py:101-162` (`Guard`), `210-227` (`visible_hits`). It is the same
   for the MCP tools, `locus query`, `locus sources`, `locus read` and `locus api`.
 - **Change:** edit `policy.toml`.
 - **Does not cover:** the rows themselves, which stay in the index (readable on disk) until
   `locus index <folder> --prune`. `roots` decide what an index run walks, not what an answer may return
-  (`restrictions.py:86-87`).
+  (`restrictions.py:108-109`).
 
 ### `locus_read_file` reads indexed files only
 
 - **Does:** refuses any path the index does not list, a path that has become a link, a pipe or a device, and a path
   whose parent folder now leads somewhere the index never saw. It applies the folder rules to the path and to where it
-  leads, then checks everything again after reading and drops the text if anything changed. The MCP tool also refuses
-  text that looks like a credential.
+  leads, then checks everything again after reading and drops the text if anything changed. It refuses text that
+  looks like a credential (the content check above), and so do `locus read`, the local API and the tunnel's `fetch`.
 - **Default:** on. **Where:** `src/locus/mcp_server.py:1117-1141` (`_confinement_refusal`), `1143-1252`
-  (`locus_read_file`); the command line and API use `src/locus/service.py:356-421`.
+  (`locus_read_file`); the command line, the API and the tunnel use `src/locus/service.py:363-448` (`read_file`).
 - **Change:** no setting.
 - **Does not cover:** a file swapped and swapped back between the two checks. A whole indexed file can be read over
   several calls with `start_char`.
@@ -247,11 +283,11 @@ default, not "no limit". These limits keep one file from taking over a run; they
 
 | Bound | Value | Where |
 |---|---|---|
-| Search results | 6 by default, 25 at most | `mcp_server.py:242`, `454-461`; `service.py:50-51` |
-| Chunk text per search | 19,500 characters; lower-ranked hits then come back as path and chunk number only | `mcp_server.py:243` |
-| Question length | 2,000 characters | `mcp_server.py:447`; `service.py:52` |
-| Paths per listing | 100 by default, 1,000 at most | `mcp_server.py:1045`; `service.py:53-54` |
-| Text per read | 6,000 characters by default, 200 to 40,000 | `mcp_server.py:1150`; `service.py:55-57` |
+| Search results | 6 by default, 25 at most | `mcp_server.py:238`, `450-457`; `service.py:53-54` |
+| Chunk text per search | 19,500 characters; lower-ranked hits then come back as path and chunk number only | `mcp_server.py:239` |
+| Question length | 2,000 characters | `mcp_server.py:443`; `service.py:55` |
+| Paths per listing | 100 by default, 1,000 at most | `mcp_server.py:1045`; `service.py:56-57` |
+| Text per read | 6,000 characters by default, 200 to 40,000 | `mcp_server.py:1150`; `service.py:58-60` |
 
 These are bounds per call, not per day: there is no limit on the number of calls. The audit module holds placeholder
 numbers for a volume warning that nothing enforces (`src/locus/audit.py:37-41`).
@@ -263,8 +299,8 @@ numbers for a volume warning that nothing enforces (`src/locus/audit.py:37-41`).
   Every result repeats a short notice. Results from a folder with `profile = "untrusted"` (an opened Downloads, and the
   Notion sync folder unless an entry says otherwise) carry one more line. JSON answers from `locus query --json`,
   `locus sources`, `locus read` and `locus api` carry `content_notice`.
-- **Default:** on. **Where:** `src/locus/mcp_server.py:188-192` and `401-404` (`UNTRUSTED_NOTICE`);
-  `src/locus/restrictions.py:61` and `117-122`; `src/locus/service.py:47` (`CONTENT_NOTICE`).
+- **Default:** on. **Where:** `src/locus/mcp_server.py:184-188` and `397-400` (`UNTRUSTED_NOTICE`);
+  `src/locus/restrictions.py:77` and `139-144`; `src/locus/service.py:50` (`CONTENT_NOTICE`).
 - **Change:** no setting.
 - **Does not cover:** an assistant that follows the text anyway. The label is a request to the model. Locus does not
   detect text written to steer an assistant. What other tools your assistant has (sending mail, posting, opening web
@@ -272,16 +308,21 @@ numbers for a volume warning that nothing enforces (`src/locus/audit.py:37-41`).
 
 ### Folder profiles
 
-`[[folder]]` entries in `policy.toml` take one of four profiles (`src/locus/policy.py:25`): `trusted` (the default),
-`untrusted` (adds the line above to its results), `excluded` (refused like a deny rule) and `read-only`, which this
-version accepts and treats like `trusted`.
+`[[folder]]` entries in `policy.toml` take one of four profiles (`src/locus/policy.py:28`): `trusted` (the default),
+`untrusted` (adds the line above to its results), `excluded` (refused like a deny rule) and `read-only`. A
+`read-only` entry has no effect: no Locus tool writes to an indexed file, so every folder is read-only to Locus
+already, and such a folder is handled exactly like `trusted`. A policy file that names it still loads (a policy file
+that cannot be read stops every file tool); `locus index`, `locus watch`, `locus estimate` and `locus quickstart` print
+a warning on stderr, `locus doctor` prints a `[WARN]` line and `locus_diagnose_connection` reports it, and the error for
+an unknown profile offers only `trusted`, `untrusted` and `excluded` (`src/locus/policy.py:31-34`
+(`NO_EFFECT_PROFILES`), `273-281` (`profile_notes`)).
 
 ### Which tools exist, and what they write
 
 - **Does:** five tools are listed: `locus_search`, `locus_list_sources`, `locus_read_file`, `locus_help`,
   `locus_diagnose_connection`. A sixth, `locus_account_status`, is registered only when `LOCUS_API_KEY` is set. All
   carry the MCP read-only hints.
-- **Where:** `src/locus/mcp_server.py:387-395` (`READ_ONLY`), `1279-1299` (`apply_tool_set`).
+- **Where:** `src/locus/mcp_server.py:383-391` (`READ_ONLY`), `1279-1299` (`apply_tool_set`).
 - **Does not cover:** the hints are information for the client, not enforcement. `locus_search` and
   `locus_list_sources` update Locus's own index first (the step above); `locus_diagnose_connection` creates and
   deletes a temporary file in the data folder. We found no code path in the tools that writes to a file you indexed.
@@ -292,7 +333,7 @@ version accepts and treats like `trusted`.
   `locus api`, `locus query`, `locus sources` and `locus read`. They answer with one fixed sentence and no file name
   or text. It applies to every app that uses the same data folder, from the next call.
 - **Default:** not paused. **Where:** `src/locus/killswitch.py:20-36` (`PAUSE_FILE`, `DISABLED_ENV`, `paused_by`),
-  checked in `src/locus/restrictions.py:168-169`.
+  checked in `src/locus/restrictions.py:190-191`.
 - **Change:** `locus pause` creates `<data folder>/PAUSED`; `locus resume` removes it. `LOCUS_DISABLED=1` (also
   `true`, `yes`, `on`) does the same from the environment; a running app keeps the environment it started with, so
   unset it there and restart the app.
@@ -307,9 +348,9 @@ version accepts and treats like `trusted`.
   summarises it. Covered: the three MCP file tools, `locus query --json`, `locus sources`, `locus read`, `locus api`
   and the tunnel mode.
 - **Default:** on, without the question text; files older than 90 days are deleted; folder mode 0700, files 0600.
-  **Where:** `src/locus/audit.py:31-35` (`RETENTION_DAYS`, `MCP_FIELDS`), `src/locus/restrictions.py:280` and
-  `366-385`.
-- **Change:** `[audit] queries = true` in `policy.toml` also records the question (`src/locus/policy.py:157`). No
+  **Where:** `src/locus/audit.py:31-35` (`RETENTION_DAYS`, `MCP_FIELDS`), `src/locus/restrictions.py:341` and
+  `427-446`.
+- **Change:** `[audit] queries = true` in `policy.toml` also records the question (`src/locus/policy.py:203`). No
   setting turns the log off or changes the 90 days.
 - **Does not cover:** what the text was (only counts); `locus query` without `--json`. The paths in the log can be
   sensitive themselves, and anything running as you can read, change or delete it. When a line cannot be written, the
@@ -324,7 +365,7 @@ what was tested. The defaults behind it:
 
 - **Does:** the default embedder runs on your computer. The only request it makes is the first-run model download
   from Hugging Face; it looks for a downloaded copy first.
-- **Default:** `LOCUS_EMBEDDER=local` (`src/locus/config.py:289`).
+- **Default:** `LOCUS_EMBEDDER=local` (`src/locus/config.py:318`).
 - **Change:** `LOCUS_EMBEDDER=voyage` or `openai` with your own key sends chunk text and every search question to that
   provider. `FASTEMBED_CACHE_PATH` sets where the model is kept. `HF_HUB_OFFLINE=1` is the Hugging Face library's own
   switch for no downloads; Locus reads it only to word its messages (`src/locus/ingest/embedder.py:262-265`).
@@ -335,7 +376,7 @@ what was tested. The defaults behind it:
   show how many files and bytes would be sent and where, and ask. Without a terminal and without `--yes`, nothing is
   sent (exit code 2). With a hosted embedder, the index-on-search step does nothing and `--roots` is refused.
 - **Default:** on. **Where:** `src/locus/preflight.py:52-57` (`needs_consent`), `170-205` (`confirm`);
-  `src/locus/cli.py:130-152`, `211-217`; `src/locus/ingest/freshness.py:219-221`.
+  `src/locus/cli.py:139-161`, `221-227`; `src/locus/ingest/freshness.py:219-221`.
 - **Change:** `--yes` answers for you.
 - **Does not cover:** search questions, which go to the hosted provider on every search once you chose it, with no
   prompt.
@@ -345,22 +386,39 @@ what was tested. The defaults behind it:
 - **Does:** managed embeddings (`LOCUS_EMBEDDER=managed`), `locus setup --managed` and `locus serve --transport relay`
   refuse to run (exit code 2) unless `LOCUS_ENABLE_HOSTED` is on; `locus sync-notion` refuses unless
   `LOCUS_ENABLE_NOTION` is on. The address of Locus's API must use https (plain http only to this computer).
-- **Default:** off. **Where:** `src/locus/config.py:145-191` (`require_hosted`, `require_notion`), `194-211`
+- **Default:** off. **Where:** `src/locus/config.py:145-220` (`require_hosted`, `require_notion`), `223-240`
   (`normalize_api_base`).
 - **Change:** `LOCUS_ENABLE_HOSTED=1` (and a Locus account key in `LOCUS_API_KEY`), `LOCUS_ENABLE_NOTION=1`. The
   switches accept `1`, `true`, `yes`, `on`.
 - **Does not cover:** an account key on its own does register `locus_account_status`. When an assistant calls it, it
   sends the key to Locus's account-status endpoint (a read-only check), with no other switch needed
-  (`src/locus/mcp_server.py:1279-1318`). Notion sync, once on, copies page text as plaintext Markdown into
+  (`src/locus/mcp_server.py:1279-1320`). Notion sync, once on, copies page text as plaintext Markdown into
   `<data folder>/sources/notion/`; the name and place rules are not applied when it indexes that folder
-  (`src/locus/cli.py:595-617`), while the credential-content check and the answer-time rules are.
+  (`src/locus/cli.py:609-631`), while the credential-content check and the answer-time rules are.
+
+### A Locus account key is checked before any request carries it
+
+- **Does:** `LOCUS_API_KEY` is read with surrounding spaces and line breaks removed. A key that holds a control
+  character, a character outside printable ASCII, or fewer than 8 characters (the shortest `locus setup --managed`
+  saves) is refused before any request is made, with one line on stderr such as "LOCUS_API_KEY looks wrong: it
+  contains a control character (length 1); the paste may have failed, set it again". The line names the length, never
+  the key. This is what a paste that failed in a hidden prompt leaves behind (Ctrl+V in Windows PowerShell 5.1 types
+  the control character 0x16). `locus serve --transport relay` and managed embeddings stop with exit code 2,
+  `locus setup --managed` saves nothing (exit code 2), `locus doctor` marks the key `[FAIL]`, and
+  `locus_account_status` and the account line of `locus_diagnose_connection` (with `check_remote`) give the same line
+  instead of calling Locus.
+- **Default:** on. **Where:** `src/locus/config.py:184-210` (`API_KEY_MIN_LENGTH`, `api_key_problem`,
+  `require_api_key`); called in `src/locus/mcp_server.py:1307`, `1593`, `2026` and `3249`, `src/locus/cli.py:920`,
+  `src/locus/configure.py:389` and `src/locus/support.py:296-298`.
+- **Change:** no setting.
+- **Does not cover:** a well-formed key that is wrong or revoked; Locus's server refuses that one.
 
 ### Other network requests happen only when you ask
 
 - `locus_diagnose_connection` contacts Locus's servers only with `check_remote` set to true; the default is false
-  (`src/locus/mcp_server.py:1438-1447`, `1534-1541`).
-- `locus status` makes no request; `locus status --check-update` makes one to PyPI (`src/locus/cli.py:687`, `794-801`).
-- `locus feedback` opens a prefilled issue page in your browser only when you run it (`src/locus/cli.py:646`).
+  (`src/locus/mcp_server.py:1440-1449`, `1536-1543`).
+- `locus status` makes no request; `locus status --check-update` makes one to PyPI (`src/locus/cli.py:701`, `808-815`).
+- `locus feedback` opens a prefilled issue page in your browser only when you run it (`src/locus/cli.py:660`).
 
 ### Telemetry of the libraries Locus uses is switched off
 
@@ -376,9 +434,9 @@ what was tested. The defaults behind it:
 ### Network listeners
 
 - **`locus serve`** uses stdio by default: the AI app starts it and talks to it through a pipe, and no port is opened
-  (`src/locus/mcp_server.py:3240-3264`).
+  (`src/locus/mcp_server.py:3258-3282`).
 - **`locus serve --transport streamable-http`** refuses to start without `LOCUS_MCP_TOKEN` and listens on `127.0.0.1`
-  unless `--host` says otherwise (`mcp_server.py:3272-3282`; `src/locus/cli.py:1256`). This loopback mode sets no
+  unless `--host` says otherwise (`mcp_server.py:3290-3300`; `src/locus/cli.py:1262`). This loopback mode sets no
   minimum token length. With a public host name (`LOCUS_MCP_PUBLIC_HOST` or `--public-host`) it requires a token of at
   least 32 characters, refuses any address but loopback, allows 120 requests a minute per token
   (`LOCUS_MCP_RATE_PER_MIN`) and 10 failed attempts a minute per address, stops after 8 hours (`--expires`, `0` turns

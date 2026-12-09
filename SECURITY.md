@@ -61,8 +61,10 @@ described here is welcome.
   vectors. The code sets it to owner-only (mode 0700) on macOS and Linux; that was tried once on a scratch folder, not
   checked on a live install, and Windows is not verified. Anything that can read the folder, including backups and
   synced drives, can read the text.
-- **The deny-list works on names and places, plus a few fixed credential shapes in file text.** It applies to `locus index <folder>`, `locus watch`,
-  `--prune` and `--roots`, not to `locus sync-notion`. A separate content check recognises only a few well-known
+- **The deny-list works on names and places, plus a few fixed credential shapes in file text.** It applies to
+  `locus index <folder>`, `locus watch`, `--prune` and `--roots`, not to `locus sync-notion`. The name rules cover
+  English names and, for passwords, private keys and recovery words or codes, Hebrew names too; a name in another
+  language, or a misleading name, is not recognised. A separate content check recognises only a few well-known
   credential shapes (a PEM private key, an AWS access key id, a GitHub token, an `sk-` API key, a JWT, a Netscape
   cookie file, a wallet recovery phrase of 12 to 24 BIP39 words whose checksum is valid or an Electrum seed): such a
   file is not indexed, every read path (`locus_read_file`, `locus read`, the local API, the
@@ -86,6 +88,13 @@ described here is welcome.
 - **A file swapped for a link during a read.** `locus_read_file` refuses a path that is not in the index or that
   has become a link, and checks again after reading and drops the text if the path changed. A swap that is undone
   before the second check is not detected.
+- **Folder profiles.** A `[[folder]]` entry in `policy.toml` with `profile = "read-only"` has no effect: no Locus tool
+  writes to an indexed file, so such a folder is handled like `trusted`. Locus loads the file and prints a warning
+  (`locus index`, `locus watch`, `locus doctor`); it does not make the folder read-only to any other program.
+- **Your Locus account key.** `LOCUS_API_KEY` is checked before any request carries it: a key with a control
+  character, a character outside printable ASCII or fewer than 8 characters (what a failed paste leaves) is refused
+  with a message that names its length, never the key. A well-formed key is sent as is; whether it is valid is
+  decided by Locus's server.
 - **Hosted services.** The relay and the managed-embedding endpoint run on Locus's servers, whose code is not in
   this repository. What this repository states about their behaviour (no storage of text, encryption in transit)
   is Locus's statement and cannot be checked from here.

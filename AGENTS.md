@@ -29,10 +29,12 @@ Python 3.11+, Pydantic v2, the official `mcp` SDK, Chroma as the vector store. C
 
 ## Rules the tests enforce. Do not weaken them
 1. Every search result carries `path` and `chunk_index`.
-2. `locus_read_file` and `locus read` only read paths already in the index and refuse anything else (exit code 4).
+2. `locus_read_file` and `locus read` only read paths already in the index and refuse anything else (exit code 4),
+   and every read path refuses a file whose text holds what looks like a credential.
 3. One embedding model per collection. Switching embedders means a new collection; vectors are never mixed.
 4. `locus serve` over stdio writes only the MCP protocol to stdout; logs go to stderr.
-5. The file tools obey the deny-list, closed folders and `locus pause`. The audit log never records file text.
+5. The file tools obey the deny-list, closed folders and `locus pause`; search results whose text holds what looks
+   like a credential are returned with their path and the text withheld. The audit log never records file text.
 6. The on-device embedder keeps working with no account, no key and no network after the first model download.
 7. Copy must not claim that nothing leaves the computer. Retrieved excerpts go to the assistant the user chose.
 
@@ -68,4 +70,4 @@ locus read /absolute/path/printed/by/query --max-chars 4000
 `LOCUS_DATA_DIR` moves the index only; the embedding model lives in `FASTEMBED_CACHE_PATH`. `locus setup --client NAME
 --print` shows the MCP config line for an assistant and writes nothing. Exit codes for `query --json`, `sources`, `read`
 and `api`: 0 ok, 1 unexpected error, 2 usage error, 3 not configured or nothing indexed, 4 refused (not in the index,
-closed folder or paused), 5 embedder error. JSON goes to stdout only.
+closed folder, credential in the text, or paused), 5 embedder error. JSON goes to stdout only.

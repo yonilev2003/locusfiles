@@ -620,8 +620,12 @@ each would send or write if you do.
   embedder you chose receives their text.
 - **Account status.** `locus_account_status` is registered only when `LOCUS_API_KEY` is set. It, `locus setup
   --managed` (off unless `LOCUS_ENABLE_HOSTED=1`) and `locus_diagnose_connection` with `check_remote` on send your
-  account key to Locus's account-status endpoint (a read-only check), and only when a key is set. With `check_remote` on, the diagnostic also makes two plain requests, without the key, to see
-  whether Locus's account-status and relay endpoints answer.
+  account key to Locus's account-status endpoint (a read-only check), and only when a key is set. With `check_remote`
+  on, the diagnostic also makes two plain requests, without the key, to see whether Locus's account-status and relay
+  endpoints answer. Before any request carries the key, Locus checks that it can be one: a key with a control
+  character, a character outside printable ASCII or fewer than 8 characters (what a failed paste leaves, for example
+  Ctrl+V in a Windows PowerShell 5.1 hidden prompt) is refused with a message that names its length, never the key,
+  and nothing is sent.
 - **In every mode,** search results go to the AI app you use and on to its model provider, by design: chunk
   text, excerpts you ask it to read, and file paths and file names. That is the feature, and it is the same as
   pasting the text into that assistant; that provider's policies apply to it. Locus does not upload your raw
@@ -654,6 +658,9 @@ assistant.
   an assistant. That is a request to the assistant to be careful. It is not a barrier.
 - If `policy.toml` has a mistake, the file tools return nothing until you fix it (the message names the key);
   `locus_help` and `locus_diagnose_connection` keep answering. `locus doctor` lists the rules.
+- A `[[folder]]` entry with `profile = "read-only"` has no effect: no Locus tool writes to an indexed file, so the
+  folder is handled like `trusted`. The file still loads; `locus index`, `locus watch` and `locus doctor` print a
+  warning that says so. Use `untrusted` to label a folder or `excluded` to keep it out.
 
 These controls limit what an assistant can reach **through Locus**. They do not stop other programs running as you
 (anything that runs as you can read `~/.locus` and your files directly, and an assistant that can run shell commands
