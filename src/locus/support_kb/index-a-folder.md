@@ -20,7 +20,8 @@ work, and connecting an AI app is the only step left.
   of files that no longer exist on disk or that the deny-list now refuses. To add another folder,
   run `locus index` on it too.
 - A built-in deny-list refuses credentials and key material by name and place (files named like
-  passwords, tokens or secrets, `.pem` and `.key` files, `~/.ssh`, browser profiles, `~/Library`
+  passwords, tokens or secrets, a private key, a wallet's recovery phrase or recovery codes, also in
+  Hebrew, `.pem` and `.key` files, `~/.ssh`, browser profiles, `~/Library`
   and similar). `locus index <folder>`, `locus watch` and `--prune` apply it; `locus sync-notion`
   does not. It looks at names, not file contents. A separate check looks at the text for a credential
   of a well-known shape (a private key, an AWS key id, a GitHub token, an `sk-` API key, a JWT, a

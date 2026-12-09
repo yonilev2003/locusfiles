@@ -126,7 +126,39 @@ _SECRET_WORDS = frozenset(
         "passwd",
         "cookie",
         "cookies",
+        "passphrase",
+        "passphrases",
+        "privatekey",
+        "privatekeys",
+        "privkey",
+        "seedphrase",
+        "recoveryphrase",
     }
+)
+# Two consecutive whole words that name a wallet's recovery phrase, a private key or two-factor recovery codes
+# (`Private Key.txt`, `seed phrase.docx`, `github-recovery-codes.txt`). Each word alone is ordinary: `key-notes.md`,
+# `seed-round.pdf`, `disaster-recovery.md`, `wallet-redesign.md`.
+_SECRET_PHRASES = frozenset(
+    {("private", "key"), ("private", "keys"), ("seed", "phrase"), ("seed", "phrases"), ("seed", "words"),
+     ("recovery", "phrase"), ("recovery", "phrases"), ("recovery", "words"), ("recovery", "seed"),
+     ("recovery", "code"), ("recovery", "codes"), ("backup", "codes"), ("backup", "phrase"),
+     ("mnemonic", "phrase"), ("mnemonic", "words"), ("mnemonic", "seed"),
+     ("wallet", "seed"), ("wallet", "backup"), ("wallet", "key"), ("wallet", "keys")}
+)  # fmt: skip
+# One of these words is the whole name of a text document (`seed.txt`, `Wallet.docx`, `my mnemonic.md`): a wallet
+# secret. Anywhere else, or in code (`seed.sql` and `seed.ts` fill a database), it is an ordinary word.
+_SECRET_ALONE = frozenset({"seed", "seeds", "mnemonic", "wallet"})
+_TEXT_DOC_SUFFIXES = (".txt", ".md", ".markdown", ".rtf", ".doc", ".docx", ".odt", ".pages")
+_ALONE_FILLER = frozenset({"my"})
+# Hebrew: "password(s)" (סיסמה, סיסמא, סיסמת, סיסמאות, סיסמות), "private key(s)" (מפתח פרטי, מפתחות פרטיים) and
+# "recovery words / phrase / codes" (מילות שחזור, ביטוי שחזור, קודי שחזור). A Hebrew word can carry up to two
+# one-letter prefixes (ו ה ב ל מ ש כ: "and", "the", "in", "to", "from", "that", "as"), so "הסיסמאות" and
+# "המפתח הפרטי" match too. Whole words only: "פרטי קשר" (contact details) and "שחזור נתונים" (data recovery) stay.
+_HE_PREFIX = "[\u05d5\u05d4\u05d1\u05dc\u05de\u05e9\u05db]{0,2}"
+_HEBREW_SECRET_WORD = re.compile(_HE_PREFIX + "(?:סיסמה|סיסמא|סיסמת|סיסמאות|סיסמות)")
+_HEBREW_SECRET_PHRASES = (
+    (re.compile(_HE_PREFIX + "מפתח(?:ות)?"), re.compile("ה?פרטי(?:ים)?")),
+    (re.compile(_HE_PREFIX + "(?:מילות|מילים|ביטוי|צירוף|קוד|קודי)"), re.compile("[לה]{0,2}שחזור")),
 )
 # "token" in the name of a Markdown note is not a credential name only when every other word in the name is a topic
 # word from the list below (`design-tokens.md`, `token-economics.md`); content checks (`secret_content`) still apply.
@@ -140,7 +172,13 @@ _TOKEN_TOPIC_WORDS = frozenset(
 )  # fmt: skip
 _PROSE_SUFFIXES = (".md", ".markdown", ".mdx", ".rst")
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
-_NON_WORD = re.compile(r"[^a-z0-9]+")
+# Words end at anything that is not a letter or a digit, in any script. Before, every letter outside a-z ended a word,
+# so "Secretária.docx" held the word "secret" and was refused, and a Hebrew name had no words at all. A change between
+# Latin and Hebrew letters also ends a word ("Passwordסיסמה" is two words).
+_NON_WORD = re.compile(r"[\W_]+")
+_SCRIPT_EDGE = re.compile(r"(?<=[A-Za-z0-9])(?=[\u05d0-\u05ea])|(?<=[\u05d0-\u05ea])(?=[A-Za-z0-9])")
+# Vowel points and cantillation marks (not the maqaf, the Hebrew hyphen): a pointed word matches as written unpointed.
+_HEBREW_MARKS = re.compile(r"[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]")
 
 
 class PolicyError(ValueError):
@@ -311,14 +349,37 @@ def secret_name(name: str) -> bool:
         return True
     if low.endswith(_SECRET_SUFFIXES):
         return True
-    words = _NON_WORD.split(_CAMEL.sub(" ", name).casefold())
+    words = _words(name)
     found = _SECRET_WORDS.intersection(words)
     if found and found <= _TOKEN_WORDS and low.endswith(_PROSE_SUFFIXES):
-        stem = [w for w in _NON_WORD.split(_CAMEL.sub(" ", name.rsplit(".", 1)[0]).casefold()) if w]
+        stem = _words(name.rsplit(".", 1)[0])
         others = [w for w in stem if w not in _TOKEN_WORDS]
         if others and all(w in _TOKEN_TOPIC_WORDS for w in others):
             found = frozenset()  # `design-tokens.md` is a note about design tokens; what is inside is still checked
-    return bool(found) or "apikey" in "".join(words)
+    return bool(found) or "apikey" in "".join(words) or _wallet_or_key_name(low, words)
+
+
+def _words(name: str) -> list[str]:
+    """The words of a file name, case-folded: split at camelCase, at a change of script and at anything that is not a
+    letter or a digit."""
+    text = _HEBREW_MARKS.sub("", unicodedata.normalize("NFC", name))
+    return [w for w in _NON_WORD.split(_SCRIPT_EDGE.sub(" ", _CAMEL.sub(" ", text)).casefold()) if w]
+
+
+def _wallet_or_key_name(low: str, words: list[str]) -> bool:
+    """True when the name says the file holds a wallet's recovery phrase, a private key, recovery codes or (in Hebrew)
+    passwords: `_SECRET_PHRASES`, `_SECRET_ALONE` and the Hebrew words above."""
+    pairs = list(zip(words, words[1:], strict=False))
+    if not _SECRET_PHRASES.isdisjoint(pairs):
+        return True
+    if any(_HEBREW_SECRET_WORD.fullmatch(w) for w in words):
+        return True
+    if any(a.fullmatch(x) and b.fullmatch(y) for x, y in pairs for a, b in _HEBREW_SECRET_PHRASES):
+        return True
+    if low.endswith(_TEXT_DOC_SUFFIXES):
+        stem = [w for w in words[:-1] if not w.isdigit() and w not in _ALONE_FILLER]  # the last word is the suffix
+        return len(stem) == 1 and stem[0] in _SECRET_ALONE
+    return False
 
 
 # Content that is a credential whatever the file is called. Conservative on purpose: each pattern is a fixed,

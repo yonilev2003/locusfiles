@@ -661,7 +661,9 @@ Markdown, text, code, CSV, HTML, PDF, DOCX, PPTX, XLSX, ODS, ODT, RTF, EPUB, IPY
 
 Hidden files and folders (such as `.env` and `.git`) are skipped. A built-in deny-list also refuses
 credentials and key material by name and place: files named like passwords, tokens, secrets, credentials or
-cookies (including browser stores such as `Cookies`, `cookies.sqlite` and `Login Data`), key and certificate files (`.pem`, `.key`, `.p12` and similar), `~/.ssh`, `~/.aws` and similar folders,
+cookies (including browser stores such as `Cookies`, `cookies.sqlite` and `Login Data`), files named like a private
+key, a wallet's recovery phrase or recovery codes (`Private Key.txt`, `seed phrase.docx`, `seed.txt`,
+`github-recovery-codes.txt`; in Hebrew also passwords, private keys and recovery words), key and certificate files (`.pem`, `.key`, `.p12` and similar), `~/.ssh`, `~/.aws` and similar folders,
 keychains, browser profiles, `~/Library` and package caches. It applies to `locus index <folder>` (with or
 without `--prune`), `locus watch` and `locus index --roots`; you can add rules in `~/.locus/policy.toml` but
 not remove built-in ones. It does not apply to `locus sync-notion`. It looks at names and places, not at what a

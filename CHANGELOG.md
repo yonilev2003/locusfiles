@@ -23,6 +23,15 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
   `locus index`, `locus watch`, `locus estimate` and `locus quickstart` now print a warning on stderr, `locus doctor`
   prints a `[WARN]` line and `locus_diagnose_connection` reports it, and the unknown-profile error lists only
   `trusted`, `untrusted` and `excluded`.
+- **More file names are refused as credentials.** A Windows trial found files named for a wallet's recovery phrase, a
+  private key or passwords indexed, some with Hebrew names. The name rules now also refuse two-word names such as
+  `Private Key.txt`, `seed phrase.docx`, `recovery-codes.txt` and `wallet seed.md`, single words such as `privkey` and
+  `passphrase`, a text document whose whole name is `seed`, `wallet` or `mnemonic` (`seed.txt`; not `seed.sql` or
+  `seed-round.pdf`), and in Hebrew passwords (סיסמה, סיסמא, סיסמאות, with prefixes such as ה), private keys
+  (מפתח פרטי) and recovery words or codes (מילות שחזור, קודי שחזור). Words are now split only at characters that are
+  not letters or digits in any script, so a name such as `Secretária.docx` no longer counts as holding the word
+  "secret". A file the new rules refuse that is already in the index is hidden at once from search, listing and
+  reading; `locus index <folder> --prune` removes its entries.
 - **`locus setup` and `locus doctor` no longer ask a licence question.** The first-run "Will you use Locus for work
   at a company...?" prompt (0.2.0) is gone: it was the first thing a new user saw and a yes stopped the command. In a
   terminal both commands now print one line (the licence name, `locus license`, and the Teams product page) and
