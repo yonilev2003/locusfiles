@@ -27,7 +27,7 @@ from .ingest.indexer import IndexStats
 from .ingest.store import ChromaStore
 
 if TYPE_CHECKING:
-    from .policy import Matcher
+    from .policy import Matcher, Policy
 
 
 def _components(settings: Settings) -> tuple[Embedder, ChromaStore]:
@@ -106,7 +106,16 @@ def _deny_list_for(folder: Path, settings: Settings, ask: tuple[bool, str] | Non
     except (PolicyError, OSError) as err:
         print(f"locus: policy file problem: {err}", file=sys.stderr)
         return EXIT_NEEDS_YES
+    _warn_profile_notes(policy)
     return matcher_for_folder(folder, policy, home)
+
+
+def _warn_profile_notes(policy: Policy) -> None:
+    """One stderr line per policy rule that loads but has no effect (policy.profile_notes)."""
+    from .policy import profile_notes
+
+    for note in profile_notes(policy):
+        print(f"locus: warning: {note}", file=sys.stderr)
 
 
 def _print_closed_hint(root: Path, settings: Settings, matcher: Matcher) -> None:
@@ -170,6 +179,7 @@ def _index_roots(args: argparse.Namespace, settings: Settings) -> int:
     except (PolicyError, OSError) as err:
         print(f"locus: policy file problem: {err}", file=sys.stderr)
         return EXIT_NEEDS_YES
+    _warn_profile_notes(policy)
     home = Path.home().resolve()
     given = list(args.roots or ([args.folder] if args.folder else policy.roots))
     if not given:
@@ -928,6 +938,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
     for label, passed, detail in restrictions.rule_checks(settings.data_dir):
         check(label, passed, detail)
+    for note in restrictions.policy_notes(settings.data_dir):  # a rule that loads but does nothing: not a failure
+        print(f"[WARN] folder profile — {note}")
 
     if sys.platform == "darwin":  # where Claude Desktop writes what its MCP servers print: the first place to look
         desktop_log = Path.home() / "Library" / "Logs" / "Claude" / "mcp-server-locus.log"

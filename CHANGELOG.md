@@ -16,6 +16,13 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
   whose indexed text holds such a credential, which an older version could have indexed, keep their path and chunk
   number and carry a notice in place of the text; the result's note says how many. The check runs in one shared
   place (`restrictions.py`) for the MCP tools, the command line, the API and the tunnel.
+- **The `read-only` folder profile is reported as having no effect.** `policy.toml` accepted
+  `profile = "read-only"` for a `[[folder]]` entry, and the error for an unknown profile offered it, but nothing read
+  it: no Locus tool writes to an indexed file, so such a folder was handled exactly like `trusted`, and still is. A
+  policy file that names it keeps loading (rejecting it would have stopped every file tool until the file was edited);
+  `locus index`, `locus watch`, `locus estimate` and `locus quickstart` now print a warning on stderr, `locus doctor`
+  prints a `[WARN]` line and `locus_diagnose_connection` reports it, and the unknown-profile error lists only
+  `trusted`, `untrusted` and `excluded`.
 - **`locus setup` and `locus doctor` no longer ask a licence question.** The first-run "Will you use Locus for work
   at a company...?" prompt (0.2.0) is gone: it was the first thing a new user saw and a yes stopped the command. In a
   terminal both commands now print one line (the licence name, `locus license`, and the Teams product page) and

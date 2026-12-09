@@ -24,6 +24,11 @@ from pathlib import Path
 
 PROFILES: tuple[str, ...] = ("trusted", "untrusted", "read-only", "excluded")
 DEFAULT_PROFILE = "trusted"
+# Accepted so that a policy file naming it keeps loading (a policy file that cannot be read stops every file tool), but
+# it changes nothing: no Locus tool writes to an indexed file, so every folder is read-only to Locus already, and a
+# folder with one of these profiles is handled exactly like `trusted`. `locus index` and `locus doctor` say so
+# (`profile_notes`), and the list of profiles an error message offers leaves them out.
+NO_EFFECT_PROFILES: tuple[str, ...] = ("read-only",)
 
 # Reason names (stable: they appear in the dry-run report). The walker reports them as `denied_<name>`.
 DENY_REASONS: tuple[str, ...] = (
@@ -203,7 +208,8 @@ def parse_policy(text: str) -> Policy:
             raise PolicyError("[[folder]] needs a path and a profile, both strings")
         _check_path_text(path, "[[folder]] path")
         if profile not in PROFILES:
-            raise PolicyError(f"unknown profile {profile!r} for a folder (use one of {', '.join(PROFILES)})")
+            offered = ", ".join(p for p in PROFILES if p not in NO_EFFECT_PROFILES)
+            raise PolicyError(f"unknown profile {profile!r} for a folder (use one of {offered})")
         folders.append(FolderProfile(path, profile))
     library, deny = data.get("library", {}), data.get("deny", {})
     _only_keys(library, {"allow"}, "[library]")
@@ -221,6 +227,17 @@ def parse_policy(text: str) -> Policy:
         deny_paths=_str_list(deny, "paths", "[deny] "),
         audit_queries=audit.get("queries", False),
     )
+
+
+def profile_notes(policy: Policy) -> list[str]:
+    """One line per `[[folder]]` entry whose profile has no effect (NO_EFFECT_PROFILES): what `locus index` and
+    `locus doctor` print, so a rule that does nothing is not mistaken for one that does."""
+    return [
+        f'[[folder]] {f.path}: profile "{f.profile}" has no effect (no Locus tool changes your files, so the folder '
+        'is handled as "trusted"); use "untrusted" to label the folder or "excluded" to keep it out'
+        for f in policy.folders
+        if f.profile in NO_EFFECT_PROFILES
+    ]
 
 
 def load_policy(path: Path) -> Policy:

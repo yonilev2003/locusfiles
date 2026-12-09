@@ -45,6 +45,7 @@ from .policy import (
     _raw,
     _starts,
     load_policy,
+    profile_notes,
     secret_content,
 )
 
@@ -286,8 +287,19 @@ def rule_checks(data_dir: Path, home: Path | None = None) -> list[tuple[str, boo
     return checks
 
 
+def policy_notes(data_dir: Path, home: Path | None = None) -> list[str]:
+    """Rules in the policy file that load but do nothing (policy.profile_notes): `locus doctor` prints them as warnings
+    and `locus_diagnose_connection` reports them. Empty when the file cannot be read (rule_checks says why)."""
+    try:
+        guard = open_gate(Path(data_dir).expanduser(), home, check_pause=False)
+    except Refused:
+        return []
+    return profile_notes(guard.policy)
+
+
 def state_lines(data_dir: Path) -> list[str]:
-    return [f"{label}: {detail}" for label, _, detail in rule_checks(data_dir)]
+    lines = [f"{label}: {detail}" for label, _, detail in rule_checks(data_dir)]
+    return lines + [f"folder profile: {note}" for note in policy_notes(data_dir)]
 
 
 def audit_service(data_dir: Path, tool: str, result: Any) -> None:
