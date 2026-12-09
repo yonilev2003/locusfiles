@@ -7,6 +7,15 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
 
 ## [Unreleased]
 
+- **Security fix: the credential check now applies to every way file text is returned.** In 0.2.0 a file whose text
+  holds a credential of a well-known shape (PEM private key, AWS key id, GitHub token, `sk-` key, JWT, Netscape cookie
+  jar) was kept out of the index and refused by `locus_read_file`, but `locus read`, the local API's
+  `/v1/files/read` and the tunnel's `fetch` returned it when it was already in the index or gained the credential
+  after indexing. They now refuse it the same way (`confinement_refused`, exit code 4, HTTP 403; the message names
+  the rule, never the match). Search results (`locus_search`, `locus query` with or without `--json`, `/v1/search`)
+  whose indexed text holds such a credential, which an older version could have indexed, keep their path and chunk
+  number and carry a notice in place of the text; the result's note says how many. The check runs in one shared
+  place (`restrictions.py`) for the MCP tools, the command line, the API and the tunnel.
 - **`locus setup` and `locus doctor` no longer ask a licence question.** The first-run "Will you use Locus for work
   at a company...?" prompt (0.2.0) is gone: it was the first thing a new user saw and a yes stopped the command. In a
   terminal both commands now print one line (the licence name, `locus license`, and the Teams product page) and

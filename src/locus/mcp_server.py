@@ -78,7 +78,6 @@ from .ingest.parsers import format_pages, parse_file, parse_page_spec, read_pdf
 from .ingest.shared_embedder import start_helper_early
 from .ingest.store import Hit, VectorStore, _under
 from .licence import INSTRUCTIONS_SENTENCE
-from .policy import secret_content
 from .relay_key import PUBLIC_KEY_ENV, PUBLIC_KEY_FIELD, parse_relay_public_key
 from .relay_signing import (
     NOT_BEFORE_SLOP_MS,
@@ -560,10 +559,12 @@ async def locus_search(
         return refused.text
     fresh = freshen_for_serve(embedder, store, settings)  # bounded index-on-demand; a note only if cut short
     hidden = 0  # results the folder rules keep back (counted, never named)
+    withheld = 0  # results listed without their text: it holds what looks like a credential
 
     def done(text: str) -> str:
-        if extra := _restr.hidden_results_line(hidden):
-            text = f"{text}\n\n{extra}"
+        for extra in (_restr.hidden_results_line(hidden), _restr.withheld_results_line(withheld)):
+            if extra:
+                text = f"{text}\n\n{extra}"
         return f"{text}\n\n{fresh}" if fresh else text
 
     more_files = False
@@ -597,6 +598,8 @@ async def locus_search(
             )
         except Exception as exc:  # the local index, not the embedder: never blame the API key for it
             return _index_error_text(exc)
+    # Chunk text an older version indexed before the content check existed: the same check as a read, per returned hit.
+    hits, withheld = _restr.withhold_credentials(hits)
     order_note = None
     if query is None:
         order_note = "modified_desc (no query: files in the window, newest first)"
@@ -1239,9 +1242,9 @@ async def locus_read_file(
     if blocked := guard.read_refusal(path):
         _restr.mark_refused("folder_rules")
         return f"Error: {blocked}. It changed while it was being read, so nothing was returned."
-    if secret_content(text):
+    if refusal := _restr.credential_refusal(path, text):  # the same check as `locus read`, the API and `fetch`
         _restr.mark_refused("secret_content")
-        return f"Error: {path!r} holds what looks like a credential (secret-content), so it was not returned."
+        return f"Error: {refusal}."
     end = start_char + max_chars
     excerpt = text[start_char:end]
     _restr.note(paths=[path], truncated=end < len(text))

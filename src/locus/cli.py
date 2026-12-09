@@ -397,6 +397,7 @@ def cmd_query(args: argparse.Namespace) -> int:
         return EXIT_REFUSED
     vector = embedder.embed_query(args.query)
     hits, _ = restrictions.visible_hits(guard, lambda n: store.query(vector, k=n, path_prefix=args.prefix), args.k)
+    hits, withheld = restrictions.withhold_credentials(hits)  # the same content check as the MCP tools and the API
     if not hits:
         print("no results (is anything indexed? try `locus stats`)")
         return 1
@@ -404,6 +405,8 @@ def cmd_query(args: argparse.Namespace) -> int:
         snippet = hit.text.replace("\n", " ")
         snippet = snippet if len(snippet) <= args.width else snippet[: args.width] + "…"
         print(f"{i}. [{hit.score:.3f}] {hit.path} #{hit.chunk_index}\n   {snippet}")
+    if line := restrictions.withheld_results_line(withheld):
+        print(line, file=sys.stderr)
     return 0
 
 
@@ -439,7 +442,8 @@ exit codes (for `query --json`, `sources`, `read` and `api`):
   2  usage error: a bad argument or parameter
   3  not configured (embedder, key, collection), nothing is indexed yet, or the folder rules cannot be read
   4  refused: the path is not in the index, or a folder rule closes it (the deny-list, an excluded or closed folder), or
-     the confinement check failed (the file is now a link or outside the indexed files), or Locus is paused
+     the confinement check failed (the file is now a link or outside the indexed files), or the file's text holds what
+     looks like a credential, or Locus is paused
   5  embedder error: the query could not be embedded, or the on-device model could not be loaded
 JSON goes to stdout only; logs and warnings go to stderr. `query` without --json keeps its older
 behaviour (exit 1 when nothing matched)."""

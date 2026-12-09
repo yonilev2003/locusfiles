@@ -665,9 +665,14 @@ cookies (including browser stores such as `Cookies`, `cookies.sqlite` and `Login
 keychains, browser profiles, `~/Library` and package caches. It applies to `locus index <folder>` (with or
 without `--prune`), `locus watch` and `locus index --roots`; you can add rules in `~/.locus/policy.toml` but
 not remove built-in ones. It does not apply to `locus sync-notion`. It looks at names and places, not at what a
-file says: a password written inside an ordinary note is indexed. A file an older version already indexed is hidden
-at once from what an assistant can search, list and read as soon as a rule covers it; its rows stay in the index until
-you run `locus index <folder> --prune`.
+file says. A file an older version already indexed is hidden at once from what an assistant can search, list and read
+as soon as a rule covers it; its rows stay in the index until you run `locus index <folder> --prune`.
+
+A separate check looks at the text for a credential of a well-known shape (a PEM private key, an AWS access key id, a
+GitHub token, an `sk-` API key, a JWT, a Netscape cookie file): such a file is not indexed, and `locus_read_file`,
+`locus read`, the local API and the tunnel's `fetch` refuse to return it. A search result whose indexed text holds one
+(an older version indexed it) keeps its path and chunk number, and its text is replaced by a notice. Any other
+password written inside an ordinary note is indexed.
 
 Locus opens only regular files: a named pipe, socket or device in a folder is skipped (opening a pipe can wait for
 ever). It also skips a file that has more than one hard link, because its other name may be a file from outside the

@@ -9,7 +9,10 @@ numbers as the MCP tools, because it runs the same steps in the same order:
   `LOCUS_FRESHNESS_BUDGET_S`, default 2 s), embed the query, `store.query` (or `store.files_modified` with no query);
 - list_sources: the same freshness step, then `store.list_paths`, scoped by the same folder-boundary rule;
 - read_file: only a path the index lists, refused when it is no longer a regular file or resolves outside the
-  indexed files, checked again after the bytes are read.
+  indexed files, checked again after the bytes are read, and refused when the text read holds what looks like a
+  credential (the same content check as `locus_read_file`, restrictions.credential_refusal);
+- search results whose text holds what looks like a credential keep their path and chunk index, not their text
+  (restrictions.withhold_credentials), as in `locus_search`.
 
 The time parsing and the confinement check are the MCP server's own functions (`_parse_when`, `_iso_local`,
 `_confinement_refusal`), called, not copied: tests/test_mcp_server.py and tests/test_search_time_filter*.py patch
@@ -63,7 +66,9 @@ ERROR_CODES: tuple[str, ...] = (
     "not_configured",  # the index or the embedder cannot be set up (missing key, wrong embedder for the collection)
     "no_index",  # nothing is indexed at all, so a search could not match anything
     "not_indexed",  # read_file: the path is not in the index
-    "confinement_refused",  # read_file: indexed, but no longer a regular file or it now resolves outside the index
+    # read_file: indexed, but no longer a regular file, it now resolves outside the index, a folder rule closes it, or
+    # its text holds what looks like a credential
+    "confinement_refused",
     "file_unreadable",  # read_file: indexed, but cannot be read from disk now (moved, deleted, no access)
     "embedder_error",  # the query could not be embedded
     "embedder_unavailable",  # the on-device model could not be loaded
@@ -301,11 +306,13 @@ class Engine:
                     )
                 except Exception as exc:  # noqa: BLE001
                     raise _index_error(exc) from exc
+            hits, withheld = restrictions.withhold_credentials(hits)  # before any per-hit cut: the full text is checked
             note = None
             if not hits:
                 note = _no_hits_note(store, path_prefix, timed=bool(time_kwargs))
-            if extra := restrictions.hidden_results_line(hidden):
-                note = f"{note} {extra}" if note else extra
+            for extra in (restrictions.hidden_results_line(hidden), restrictions.withheld_results_line(withheld)):
+                if extra:
+                    note = f"{note} {extra}" if note else extra
         scored = query is not None
         return SearchResult(
             order="relevance" if scored else "modified_desc",
@@ -356,7 +363,9 @@ class Engine:
     def read_file(self, path: str, start_char: int = 0, max_chars: int = DEFAULT_READ_CHARS) -> FileContent:
         """A bounded excerpt of ONE indexed file. Refused (`not_indexed`) for any path the index does not list, and
         (`confinement_refused`) for an indexed path that is now a link, a pipe or a device, or that now resolves
-        outside the indexed files: the same checks as `locus_read_file`, made before and again after the read."""
+        outside the indexed files: the same checks as `locus_read_file`, made before and again after the read. Also
+        refused (`confinement_refused`) when the text read holds what looks like a credential, whichever excerpt
+        was asked for."""
         if start_char < 0:
             raise ServiceError("invalid_request", "start_char must be 0 or more.")
         if not MIN_READ_CHARS <= max_chars <= MAX_READ_CHARS:
@@ -419,6 +428,9 @@ class Engine:
                 raise ServiceError(
                     "confinement_refused", f"{blocked}. It changed while it was being read, so nothing was returned."
                 )
+            # The same content check as `locus_read_file`, on the whole text before an excerpt is cut.
+            if refusal := restrictions.credential_refusal(path, text):
+                raise ServiceError("confinement_refused", f"{refusal}.")
         end = start_char + max_chars
         more = end < len(text)
         return FileContent(
@@ -469,7 +481,7 @@ def _index_error(exc: Exception) -> ServiceError:
 
 def _search_hit(hit: Hit, mcp: Any, scored: bool, max_chars: int | None) -> SearchHit:
     text, cut = hit.text, False
-    if max_chars is not None and len(text) > max_chars:
+    if max_chars is not None and len(text) > max_chars and text != restrictions.WITHHELD_TEXT:  # the notice stays whole
         text, cut = text[:max_chars], True
     return SearchHit(
         path=hit.path,

@@ -62,7 +62,12 @@ described here is welcome.
   checked on a live install, and Windows is not verified. Anything that can read the folder, including backups and
   synced drives, can read the text.
 - **The deny-list works on names and places, not contents.** It applies to `locus index <folder>`, `locus watch`,
-  `--prune` and `--roots`, not to `locus sync-notion`, and a password inside an ordinary note is indexed. A file
+  `--prune` and `--roots`, not to `locus sync-notion`. A separate content check recognises only a few well-known
+  credential shapes (a PEM private key, an AWS access key id, a GitHub token, an `sk-` API key, a JWT, a Netscape
+  cookie file): such a file is not indexed, every read path (`locus_read_file`, `locus read`, the local API, the
+  tunnel's `fetch`) refuses it, and a search result whose indexed text holds one is returned with its path and chunk
+  number but not its text. Search checks each chunk on its own, so a credential that an older version split across
+  two chunks may be missed. A password inside an ordinary note is indexed and returned. A file
   indexed by an earlier version is hidden at once from what an assistant can search, list and read as soon as a rule
   covers it; its rows stay in the index until `locus index <folder> --prune`.
 - **What the folder controls do not do.** Downloads is closed until you open it, `locus pause` stops the file tools
