@@ -45,6 +45,11 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
   `UnicodeEncodeError`. Such a character is now written as `?`; the encoding is unchanged, so Hebrew still prints
   as Hebrew. Set `PYTHONUTF8=1` to get every character in UTF-8. `--json` output was already UTF-8 and still is, and
   `locus serve` (whose stdout is the MCP protocol) is unchanged.
+- **Office lock files are left out instead of failing.** Word, Excel and PowerPoint write a small `~$` file next to a
+  document while it is open (`~$Report.docx`). Locus opened it as a document and counted an error ("File is not a
+  zip file"); `locus watch` tried again each time a document was opened. A file whose name starts with `~$` is now
+  left out by name before it is read, by `locus index`, `locus watch`, the freshness step before a search and
+  `locus estimate`; `locus index` lists such files in its end-of-run "not indexed" lines, not as errors.
 - **`locus setup` and `locus doctor` no longer ask a licence question.** The first-run "Will you use Locus for work
   at a company...?" prompt (0.2.0) is gone: it was the first thing a new user saw and a yes stopped the command. In a
   terminal both commands now print one line (the licence name, `locus license`, and the Teams product page) and

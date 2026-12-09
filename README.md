@@ -659,7 +659,8 @@ has already received. See [SECURITY.md](SECURITY.md).
 
 Markdown, text, code, CSV, HTML, PDF, DOCX, PPTX, XLSX, ODS, ODT, RTF, EPUB, IPYNB and subtitle files.
 
-Hidden files and folders (such as `.env` and `.git`) are skipped. A built-in deny-list also refuses
+Hidden files and folders (such as `.env` and `.git`) are skipped, and so are the lock files Office writes next to an
+open document (`~$Report.docx`). A built-in deny-list also refuses
 credentials and key material by name and place: files named like passwords, tokens, secrets, credentials or
 cookies (including browser stores such as `Cookies`, `cookies.sqlite` and `Login Data`), files named like a private
 key, a wallet's recovery phrase or recovery codes (`Private Key.txt`, `seed phrase.docx`, `seed.txt`,

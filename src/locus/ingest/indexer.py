@@ -124,6 +124,13 @@ def not_indexable(st: os.stat_result) -> str | None:
     return None
 
 
+def office_lock_file(name: str) -> bool:
+    """True for a Microsoft Office lock file: Word, Excel and PowerPoint write "~$" plus the document's name (about 162
+    bytes: who has it open) next to a document while it is open, and delete it on close. It holds none of the
+    document's text and fails to open as a document, so it is left out by name, before anything reads it."""
+    return name.startswith("~$")
+
+
 _WHY_NOT_INDEXED = {
     "not_regular": "is not a regular file (a named pipe, socket or device is never opened)",
     "hard_link": f"has more than one hard link, so its other name may be outside the folder (set {HARD_LINKS_ENV}=1)",
@@ -195,6 +202,7 @@ SKIPPED_LABELS: dict[str, str] = {
     "secret_content": "refused: the text looks like a credential",
     "secret_name": "refused: the file name looks like a credential",
     "only_base64": "nothing but base64 data",
+    "office_lock": "an Office lock file (a ~$ name written while a document is open)",
 }
 SKIPPED_NAMES_SHOWN = 5
 _HTML_SUFFIXES = frozenset({".html", ".htm", ".xhtml"})
@@ -218,6 +226,7 @@ SKIP_REASONS: tuple[str, ...] = (
     "skipped_dir",  # a SKIP_DIRS folder (.git, node_modules, ...): not walked at all
     "hidden_dir",  # any other folder whose name starts with "."
     "hidden_file",  # a file whose name starts with "." (.env, .DS_Store, ...)
+    "office_lock",  # "~$Report.docx": Office's lock file next to an open document (office_lock_file)
     "symlink",
     "unsupported_type",  # extension not in LOCUS_EXTENSIONS
     "too_large",  # over LOCUS_MAX_FILE_MB
@@ -278,6 +287,9 @@ def iter_files(
                 continue
             if name.startswith("."):
                 skip("hidden_file", path)
+                continue
+            if office_lock_file(name):
+                skip("office_lock", path)
                 continue
             if path.is_symlink():
                 # Never follow symlinks: a link inside the selected folder can point
@@ -501,6 +513,8 @@ def index_folder(
             not_regular += 1
         elif reason == "hard_link":
             hard_linked += 1
+        elif reason == "office_lock":  # listed in the end-of-run report as left out, never as an error
+            stats.note_skip(reason, p)
         elif reason in DENIED_SKIP_REASONS:
             if reason == "denied_secret_file":
                 stats.note_skip("secret_name", p)
