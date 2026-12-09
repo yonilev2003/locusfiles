@@ -22,6 +22,13 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
   blind-scored by two scorers, on 658 public files with descriptive names and, pre-registered, on the same files
   renamed `doc-NNNN.md`. `multilingual-2026-12-09/`: search only, the default local model on Belebele and XQuAD in 26
   languages. The README's new section "Where Locus helps most" quotes them, with their limits.
+- **Documentation for agents and for safety settings.** `AGENTS.md` (module map, the rules the tests enforce,
+  commands), `llms.txt` and a README quick start for agents, with no prompts. `docs/safety-defaults.md` lists every
+  default that limits what Locus reads, keeps, sends and hands to an assistant: its value, where it is set in the code,
+  how to change it and what it does not cover. `SECURITY.md`, `docs/api.md` and the README describe this release's
+  credential check on every read path and in search results.
+- Tests: two tests compared file paths by splitting at `/` and failed on Windows; the BIP39 word list is kept with LF
+  line endings in every checkout, so its checksum test holds on Windows.
 - **Security fix: the credential check now applies to every way file text is returned.** In 0.2.0 a file whose text
   holds a credential of a well-known shape (PEM private key, AWS key id, GitHub token, `sk-` key, JWT, Netscape cookie
   jar) was kept out of the index and refused by `locus_read_file`, but `locus read`, the local API's
