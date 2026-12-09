@@ -1,0 +1,3 @@
+# Keep these files byte-identical on every platform: tests/test_secret_content.py checks the sha256 of the
+# BIP39 word list against the value recorded in its licence file, and a CRLF checkout on Windows changes it.
+src/locus/wordlists/*.txt -text

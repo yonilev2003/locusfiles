@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from pathlib import PurePath
 
 import pytest
 
@@ -55,7 +56,7 @@ def old_index(request, tmp_path, monkeypatch):
     with monkeypatch.context() as off:
         off.setattr(indexer, "secret_content", lambda _text: False)
         indexer.index_folder(root, embedder, store, settings, log=lambda _m: None)
-    assert sorted(p.rsplit("/", 1)[-1] for p in store.list_paths()) == ["clean.md", "keys.md"]
+    assert sorted(PurePath(p).name for p in store.list_paths()) == ["clean.md", "keys.md"]  # not "/": Windows uses "\"
     _wire(monkeypatch, embedder, store, settings)
     return {"settings": settings, "embedder": embedder, "store": store, "root": root, "token": token}
 

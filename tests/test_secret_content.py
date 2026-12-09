@@ -99,7 +99,7 @@ def test_read_file_refuses_a_file_that_became_a_credential(tmp_path, monkeypatch
 import hashlib  # noqa: E402
 import hmac  # noqa: E402
 import random  # noqa: E402
-from pathlib import Path  # noqa: E402
+from pathlib import Path, PurePath  # noqa: E402
 
 from locus import policy  # noqa: E402
 
@@ -194,5 +194,5 @@ def test_the_indexer_skips_a_note_that_holds_a_recovery_phrase(tmp_path):
     (root / "groceries.md").write_text("weekly list: bread, milk\n" + "ordinary note " * 10)
     (root / "notes.md").write_text("misc\n" + " ".join(_distinct_phrase(32, "indexer")) + "\nmore text " * 5)
     stats = index_folder(root, embedder, store, settings, log=lambda _m: None)
-    assert [p.rsplit("/", 1)[-1] for p in store.list_paths()] == ["groceries.md"]
+    assert [PurePath(p).name for p in store.list_paths()] == ["groceries.md"]  # not "/": Windows uses "\"
     assert stats.skipped_files.get("secret_content") == [str((root / "notes.md").resolve())]
