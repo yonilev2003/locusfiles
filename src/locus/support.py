@@ -29,7 +29,7 @@ from functools import lru_cache
 from importlib import resources
 from typing import Any
 
-from .config import SITE_URL
+from .config import MARKETING_URL, SITE_URL
 
 KB_DIR = "support_kb"
 REQUIRED_FIELDS = ("id", "title", "url", "keywords", "updated")
@@ -139,7 +139,10 @@ def load_articles() -> tuple[Article, ...]:
     wheel, a zip or a source checkout alike."""
     root = resources.files("locus").joinpath(KB_DIR)
     articles = [
-        parse_article(entry.name, entry.read_text(encoding="utf-8").replace("{SITE_URL}", SITE_URL))
+        parse_article(
+            entry.name,
+            entry.read_text(encoding="utf-8").replace("{SITE_URL}", SITE_URL).replace("{MARKETING_URL}", MARKETING_URL),
+        )
         for entry in root.iterdir()
         if entry.is_file() and entry.name.endswith(".md")
     ]

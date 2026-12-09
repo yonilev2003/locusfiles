@@ -109,6 +109,10 @@ def _normalize_ext(raw: str) -> str:
 SITE_URL_ENV = "LOCUS_SITE_URL"
 _DEFAULT_SITE_URL = "https://locusfiles.com"
 
+# The address of the marketing, install and documentation pages (not the API base): every link Locus prints to a
+# person points here. Sign-in and the hosted services keep using SITE_URL above.
+MARKETING_URL = "https://locusfiles.tech"
+
 
 def _site_url(raw: str | None) -> str:
     """The public site address: LOCUS_SITE_URL when it is an https URL (plain http only to a loopback host), else the

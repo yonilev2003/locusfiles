@@ -39,7 +39,7 @@ permitted purpose"; anything that is not a noncommercial purpose is not covered 
 ## Can I get a commercial licence?
 
 **Not yet.** A paid commercial licence is planned and does not exist: none can be bought yet. If you want one,
-leave your details at <https://locusfiles.com/commercial>; see [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md).
+leave your details at <https://locusfiles.tech/commercial>; see [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md).
 Until it exists, do not use Locus for commercial purposes.
 
 ## Does Locus enforce this?
@@ -83,7 +83,7 @@ liable for damages. The Terms of Service govern the hosted services separately.
 
 ## I am not sure whether my use is commercial. What do I do?
 
-Ask before you rely on it: use the form at <https://locusfiles.com/commercial>. The line is not "do you earn money
+Ask before you rely on it: use the form at <https://locusfiles.tech/commercial>. The line is not "do you earn money
 from Locus directly": work for a company or a paying client counts even when only one person uses it and Locus
 is only a tool on the way. If you must decide before you get an answer, treat it as commercial and do not use it.
 

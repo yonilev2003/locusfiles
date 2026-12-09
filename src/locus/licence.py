@@ -14,15 +14,13 @@ from __future__ import annotations
 import sys
 from typing import TextIO
 
-from .config import SITE_URL
+from .config import MARKETING_URL
 
-COMMERCIAL_URL = f"{SITE_URL}/commercial"
+COMMERCIAL_URL = f"{MARKETING_URL}/commercial"
 LICENCE_NAME = "PolyForm Noncommercial License 1.0.0"
 SPDX_ID = "PolyForm-Noncommercial-1.0.0"
 
-# The marketing site's primary address is locusfiles.tech (sign-in and the relay stay on SITE_URL). The Teams page
-# exists on both; the notice points at the marketing address.
-TEAMS_URL = "https://locusfiles.tech/teams"
+TEAMS_URL = f"{MARKETING_URL}/teams"
 # The one line `locus setup` and `locus doctor` print in a terminal. No question, no file, no stop.
 NOTICE = (
     f"Licence: {LICENCE_NAME}; run `locus license` for what that means. "

@@ -59,7 +59,7 @@ def test_the_spdx_id_is_valid_for_the_build_tools():
 def test_notice_and_inventory_name_the_licence_and_carry_the_required_notice():
     notice = _read("src/locus/NOTICE")
     assert NOTICE_LINE in notice and "PolyForm Noncommercial License 1.0.0" in notice
-    assert "https://locusfiles.com/commercial" in notice
+    assert "https://locusfiles.tech/commercial" in notice
     assert "PolyForm Noncommercial License 1.0.0" in _read("src/locus/THIRD_PARTY_LICENSES.md")
     spec = importlib.util.spec_from_file_location("licence_inventory", ROOT / "scripts" / "licence_inventory.py")
     module = importlib.util.module_from_spec(spec)
@@ -94,7 +94,7 @@ def test_no_current_text_still_describes_the_earlier_licence():
 @pytest.mark.parametrize("rel", ["README.md", "docs/package/README.md", "LICENSE-FAQ.md", "COMMERCIAL-LICENSE.md"])
 def test_every_public_licence_text_says_commercial_use_needs_a_paid_licence_that_cannot_be_bought_yet(rel):
     text = " ".join(_read(rel).split())
-    assert "commercial" in text.lower() and "https://locusfiles.com/commercial" in text
+    assert "commercial" in text.lower() and "https://locusfiles.tech/commercial" in text
     not_yet = r"cannot be bought yet|none can be bought yet|no commercial licence can be bought yet"
     assert re.search(not_yet, text, re.I), rel
 
@@ -109,7 +109,7 @@ def test_the_faq_defines_commercial_in_the_licensors_words_and_says_it_is_not_le
 
 def test_the_commercial_licence_page_is_short_and_points_to_the_page():
     text = _read("COMMERCIAL-LICENSE.md")
-    assert len(text.split()) < 250 and "https://locusfiles.com/commercial" in text
+    assert len(text.split()) < 250 and "https://locusfiles.tech/commercial" in text
 
 
 # --- locus license, the help article, the instruction sentence -------------------------------------------------------
@@ -121,7 +121,7 @@ def test_the_license_command_prints_two_sentences_and_the_page(capsys, command):
         cli.main([command])
     assert exc.value.code == 0
     out = capsys.readouterr().out
-    assert licence.SHORT in out and "Page: https://locusfiles.com/commercial" in out and "not legal advice" in out
+    assert licence.SHORT in out and "Page: https://locusfiles.tech/commercial" in out and "not legal advice" in out
     assert len(re.findall(r"[.!?](?:\s|$)", licence.SHORT)) == 2
 
 
@@ -146,7 +146,7 @@ def test_the_help_article_repeats_the_cli_text():
 def test_the_server_instructions_carry_the_one_sentence_and_stay_in_budget():
     instructions = mcp_server.mcp.instructions or ""
     assert licence.INSTRUCTIONS_SENTENCE in instructions
-    assert instructions.count("locusfiles.com/commercial") == 1
+    assert instructions.count("locusfiles.tech/commercial") == 1
     assert "never refuse to search because of it" in instructions
     assert len(instructions) < 4096
     lead = instructions.split("\n\n")[0]

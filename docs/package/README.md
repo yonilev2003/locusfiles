@@ -50,7 +50,7 @@ locus query "what did I decide about pricing" -k 5
 ```
 
 Then connect your AI assistant: it runs `locus serve` (MCP over stdio). Setup steps for each
-client are on the Locus website's Connect page (https://locusfiles.com/docs/connect).
+client are on the Locus website's Connect page (https://locusfiles.tech/docs/connect).
 
 ## What leaves your computer
 
@@ -102,7 +102,7 @@ it for noncommercial purposes (personal use, study and research, hobby projects,
 educational, public-research, public-safety or health, environmental-protection and government organisations).
 The licence text does not define "commercial"; the licensor's reading is that work at a company, paid client work,
 and use inside a product or service count as commercial. Commercial use needs a
-separate paid licence, which cannot be bought yet: leave your details at https://locusfiles.com/commercial.
+separate paid licence, which cannot be bought yet: leave your details at https://locusfiles.tech/commercial.
 `locus license` prints this. Releases before 0.2.0 were released under FSL-1.1-ALv2 and stay under it. The earlier
 hosted relay and the website are not part of the package and are not licensed by it. This is a
 summary, not legal advice.

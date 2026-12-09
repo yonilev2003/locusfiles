@@ -59,7 +59,7 @@ from pydantic import Field, ValidationError
 from . import __version__, closed_folders, hints, killswitch, remote_guard, support
 from . import restrictions as _restr
 from .collapse import visible_collapsed_hits
-from .config import DEFAULT_API_BASE, SITE_URL, Settings, get_settings, require_hosted
+from .config import DEFAULT_API_BASE, MARKETING_URL, Settings, get_settings, require_hosted
 from .ingest.collection import open_index
 from .ingest.embedder import Embedder, LocalModelUnavailable, input_type_status
 from .ingest.errors import (
@@ -211,7 +211,7 @@ mcp = MCPServer(
     SERVER_NAME,
     title=SERVER_TITLE,
     description=SERVER_DESCRIPTION,
-    website_url=SITE_URL,
+    website_url=MARKETING_URL,
     version=__version__,
     icons=[
         Icon(

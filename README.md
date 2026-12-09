@@ -360,7 +360,7 @@ probably hold the answer. It can miss, and it can return the wrong passage.
   (not part of the licence text), is that work for a company, paid client work, and use inside a product or service
   count as commercial, including for one person. If you are not sure, treat it as commercial and ask.
 - **Commercial use needs a separate paid licence. None can be bought yet: join the waitlist at
-  <https://locusfiles.com/commercial>.**
+  <https://locusfiles.tech/commercial>.**
 - The code is source-available. It is not open source, because the licence limits use to noncommercial purposes.
 - Releases 0.1.x were released under FSL-1.1-ALv2 and stay under it.
 - Other terms: redistribution must keep the licence text and the Required Notice line; no sublicensing; a patent
@@ -718,7 +718,7 @@ one measurement. Details and the measurement conditions are under [Install](#ins
 ### Is Locus free?
 Free for noncommercial use under the PolyForm Noncommercial License 1.0.0. Work at a company, paid client work and use
 inside a product or service need a separate commercial licence, which cannot be bought yet:
-<https://locusfiles.com/commercial>.
+<https://locusfiles.tech/commercial>.
 
 ### Is it open source?
 No. It is source-available: you can read and modify the code under the licence, and the licence limits commercial use.
@@ -758,7 +758,7 @@ environmental-protection and government organisations. You may not use it commer
 client work, or use inside a product or service, including when you are one person.
 
 **Commercial use needs a separate paid licence. None can be bought yet: join the waitlist at
-<https://locusfiles.com/commercial>** (see [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)). `locus license` prints
+<https://locusfiles.tech/commercial>** (see [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)). `locus license` prints
 this in two sentences. In a terminal, `locus setup` and `locus doctor` print one line about the licence and the Teams product; they ask
 nothing, write nothing and never stop. Versions 0.2.0 and earlier asked one first-run question (a `licence-ack` file in the
 data folder is a leftover of that and can be deleted); searching never depended on the answer.

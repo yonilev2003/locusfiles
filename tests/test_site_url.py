@@ -27,6 +27,7 @@ def test_site_url_override_is_validated(raw, expected):
 def test_default_site_url_feeds_the_licence_link_and_the_help_article():
     assert config.SITE_URL == "https://locusfiles.com"
     assert config.DEFAULT_API_BASE == config.SITE_URL
-    assert licence.COMMERCIAL_URL == f"{config.SITE_URL}/commercial"
+    assert config.MARKETING_URL == "https://locusfiles.tech"  # links people read; the API base stays on SITE_URL
+    assert licence.COMMERCIAL_URL == f"{config.MARKETING_URL}/commercial"
     text = next(a for a in support.load_articles() if a.id == "licence").body
-    assert f"{config.SITE_URL}/commercial" in text and "{SITE_URL}" not in text
+    assert f"{config.MARKETING_URL}/commercial" in text and "{SITE_URL}" not in text and "{MARKETING_URL}" not in text

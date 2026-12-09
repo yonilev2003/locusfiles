@@ -24,6 +24,13 @@ dependencies = [
   "python-docx>=1.1",
 ]
 
+[project.urls]
+Homepage = "https://locusfiles.tech"
+Documentation = "https://locusfiles.tech/install"
+Source = "https://github.com/yonilev2003/locusfiles"
+Changelog = "https://github.com/yonilev2003/locusfiles/blob/main/CHANGELOG.md"
+Issues = "https://github.com/yonilev2003/locusfiles/issues"
+
 [project.optional-dependencies]
 voyage = ["voyageai>=0.3"]
 openai = ["openai>=1.30"]

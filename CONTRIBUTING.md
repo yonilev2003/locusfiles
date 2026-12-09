@@ -33,5 +33,5 @@ When the agreement is ready, this page will say so and the README line "Pull req
 ## What you can do without asking
 
 Under the licence you may use, copy and modify Locus for noncommercial purposes; commercial use needs a separate
-paid licence that cannot be bought yet (<https://locusfiles.com/commercial>). See
+paid licence that cannot be bought yet (<https://locusfiles.tech/commercial>). See
 [LICENSE-FAQ.md](LICENSE-FAQ.md) for plain answers.

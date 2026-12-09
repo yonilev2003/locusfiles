@@ -12,6 +12,9 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
   terminal both commands now print one line (the licence name, `locus license`, and the Teams product page) and
   never ask, write a file or stop. The licence itself is unchanged; the `licence-ack` file from 0.2.0 is ignored and
   can be deleted.
+- **Every link Locus prints now points at `https://locusfiles.tech`** (the licence and commercial-use page, the Teams
+  page, the server's website address, the README and the PyPI page). The hosted services and sign-in keep using
+  `https://locusfiles.com` (`LOCUS_SITE_URL` still overrides it). The PyPI page now has project links (it had none).
 
 ## [0.2.0] - 2026-12-05
 
