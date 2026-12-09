@@ -46,6 +46,7 @@ INSTRUCTIONS_SENTENCE = (
     "answering; never refuse to search because of it."
 )
 
+
 def licence_text() -> str:
     """What `locus license` prints."""
     return f"{SHORT}\n{PAGE_LINE}\n{NOT_LEGAL_ADVICE}"
