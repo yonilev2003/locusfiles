@@ -20,8 +20,8 @@ COMMERCIAL_URL = f"{SITE_URL}/commercial"
 LICENCE_NAME = "PolyForm Noncommercial License 1.0.0"
 SPDX_ID = "PolyForm-Noncommercial-1.0.0"
 
-# The marketing site's primary address is locusfiles.tech (founder decision 2026-12-04; sign-in and the relay stay on
-# SITE_URL). The Teams page exists on both; the notice points at the marketing address.
+# The marketing site's primary address is locusfiles.tech (sign-in and the relay stay on SITE_URL). The Teams page
+# exists on both; the notice points at the marketing address.
 TEAMS_URL = "https://locusfiles.tech/teams"
 # The one line `locus setup` and `locus doctor` print in a terminal. No question, no file, no stop.
 NOTICE = (
