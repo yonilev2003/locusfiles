@@ -65,7 +65,9 @@ def test_a_4xx_from_the_relay_token_endpoint_says_what_the_answer_said(capsys, s
         calls.append(request)
         return httpx.Response(status, headers=headers, content=body)
 
-    settings = SimpleNamespace(managed_api_key="lk_test", mcp_relay_token_url="https://relay.invalid/api/relay/token")
+    settings = SimpleNamespace(
+        managed_api_key="lk_test_key", mcp_relay_token_url="https://relay.invalid/api/relay/token"
+    )
     with pytest.raises(mcp_server.RelayTokenError) as raised:
         asyncio.run(mcp_server._relay_fetch_jwt(settings, transport=httpx.MockTransport(answer), retry_delays=(1,)))
     assert str(raised.value) == f"the relay token endpoint returned {expected}"

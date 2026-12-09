@@ -59,7 +59,7 @@ from pydantic import Field, ValidationError
 from . import __version__, closed_folders, hints, killswitch, remote_guard, support
 from . import restrictions as _restr
 from .collapse import visible_collapsed_hits
-from .config import DEFAULT_API_BASE, MARKETING_URL, Settings, get_settings, require_hosted
+from .config import DEFAULT_API_BASE, MARKETING_URL, Settings, api_key_problem, get_settings, require_hosted
 from .ingest.collection import open_index
 from .ingest.embedder import Embedder, LocalModelUnavailable, input_type_status
 from .ingest.errors import (
@@ -1307,6 +1307,8 @@ def _account_status_text() -> str:
 
     settings = get_settings()
     api_key = settings.managed_api_key
+    if problem := api_key_problem(api_key):  # checked here, before the key goes into any request
+        return f"# LOCUS_API_KEY looks wrong\n\n{problem}. Local search and embeddings are unaffected."
     if not api_key:
         return (
             "# No Locus account configured\n\n"
@@ -1591,6 +1593,8 @@ def _account_access(settings: Settings) -> str:
 
     if not settings.managed_api_key:
         return "not checked (no LOCUS_API_KEY on this computer; local search needs none)"
+    if problem := api_key_problem(settings.managed_api_key):
+        return f"not checked ({problem})"
     try:
         data = support.fetch_account_status(
             settings.hosted_url(settings.support_account_status_url), settings.managed_api_key, timeout=10
@@ -2022,6 +2026,8 @@ async def _relay_fetch_jwt(
     """
     import httpx
 
+    if problem := api_key_problem(settings.managed_api_key):  # before any request: never send `Bearer \x16`
+        raise RelayAuthError(problem)
     headers = {"Authorization": f"Bearer {settings.managed_api_key}", "X-Locus-Version": __version__}
     delays = list(_RELAY_RETRY_DELAYS if retry_delays is None else retry_delays)
     attempts = 0
@@ -3242,6 +3248,9 @@ def _run_relay(settings: Settings) -> None:
             "account dashboard and add it to .env: LOCUS_API_KEY=<paste it>",
             file=sys.stderr,
         )
+        sys.exit(RELAY_EXIT_AUTH)
+    if problem := api_key_problem(settings.managed_api_key):
+        print(f"error: {problem}", file=sys.stderr)
         sys.exit(RELAY_EXIT_AUTH)
     try:
         code = asyncio.run(_run_relay_async(settings))

@@ -286,11 +286,17 @@ def fetch_account_status(url: str, api_key: str, *, timeout: float = 15) -> dict
     `locus setup --managed` uses it to check a key before saving it. It only reads the account and
     spends nothing (no embedding call, no budget). Raises urllib.error.HTTPError (401: key not
     recognized or revoked; 404: no plan record), urllib.error.URLError when the server cannot be
-    reached, and ValueError when the answer is not a JSON object. The key goes only into the
-    Authorization header; no exception raised here carries it.
+    reached, and ValueError when the answer is not a JSON object or the key cannot be one
+    (config.api_key_problem, checked before any request). The key goes only into the Authorization
+    header; no exception raised here carries it.
     """
     import json
     import urllib.request
+
+    from .config import api_key_problem
+
+    if problem := api_key_problem(api_key):
+        raise ValueError(problem)
 
     req = urllib.request.Request(url, method="GET", headers={"Authorization": f"Bearer {api_key}"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:

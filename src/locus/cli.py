@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
 from . import audit, closed_folders, hints, killswitch, restrictions
-from .config import Settings, get_settings, require_hosted, require_notion
+from .config import Settings, api_key_problem, get_settings, require_hosted, require_notion
 from .ingest.collection import open_index
 from .ingest.embedder import Embedder, input_type_status
 from .ingest.indexer import IndexStats
@@ -918,10 +918,11 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                     _local_extra_hint(),
                 )
     elif settings.embedder == "managed":
+        key_problem = api_key_problem(settings.managed_api_key)
         check(
             "LOCUS_API_KEY set (LOCUS_EMBEDDER=managed)",
-            bool(settings.managed_api_key),
-            f"relay: {settings.managed_relay_url}",
+            bool(settings.managed_api_key) and key_problem is None,
+            key_problem or f"relay: {settings.managed_relay_url}",
         )
     elif settings.embedder != "hash":
         check("LOCUS_EMBEDDER value", False, f"{settings.embedder!r} is not voyage/openai/local/managed/hash")

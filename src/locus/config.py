@@ -181,6 +181,35 @@ def require_real_embedder(kind: str) -> None:
         )
 
 
+# The shortest value `locus setup --managed` saves as a Locus key (configure._KEY_RE): a real key is "locus_live_" and
+# more, a test or staging key may be shorter.
+API_KEY_MIN_LENGTH = 8
+
+
+def api_key_problem(key: str | None) -> str | None:
+    """Why LOCUS_API_KEY cannot be a Locus key, as one line for stderr or a tool answer; None when it can or is not set
+    (each caller words "not set" itself). Checked before any request carries the key: a paste that failed in a terminal
+    (Ctrl+V in a Windows PowerShell 5.1 hidden prompt types the control character 0x16) used to reach the server as
+    `Bearer \\x16` and come back as a bare HTTP 400. Names the length, never the key."""
+    if not key:
+        return None
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in key):
+        what = "contains a control character"
+    elif not (key.isascii() and key.isprintable()):
+        what = "contains a character outside printable ASCII"
+    elif len(key) < API_KEY_MIN_LENGTH:
+        what = f"is too short for a Locus key, which has at least {API_KEY_MIN_LENGTH} characters"
+    else:
+        return None
+    return f"LOCUS_API_KEY looks wrong: it {what} (length {len(key)}); the paste may have failed, set it again"
+
+
+def require_api_key(key: str | None) -> None:
+    """Raise RuntimeError (exit code 2 in the CLI) when LOCUS_API_KEY is set but cannot be a key (api_key_problem)."""
+    if problem := api_key_problem(key):
+        raise RuntimeError(problem)
+
+
 def require_notion(what: str) -> None:
     """Refuse *what* unless LOCUS_ENABLE_NOTION is on. Raises RuntimeError (exit code 2 in the CLI)."""
     if not feature_enabled(NOTION_ENABLE_ENV):
@@ -290,7 +319,7 @@ def get_settings() -> Settings:
         voyage_model=os.getenv("LOCUS_VOYAGE_MODEL", "voyage-4"),
         openai_model=os.getenv("LOCUS_OPENAI_MODEL", "text-embedding-3-small"),
         local_model=os.getenv("LOCUS_LOCAL_MODEL", DEFAULT_LOCAL_MODEL),
-        managed_api_key=os.getenv("LOCUS_API_KEY"),
+        managed_api_key=(os.getenv("LOCUS_API_KEY") or "").strip() or None,  # a pasted key often brings a newline
         api_base=base,
         api_base_error=base_error,
         # A per-URL override (local relay development and tests) still wins over LOCUS_API_BASE.

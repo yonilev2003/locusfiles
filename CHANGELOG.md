@@ -55,6 +55,16 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
   adds the hosting platform's `x-vercel-error` code and the endpoint's own error text when the answer carries them,
   for example `the relay token endpoint returned HTTP 400 (MALFORMED_REQUEST_HEADER)`, so a request refused before it
   reached the endpoint can be told apart from one the endpoint refused. The message goes to stderr, as before.
+- **`LOCUS_API_KEY` is checked before any request carries it.** On Windows PowerShell 5.1, Ctrl+V does not paste into
+  a hidden prompt; it types the control character 0x16, which was saved as the key and sent to the relay as
+  `Bearer` plus that character, and the answer was a bare HTTP 400. Surrounding spaces and line breaks are now
+  removed when the key is read, and a key with a control character, a character outside printable ASCII, or fewer
+  than 8 characters (the shortest `locus setup --managed` saves) is refused before any request with "LOCUS_API_KEY
+  looks wrong: it contains a control character (length 1); the paste may have failed, set it again" on stderr. The
+  message names the length, never the key. `locus serve --transport relay` and managed embeddings exit with code 2,
+  `locus setup --managed` saves nothing (exit 2), `locus doctor` marks the key `[FAIL]`, and `locus_account_status`
+  and the account line of `locus_diagnose_connection` (with `check_remote`) give the same line instead of calling
+  Locus.
 - **`locus setup` and `locus doctor` no longer ask a licence question.** The first-run "Will you use Locus for work
   at a company...?" prompt (0.2.0) is gone: it was the first thing a new user saw and a yes stopped the command. In a
   terminal both commands now print one line (the licence name, `locus license`, and the Teams product page) and
