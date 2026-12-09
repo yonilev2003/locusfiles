@@ -99,7 +99,7 @@ text, not messy files: [benchmarks/multilingual-2026-12-09](benchmarks/multiling
 <p align="center">
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="benchmarks/charts/languages-phone-dark.png">
-<img src="benchmarks/charts/languages-phone-light.png" alt="One row per language, 26 in all. Each row has a solid dot for the share of questions where the right passage is in the top 5 when question and text are in the same language, and a hollow dot for the same when the text is English. Hebrew: 88.6% in Hebrew, 68.4% when the files are English." width="420">
+<img src="benchmarks/charts/languages-phone-light.png" alt="One row per language, 26 in all. Each row has a solid dot for the share of questions where the right passage is in the top 5 when question and text are in the same language, and a hollow dot for the same when the text is English. " width="420">
 </picture>
 </p>
 
