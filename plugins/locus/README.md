@@ -4,7 +4,7 @@ This plugin registers the Locus Files MCP server so that Claude Code can search 
 
 ## What this plugin runs
 
-When Claude Code starts the plugin it runs `uvx --from "locusfiles[local]==0.2.1" locus serve`. That downloads the published `locusfiles` package from PyPI into uv's cache (it needs [uv](https://docs.astral.sh/uv/)) and starts a local MCP server over stdio. The first search downloads an embedding model of about 530 MB to your computer. The plugin contains no other code, no hooks and no scripts.
+When Claude Code starts the plugin it runs `uvx --from "locusfiles[local]==0.2.1" locus serve`. That downloads the published `locusfiles` package from PyPI into uv's cache (it needs [uv](https://docs.astral.sh/uv/)) and starts a local MCP server over stdio. The first time you use it, Locus downloads a search model (134 MB) from Hugging Face; the whole install is about 530 MB on disk. The plugin contains no other code, no hooks and no scripts.
 
 ## Index a folder first
 
