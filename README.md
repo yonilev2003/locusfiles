@@ -490,6 +490,8 @@ already have Python 3.11 or newer). To run the server without installing it:
 `uvx --from "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.1" locusfiles serve`
 (`locusfiles` is an alias of `locus`).
 
+**Upgrading from 0.1.x.** Version 0.2.0 changed the default on-device model to `intfloat/multilingual-e5-small`. A collection records the model that built it, so an index built with the old default (`BAAI/bge-small-en-v1.5`) stops with a message that names the fix. Either keep the old model (`LOCUS_EMBEDDER=local` and `LOCUS_LOCAL_MODEL=BAAI/bge-small-en-v1.5`) or index into a new collection (`LOCUS_COLLECTION=<new name>`). An index built by 0.2.0 or later needs neither.
+
 The `local` extra runs the embedding model with ONNX Runtime. The default model is
 `intfloat/multilingual-e5-small` (MIT licence, about 100 languages): the whole environment is about
 400 MB plus a 134 MB model that downloads on first use (the earlier PyTorch route was 1.1 GB plus a 133 MB
