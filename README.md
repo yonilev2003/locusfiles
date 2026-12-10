@@ -20,6 +20,7 @@ A local-first MCP server: it indexes folders you choose on your own computer and
 <a href="#licence"><img alt="Licence: Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-0B7A75?style=flat-square&labelColor=1F2937"></a>
 <a href="https://github.com/yonilev2003/locusfiles/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/yonilev2003/locusfiles/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 <img alt="macOS tested (one machine)" src="https://img.shields.io/badge/macOS-tested-0B7A75?style=flat-square&labelColor=1F2937">
+<a href="https://glama.ai/mcp/servers/yonilev2003/locusfiles"><img alt="Locus Files MCP server – quality and maintenance score on Glama" src="https://glama.ai/mcp/servers/yonilev2003/locusfiles/badges/score.svg"></a>
 </p>
 
 <p align="center">
