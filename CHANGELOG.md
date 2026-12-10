@@ -5,9 +5,9 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
 0, a minor release may change behaviour and says so here. The version has one source:
 `__version__` in `src/locus/__init__.py`.
 
-## [0.2.1] - unreleased
+## [0.2.1] - 2026-12-10
 
-The release date is added when the `v0.2.1` tag publishes it. Update with `uv tool upgrade locusfiles` (or
+Update with `uv tool upgrade locusfiles` (or
 `pipx upgrade locusfiles`), then restart your AI app.
 
 - **Locus is now licensed under the Apache License 2.0 (`Apache-2.0`).** From 0.2.1 the whole repository, the engine
