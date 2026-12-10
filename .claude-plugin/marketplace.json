@@ -1,0 +1,29 @@
+{
+  "name": "locusfiles",
+  "owner": {
+    "name": "Locus Files"
+  },
+  "metadata": {
+    "description": "Plugins for Locus Files, a local-first MCP server that searches folders on your own computer."
+  },
+  "plugins": [
+    {
+      "name": "locus",
+      "source": "./plugins/locus",
+      "description": "Search folders you choose on your own computer by meaning. Every result carries the file path and chunk number.",
+      "version": "0.2.1",
+      "homepage": "https://locusfiles.tech",
+      "license": "Apache-2.0",
+      "keywords": [
+        "mcp",
+        "search",
+        "local-first",
+        "files",
+        "citations"
+      ],
+      "author": {
+        "name": "Locus Files"
+      }
+    }
+  ]
+}

@@ -44,6 +44,17 @@ Then ask Claude Code: *"Using Locus, what did I decide about pricing?"* Each sea
 the chunk number, so your assistant can cite where an answer came from. Other assistants:
 [Works with](#works-with). Try it first on the bundled [demo folder](#try-it-on-the-demo-folder).
 
+**Claude Code plugin** (starts the same local server with `uvx`; needs [uv](https://docs.astral.sh/uv/)):
+
+```
+/plugin marketplace add yonilev2003/locusfiles
+/plugin install locus@locusfiles
+```
+
+The plugin does not index anything by itself. It is pinned to one exact release; see
+[`plugins/locus/README.md`](plugins/locus/README.md) for the one-time indexing command, what it runs and where your
+data goes.
+
 ### Agent quick start (no prompts, no terminal questions)
 
 ```bash

@@ -1,0 +1,29 @@
+{
+  "name": "locus",
+  "version": "0.2.1",
+  "description": "Search folders on your own computer by meaning from Claude Code. Every result carries the file path and chunk number. Local-first MCP server.",
+  "author": {
+    "name": "Locus Files"
+  },
+  "homepage": "https://locusfiles.tech",
+  "repository": "https://github.com/yonilev2003/locusfiles",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mcp",
+    "search",
+    "local-first",
+    "files",
+    "citations"
+  ],
+  "mcpServers": {
+    "locus": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "locusfiles[local]==0.2.1",
+        "locus",
+        "serve"
+      ]
+    }
+  }
+}
