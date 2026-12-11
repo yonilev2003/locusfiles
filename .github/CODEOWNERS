@@ -1,0 +1,4 @@
+# Every change needs the owner. Pair with the ruleset "require review from Code Owners".
+* @yonilev2003
+/.github/ @yonilev2003
+/src/ @yonilev2003
