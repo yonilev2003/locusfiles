@@ -264,7 +264,17 @@ def test_A4_watch_keeps_indexing_new_files_and_a_file_moved_in_later(world, tmp_
 
     threading.Thread(target=watch, daemon=True).start()
     assert wait_until(lambda: (settings.data_dir / "chroma").exists() and "lecture1.md" in _names(settings))
-    time.sleep(1.5)  # the initial pass is done; give the observer time to start before anything changes
+    # The first file is indexed long before the initial pass ends (29 files; slower on a Windows runner), and the
+    # observer only starts after the pass. Wait for the watcher's own "watching" line, or the two files below
+    # can appear before the observer exists and are then never reported.
+    log: list[str] = []
+
+    def watching() -> bool:
+        log.append(capsys.readouterr().err)
+        return any("watching " in chunk for chunk in log)
+
+    assert wait_until(watching, timeout=60)
+    time.sleep(1.5)  # the observer thread is started; give it a moment before anything changes
     (downloads / "created-later.md").write_text("created after the watcher started, about matroids", encoding="utf-8")
     shutil.move(str(elsewhere / "moved-in.md"), str(downloads / "moved-in.md"))
     ok = wait_until(lambda: {"created-later.md", "moved-in.md"} <= _names(settings))
