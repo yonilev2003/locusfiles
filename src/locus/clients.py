@@ -428,6 +428,23 @@ def _json_snippet(entry: Mapping[str, Any]) -> str:
     return re.sub(r'\[\s+"serve"\s+\]', '["serve"]', text)  # the form the help articles show
 
 
+_WINDOWS_BARE_WORD = re.compile(r"[A-Za-z0-9_.:\\/~+=-]+")
+
+
+def shell_quote(word: str) -> str:
+    """*word* as one argument of a command printed for the user to paste into a shell on this computer.
+
+    POSIX: `shlex.quote`. Windows: cmd.exe does not strip single quotes, so a path quoted the POSIX way reaches the
+    program with the quotes in it. Both cmd.exe and PowerShell read double quotes, so a word with a space or another
+    character one of them treats specially is wrapped in them, and a plain path (or a `NAME=value` with a plain value)
+    is left bare. Not handled: a `%`
+    (cmd.exe still expands it inside double quotes), a `$` or a backtick (PowerShell does); a file name cannot hold
+    a double quote on Windows."""
+    if current_os() != WINDOWS:
+        return shlex.quote(word)
+    return word if _WINDOWS_BARE_WORD.fullmatch(word) else f'"{word}"'
+
+
 def _quote_command(command: str, os_name: str) -> str:
     if os_name == WINDOWS:
         return f'"{command}"' if re.search(r"\s", command) else command

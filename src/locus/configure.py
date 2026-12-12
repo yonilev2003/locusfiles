@@ -30,7 +30,6 @@ import importlib.util
 import json
 import os
 import re
-import shlex
 import shutil
 import sys
 import tempfile
@@ -42,6 +41,7 @@ from typing import Any, TextIO
 from dotenv import dotenv_values
 
 from . import config, hints, support
+from .clients import shell_quote
 from .config import API_KEY_MIN_LENGTH, Settings, api_key_problem, get_settings
 
 EXIT_SAVED = 0
@@ -306,7 +306,7 @@ def _next_steps(settings: Settings, mode: str, env_file: Path, collection: str |
     if mode == "local" and os.environ.get("LOCUS_LOCAL_MODEL"):
         env["LOCUS_LOCAL_MODEL"] = settings.local_model
     client_json = json.dumps({"mcpServers": {"locus": {"command": command, "args": ["serve"], "env": env}}})
-    env_flags = " ".join(f"-e {shlex.quote(f'{k}={v}')}" for k, v in env.items())
+    env_flags = " ".join(f"-e {shell_quote(f'{k}={v}')}" for k, v in env.items())
     folder = env_file.parent
     print(f"\nSaved to {env_file} (readable only by you).", file=out)
     if config._SOURCE_CHECKOUT is not None and env_file == config._SOURCE_CHECKOUT / ".env":
@@ -330,7 +330,7 @@ def _next_steps(settings: Settings, mode: str, env_file: Path, collection: str |
     print("     Claude Desktop or Cursor (MCP config file):", file=out)
     print(f"       {client_json}", file=out)
     print("     Claude Code:", file=out)
-    print(f"       claude mcp add locus {env_flags} -- {shlex.quote(command)} serve", file=out)
+    print(f"       claude mcp add locus {env_flags} -- {shell_quote(command)} serve", file=out)
     if mode == "managed":
         print("     Replace <your key> with the key you just set up.", file=out)
     if settings.api_base:

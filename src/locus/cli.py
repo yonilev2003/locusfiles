@@ -11,7 +11,6 @@ import json
 import math
 import os
 import platform
-import shlex
 import sys
 import time
 import webbrowser
@@ -44,7 +43,9 @@ def _command(*words: str, flags: dict[str, bool]) -> str:
     """A copy-pasteable command: *words* (shell-quoted) plus each flag that is on, in order. The
     "how to continue" hints rebuild the user's own command this way, so a re-run keeps --prune and,
     for a run confirmed with --yes (scripts, agents), --yes (review F7)."""
-    return " ".join([*(shlex.quote(w) for w in words), *(flag for flag, on in flags.items() if on)])
+    from .clients import shell_quote
+
+    return " ".join([*(shell_quote(w) for w in words), *(flag for flag, on in flags.items() if on)])
 
 
 def cmd_index(args: argparse.Namespace) -> int:
@@ -164,6 +165,7 @@ def _consent_gate(
 def _index_roots(args: argparse.Namespace, settings: Settings) -> int:
     """`locus index --roots A B --dry-run`: counts for several roots under the policy file.
     Real multi-root indexing is not enabled yet; it follows once the dry-run report has been reviewed."""
+    from .clients import shell_quote
     from .policy import Matcher, PolicyError, load_policy
     from .preflight import NEEDS_YES, PROCEED
     from .rootscan import render_roots_report, scan_roots
@@ -191,7 +193,7 @@ def _index_roots(args: argparse.Namespace, settings: Settings) -> int:
         print(f"locus: not a folder: {bad[0]}", file=sys.stderr)
         return EXIT_NEEDS_YES
     if not args.dry_run and (args.roots or args.folder):  # roots the user typed: a closed one among them is asked about
-        rerun = "locus index --roots " + " ".join(shlex.quote(str(r)) for r in roots) + " --yes"
+        rerun = "locus index --roots " + " ".join(shell_quote(str(r)) for r in roots) + " --yes"
         try:
             for root in roots:
                 outcome = closed_folders.gate(
