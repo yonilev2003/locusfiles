@@ -48,10 +48,13 @@ ruff format --check src tests          # CI pins ruff==0.16.7; use that version
 ```
 
 ## CI facts
-- The gates are the Linux `test` job, `build`, the install smoke test, `gitleaks` and semgrep.
-- `test-windows` is red on `main` and on every branch (about 213 failing tests and 27 errors on 2026-12-09). It is a
-  known baseline. Do not try to fix it inside an unrelated change, and never skip or delete tests to turn it green.
-  A Windows fix is its own change.
+- The gates are the Linux `test` job, `test-windows-core`, `build`, the install smoke test, `gitleaks` and semgrep.
+- Windows tests are split (`docs/windows-ci.md`). `test-windows-core` runs every `tests/test_*.py` that is not on
+  `.github/windows-known-failing.txt`, and blocks. `windows-known-failures.yml` runs the listed files every night, is
+  allowed to fail and uploads the failing test ids. Those 30 files hold 238 failing tests (211 failed and 27 errors in
+  the run of 2026-12-10 on commit 1dd8d88, counted from its log on 2026-12-12; the grouping by cause is partly
+  inferred). That is a known baseline. Do not try to fix it inside an unrelated change, and never skip or delete tests
+  to turn it green. A Windows fix is its own change, and it takes its file off the list.
 - `tests/test_no_private_references.py` lists what public files may not cite; read it before adding comments or docs.
 
 ## Contributing
