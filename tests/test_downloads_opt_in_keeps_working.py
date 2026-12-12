@@ -267,7 +267,8 @@ def test_A4_watch_keeps_indexing_new_files_and_a_file_moved_in_later(world, tmp_
     time.sleep(1.5)  # the initial pass is done; give the observer time to start before anything changes
     (downloads / "created-later.md").write_text("created after the watcher started, about matroids", encoding="utf-8")
     shutil.move(str(elsewhere / "moved-in.md"), str(downloads / "moved-in.md"))
-    assert wait_until(lambda: {"created-later.md", "moved-in.md"} <= _names(settings))
+    ok = wait_until(lambda: {"created-later.md", "moved-in.md"} <= _names(settings))
+    assert ok, f"MEASURE names={sorted(_names(settings))} out={capsys.readouterr()}"
 
 
 def _names(settings: Settings) -> set[str]:
