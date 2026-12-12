@@ -139,7 +139,8 @@ def test_resuming_inside_a_folder_that_has_since_vanished_carries_on_after_it(me
     settings, matcher = _settings(tmp_path), _matcher(messy, tmp_path)
     _, full = _walk(messy, settings, matcher)
     _, tail = _walk(messy, settings, matcher, resume=((1, "sub"), (1, "gone"), (0, "x.md")))
-    assert [key for key, _ in tail] == [key for key, _ in full if "/sub-two/" in key or "/zeta/" in key]
+    sub_two, zeta = f"{os.sep}sub-two{os.sep}", f"{os.sep}zeta{os.sep}"
+    assert [key for key, _ in tail] == [key for key, _ in full if sub_two in key or zeta in key]
 
 
 def test_a_folder_the_os_will_not_list_is_reported_and_the_walk_goes_on(messy, tmp_path):

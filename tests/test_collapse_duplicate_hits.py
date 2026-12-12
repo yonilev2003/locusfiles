@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 
 import pytest
 
@@ -57,7 +58,7 @@ def test_the_page_is_refilled_after_collapsing(tmp_path, monkeypatch):
     engine, _ = _setup(tmp_path, monkeypatch)
     result = engine.search("pricing decision tiers yearly discount", k=2)
     assert len(result.results) == 2  # one collapsed pricing row plus the next different chunk
-    assert {r.path.rsplit("/", 1)[-1] for r in result.results} == {"pricing.md", "other.md"}
+    assert {os.path.basename(r.path) for r in result.results} == {"pricing.md", "other.md"}
 
 
 def test_json_keeps_its_schema_and_adds_only_an_optional_also_in(tmp_path, monkeypatch):

@@ -19,7 +19,7 @@ from locus.ingest.indexer import index_folder  # noqa: E402
 from locus.ingest.store import ChromaStore  # noqa: E402
 from locus.service import Engine, ServiceError  # noqa: E402
 
-from .demo_index import QUERIES, mcp_hits  # noqa: E402
+from .demo_index import QUERIES, listed_paths, mcp_hits  # noqa: E402
 
 
 def _wire(monkeypatch, embedder, store, settings) -> Engine:
@@ -51,7 +51,7 @@ def test_search_returns_the_paths_and_chunk_indexes_locus_search_returns(engine,
     for ours, theirs in zip(got.results, mcp, strict=True):
         assert abs(ours.score - theirs["score"]) < 6e-4  # the MCP header prints three decimals
         assert ours.modified == theirs["modified"]
-        assert ours.text and ours.path.startswith("/") and ours.truncated is False
+        assert ours.text and os.path.isabs(ours.path) and ours.truncated is False
 
 
 def test_search_inside_a_folder_matches_the_mcp_tool(engine, demo_index):
@@ -59,7 +59,7 @@ def test_search_inside_a_folder_matches_the_mcp_tool(engine, demo_index):
     mcp = mcp_hits(asyncio.run(srv.locus_search(query="price", top_k=4, path_prefix=folder)))
     got = engine.search("price", k=4, path_prefix=folder)
     assert [(h["path"], h["chunk_index"]) for h in mcp] == _pairs(got) and got.results
-    assert all(h.path.startswith(folder + "/") for h in got.results)
+    assert all(h.path.startswith(folder + os.sep) for h in got.results)
 
 
 def test_a_date_window_with_no_query_lists_files_newest_first_like_the_mcp_tool(engine):
@@ -203,7 +203,7 @@ def test_the_real_freshness_step_leaves_an_unchanged_vault_alone(demo_index):
 def test_list_sources_matches_the_mcp_tool(engine, demo_index):
     for prefix, limit in ((None, 100), (None, 5), (str(demo_index.root / "pricing"), 100), ("/no/such/folder", 10)):
         text = asyncio.run(srv.locus_list_sources(path_prefix=prefix, limit=limit))
-        shown = [line[2:] for line in text.splitlines() if line.startswith("- /")]
+        shown = listed_paths(text)
         total = int(text.split("total: ", 1)[1].split(" ", 1)[0])
         got = engine.list_sources(prefix, limit)
         assert (got.paths, got.total) == (shown, total)

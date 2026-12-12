@@ -31,7 +31,7 @@ from locus.ingest.indexer import index_folder  # noqa: E402
 from locus.ingest.store import ChromaStore  # noqa: E402
 from locus.policy import Policy, matcher_for_folder  # noqa: E402
 
-from .demo_index import QUERIES, VAULT, build_demo_index, mcp_hits  # noqa: E402
+from .demo_index import QUERIES, VAULT, build_demo_index, listed_paths, mcp_hits  # noqa: E402
 
 TOKEN = "unit-test-token-0123456789abcdefghijklmnop"
 WRONG = "wrong-token-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
@@ -344,7 +344,7 @@ def test_api_search_inside_a_folder_and_with_dates(world, demo_index):
 def test_api_sources_and_health_match_the_mcp_tool(world, demo_index):
     got = call(world.app, "GET", "/v1/sources", query="limit=1000").json()
     text = asyncio.run(srv.locus_list_sources(limit=1000))
-    assert got["paths"] == [line[2:] for line in text.splitlines() if line.startswith("- /")]
+    assert got["paths"] == listed_paths(text)
     assert got["total"] == 21 and got["schema"] == "locus.sources.v1" and got["content_notice"]
     scoped = call(world.app, "GET", "/v1/sources", query=f"path_prefix={demo_index.root / 'pricing'}&limit=1").json()
     assert (len(scoped["paths"]), scoped["total"]) == (1, 2)
