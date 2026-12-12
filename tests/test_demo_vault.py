@@ -53,14 +53,14 @@ def test_every_fact_in_the_key_is_in_its_file(question):
 def test_the_exclusive_facts_are_exclusive():
     for entry in KEY["exclusive_facts"]:
         pattern = re.compile(entry["pattern"])
-        rels = [str(p.relative_to(VAULT)) for p in _files()]
+        rels = [p.relative_to(VAULT).as_posix() for p in _files()]
         holders = sorted(rel for rel in rels if pattern.search(_text(rel)))
         assert holders == sorted(entry["only_in"]), (entry["why"], holders)
 
 
 def test_the_folder_that_the_demo_removes_has_the_files_the_key_lists():
     removable = KEY["removable_folder"]
-    on_disk = sorted(str(p.relative_to(VAULT)) for p in (VAULT / removable["path"]).rglob("*") if p.is_file())
+    on_disk = sorted(p.relative_to(VAULT).as_posix() for p in (VAULT / removable["path"]).rglob("*") if p.is_file())
     assert on_disk == sorted(removable["files"])
 
 

@@ -23,7 +23,7 @@ from locus.ingest.indexer import index_folder  # noqa: E402
 from locus.ingest.store import ChromaStore  # noqa: E402
 from locus.policy import Policy, matcher_for_folder  # noqa: E402
 
-from .demo_index import QUERIES, mcp_hits  # noqa: E402
+from .demo_index import QUERIES, listed_paths, mcp_hits  # noqa: E402
 
 
 def _wire(monkeypatch, embedder, store, settings) -> None:
@@ -70,7 +70,7 @@ def test_query_json_honours_k_and_prefix(world, capsys):
     folder = str(world.root / "pricing")
     code, out, _ = run(capsys, "query", "price", "-k", "2", "--prefix", folder, "--json")
     results = json.loads(out)["results"]
-    assert code == 0 and len(results) == 2 and all(r["path"].startswith(folder + "/") for r in results)
+    assert code == 0 and len(results) == 2 and all(r["path"].startswith(folder + os.sep) for r in results)
 
 
 def test_query_json_with_a_prefix_that_holds_nothing_is_an_empty_list_and_exit_0(world, capsys):
@@ -121,7 +121,7 @@ def test_sources_json(world, capsys):
     assert (code, err) == (0, "")
     assert payload["schema"] == "locus.sources.v1" and payload["total"] == payload["indexed_total"] == 21
     text = asyncio.run(srv.locus_list_sources(limit=100))
-    assert payload["paths"] == [line[2:] for line in text.splitlines() if line.startswith("- /")]
+    assert payload["paths"] == listed_paths(text)
 
 
 def test_sources_with_a_prefix_and_a_limit(world, capsys):
@@ -133,7 +133,7 @@ def test_sources_with_a_prefix_and_a_limit(world, capsys):
 
 def test_sources_text_prints_one_path_per_line_and_the_total_on_stderr(world, capsys):
     code, out, err = run(capsys, "sources", "--limit", "3")
-    assert code == 0 and len(out.splitlines()) == 3 and all(line.startswith("/") for line in out.splitlines())
+    assert code == 0 and len(out.splitlines()) == 3 and all(os.path.isabs(line) for line in out.splitlines())
     assert "total: 21 file(s)" in err and "18 more" in err
 
 
@@ -208,7 +208,7 @@ def test_a_file_the_deny_list_excluded_is_not_in_the_index_so_read_refuses_it(tm
     matcher = matcher_for_folder(root, Policy(deny_paths=(str(root / "private"),)), home)
     index_folder(root, embedder, store, settings, log=lambda _m: None, matcher=matcher)
     _wire(monkeypatch, embedder, store, settings)
-    assert {p.rsplit("/", 1)[1] for p in store.list_paths()} == {"plan.md"}
+    assert {os.path.basename(p) for p in store.list_paths()} == {"plan.md"}
     for denied in ("passwords.txt", "private/diary.md"):
         code, out, _ = run(capsys, "read", str(root / denied), "--json")
         assert code == 4 and json.loads(out)["error"]["code"] == "not_indexed" and "hunter2" not in out

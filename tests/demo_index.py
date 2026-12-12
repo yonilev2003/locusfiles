@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 from typing import NamedTuple
@@ -66,3 +67,9 @@ def mcp_hits(text: str) -> list[dict]:
         }
         for m in _HEADER.finditer(text)
     ]
+
+
+def listed_paths(text: str) -> list[str]:
+    """The paths a locus_list_sources answer lists: the `- <absolute path>` bullets, not its other bullets. Absolute in
+    the platform's own form (a leading slash on macOS and Linux, a drive letter on Windows), not only with a slash."""
+    return [line[2:] for line in text.splitlines() if line.startswith("- ") and os.path.isabs(line[2:])]
