@@ -1,7 +1,7 @@
 name: CI
 
 # Pull requests and manual runs get CI; main runs on every merge. A newer push to the same PR
-# cancels the older run. `test` and `gitleaks` always run.
+# cancels the older run. `test`, `test-windows-core` and `gitleaks` always run.
 on:
   push:
     branches: [main]
@@ -36,11 +36,13 @@ jobs:
           LOCUS_EMBEDDER: hash
           LOCUS_DATA_DIR: ${{ runner.temp }}/locus-ci-data
 
-  # Windows is not supported yet (README says so): this job only reports what fails, and never blocks a merge.
-  test-windows:
+  # Windows: every tests/test_*.py file except the ones in .github/windows-known-failing.txt. Those fail on Windows today;
+  # they run, and are reported, in windows-known-failures.yml, which blocks nothing. This job blocks like `test`: it is
+  # the Windows result a merge can rely on. It replaces the old `test-windows` job, which ran every file and was
+  # allowed to fail. A new test file is in this job until it is added to the list. docs/windows-ci.md has the rest.
+  test-windows-core:
     runs-on: windows-latest
     timeout-minutes: 40
-    continue-on-error: true
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -50,10 +52,18 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -e ".[dev]"
-      - run: pytest -q -rs
+      - name: Tests (every file that is not on the known-failing list)
+        shell: bash
         env:
           LOCUS_EMBEDDER: hash
           LOCUS_DATA_DIR: ${{ runner.temp }}\locus-ci-data
+        run: |
+          files=$(printf '%s\n' tests/test_*.py | awk '
+            FILENAME == ARGV[1] { if ($0 !~ /^[[:space:]]*(#|$)/) { sub(/\r$/, ""); skip[$0] = 1 } next }
+            !($0 in skip)
+          ' .github/windows-known-failing.txt -)
+          echo "$files"
+          pytest -q -rs $files
 
   # Committed secrets: scans the patch of every commit reachable from the tested ref, not just the
   # tip (a key deleted in a later commit is still leaked). Merge commits are scanned as their diff
