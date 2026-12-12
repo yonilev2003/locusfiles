@@ -14,6 +14,8 @@ pytest.importorskip("chromadb")
 
 from locus.ingest.store import ChromaStore, _under  # noqa: E402
 
+from .host_paths import native  # noqa: E402
+
 DIM = 8
 N_CHUNKS = 33_500
 FOLDERS = 25
@@ -26,7 +28,7 @@ def _fill(store: ChromaStore, n: int, seed: int = 7) -> dict[str, list[float]]:
     batch: tuple[list, list, list, list] = ([], [], [], [])
     for i in range(n):
         folder = i % FOLDERS
-        path = f"/data/root{folder % 5}/sub{folder}/file{i // 4}.txt"
+        path = native(f"/data/root{folder % 5}/sub{folder}/file{i // 4}.txt")
         vec = [rng.random() for _ in range(DIM)]
         cid = f"{i}"
         vecs[cid] = vec
@@ -52,16 +54,17 @@ def big_store(tmp_path_factory) -> tuple[ChromaStore, dict[str, list[float]]]:
 def test_scoped_query_past_sql_variable_limit(big_store) -> None:
     store, _ = big_store
     assert store.count() > 33_000
-    hits = store.query([0.5] * DIM, k=5, path_prefix="/data/root1/sub1")
+    folder = native("/data/root1/sub1")
+    hits = store.query([0.5] * DIM, k=5, path_prefix=folder)
     assert len(hits) == 5
-    assert all(_under(h.path, "/data/root1/sub1") for h in hits)
+    assert all(_under(h.path, folder) for h in hits)
     assert all(h.path and h.chunk_index in range(4) for h in hits)
 
 
 def test_scoped_query_matches_brute_force(big_store) -> None:
     store, vecs = big_store
     q = [0.3, 0.9, 0.1, 0.5, 0.7, 0.2, 0.8, 0.4]
-    prefix = "/data/root2"
+    prefix = native("/data/root2")
     scoped = store.query(q, k=8, path_prefix=prefix)
     got = store._col.get(include=["metadatas"], limit=5000, offset=0)  # noqa: SLF001 - ids to paths, paged
     paths: dict[str, tuple[str, int]] = {}
@@ -81,11 +84,12 @@ def test_scoped_query_matches_brute_force(big_store) -> None:
 
 def test_scoped_time_window_and_files_modified(big_store) -> None:
     store, _ = big_store
-    hits = store.query([0.5] * DIM, k=3, path_prefix="/data/root3", modified_after=2000.0, modified_before=3000.0)
-    assert hits and all(2000.0 <= (h.mtime or 0) < 3000.0 and _under(h.path, "/data/root3") for h in hits)
-    files = store.files_modified(k=5, path_prefix="/data/root3")
-    assert len(files) == 5 and all(_under(f.path, "/data/root3") for f in files)
-    assert store.count_files_modified(path_prefix="/data/root3") > 5
+    folder = native("/data/root3")
+    hits = store.query([0.5] * DIM, k=3, path_prefix=folder, modified_after=2000.0, modified_before=3000.0)
+    assert hits and all(2000.0 <= (h.mtime or 0) < 3000.0 and _under(h.path, folder) for h in hits)
+    files = store.files_modified(k=5, path_prefix=folder)
+    assert len(files) == 5 and all(_under(f.path, folder) for f in files)
+    assert store.count_files_modified(path_prefix=folder) > 5
 
 
 # -- small stores: the keyed path, the legacy fallback and the old behaviour agree ---------------
@@ -107,7 +111,7 @@ def _legacy_collection(data_dir: Path, n: int) -> None:
             documents=[f"chunk {i}" for i in ids],
             metadatas=[
                 {
-                    "path": f"/data/root{int(i) % 3}/sub{int(i) % 7}/f{int(i) // 5}.txt",
+                    "path": native(f"/data/root{int(i) % 3}/sub{int(i) % 7}/f{int(i) // 5}.txt"),
                     "chunk_index": int(i) % 5,
                     "mtime": 10.0 + int(i),
                 }
@@ -135,6 +139,7 @@ def _reference(store: ChromaStore, q: list[float], k: int, prefix: str | None) -
 
 @pytest.mark.parametrize("prefix", PREFIXES)
 def test_keyed_and_legacy_agree_with_old_behaviour(tmp_path: Path, prefix: str) -> None:
+    prefix = native(prefix)
     _legacy_collection(tmp_path, 600)
     q = [0.2, 0.4, 0.6, 0.8, 0.1, 0.3, 0.5, 0.7]
     store = ChromaStore(tmp_path, "small", "hash")
@@ -165,14 +170,14 @@ def test_new_collection_scope_edge_cases(tmp_path: Path) -> None:
         [str(i) for i in range(len(rows))],
         [[0.1 * (i + 1)] * DIM for i in range(len(rows))],
         ["t"] * len(rows),
-        [{"path": p, "chunk_index": c, "mtime": 1.0} for p, c in rows],
+        [{"path": native(p), "chunk_index": c, "mtime": 1.0} for p, c in rows],
     )
     q = [0.5] * DIM
-    assert {h.path for h in store.query(q, k=10, path_prefix=deep)} == {f"{deep}/x/a.txt"}
-    assert {h.path for h in store.query(q, k=10, path_prefix=f"{deep}/x/a.txt")} == {f"{deep}/x/a.txt"}
-    assert {h.path for h in store.query(q, k=10, path_prefix="/data/notes")} == {"/data/notes/a.txt"}
-    assert {h.path for h in store.query(q, k=10, path_prefix="/data/café")} == {nfd}  # typed composed
-    assert store.query(q, k=10, path_prefix="/nowhere") == []
+    assert {h.path for h in store.query(q, k=10, path_prefix=native(deep))} == {native(f"{deep}/x/a.txt")}
+    assert {h.path for h in store.query(q, k=10, path_prefix=native(f"{deep}/x/a.txt"))} == {native(f"{deep}/x/a.txt")}
+    assert {h.path for h in store.query(q, k=10, path_prefix=native("/data/notes"))} == {native("/data/notes/a.txt")}
+    assert {h.path for h in store.query(q, k=10, path_prefix=native("/data/café"))} == {native(nfd)}  # typed composed
+    assert store.query(q, k=10, path_prefix=native("/nowhere")) == []
 
 
 def test_big_listing_helpers_page(big_store) -> None:
