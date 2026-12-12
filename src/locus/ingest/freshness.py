@@ -210,7 +210,7 @@ def freshen(
     store: VectorStore,
     settings: Settings,
     budget_s: float = DEFAULT_BUDGET_S,
-    clock: Clock = time.monotonic,
+    clock: Clock = time.perf_counter,
 ) -> FreshnessReport:
     """Bring the index of *roots* up to date within *budget_s* seconds (measured on *clock*)."""
     report = FreshnessReport()
@@ -441,7 +441,7 @@ class PendingCounts:
 
 
 def count_pending(
-    store: VectorStore, limit: int = CHECK_LIMIT, budget_s: float = _COUNT_BUDGET_S, clock: Clock = time.monotonic
+    store: VectorStore, limit: int = CHECK_LIMIT, budget_s: float = _COUNT_BUDGET_S, clock: Clock = time.perf_counter
 ) -> PendingCounts | None:
     """Read-only: stat each indexed file (at most *limit*, for at most *budget_s* seconds) against the modified time
     recorded when it was indexed. Never indexes, never walks folders, so files added to a folder since are not in
@@ -560,7 +560,7 @@ def freshen_for_serve(
     store: VectorStore,
     settings: Settings | None,
     env: Mapping[str, str] | None = None,
-    clock: Clock = time.monotonic,
+    clock: Clock = time.perf_counter,
 ) -> str | None:
     """What `locus_search` calls: freshen, and return the note to append (None when there is nothing to say).
     One freshen at a time per collection: a call that finds another running answers at once with BUSY_NOTE, and for one
