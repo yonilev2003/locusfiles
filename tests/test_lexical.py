@@ -24,6 +24,8 @@ from locus.ingest.lexical import (
     rrf_fuse,
 )
 
+from .host_paths import native
+
 
 # -- tokenisation -------------------------------------------------------------------------------------------
 def test_final_letters_are_normalised():
@@ -69,7 +71,7 @@ CHUNKS = {
 def _filled(tmp_path: Path, flavour: str = "heb") -> LexicalIndex:
     ix = LexicalIndex(tmp_path / "c.lexical.sqlite", flavour)
     ids = list(CHUNKS)
-    ix.upsert(ids, [CHUNKS[i][0] for i in ids], [CHUNKS[i][1] for i in ids])
+    ix.upsert(ids, [native(CHUNKS[i][0]) for i in ids], [CHUNKS[i][1] for i in ids])
     return ix
 
 
@@ -114,7 +116,7 @@ def test_special_characters_in_a_query_do_not_break_fts(tmp_path):
 def test_upsert_replaces_instead_of_duplicating(tmp_path):
     ix = _filled(tmp_path)
     n = ix.count()
-    ix.upsert(["doc4:0"], ["/n/sub/doc4.md"], ["Rewritten: gardening and compost"])
+    ix.upsert(["doc4:0"], [native("/n/sub/doc4.md")], ["Rewritten: gardening and compost"])
     assert ix.count() == n
     assert ix.query("budget marketing") == []
     assert ix.query("compost")[0].chunk_id == "doc4:0"
@@ -122,9 +124,9 @@ def test_upsert_replaces_instead_of_duplicating(tmp_path):
 
 def test_delete_path_and_prefix_filter(tmp_path):
     ix = _filled(tmp_path)
-    assert [h.chunk_id for h in ix.query("budget", path_prefix="/n/sub")] == ["doc4:0"]
-    assert ix.query("budget", path_prefix="/n/subx") == []  # a folder boundary, not a string prefix
-    assert ix.delete_path("/n/doc1.md") == 2
+    assert [h.chunk_id for h in ix.query("budget", path_prefix=native("/n/sub"))] == ["doc4:0"]
+    assert ix.query("budget", path_prefix=native("/n/subx")) == []  # a folder boundary, not a string prefix
+    assert ix.delete_path(native("/n/doc1.md")) == 2
     assert ix.query("שולחנות") == [] and ix.count() == 3
 
 
