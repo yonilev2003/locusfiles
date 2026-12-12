@@ -6,6 +6,7 @@ Everything runs over a fake home in tmp_path; nothing reads the real home direct
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -362,6 +363,9 @@ def test_iter_files_denied_root_yields_nothing(home, tmp_path):
     assert out == [] and seen == ["denied_secrets_dir"]
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="POSIX permissions: chmod(0) does not stop a folder being listed on Windows"
+)
 @pytest.mark.skipif(getattr(os, "geteuid", lambda: 1)() == 0, reason="needs a non-root user")
 def test_unreadable_folder_is_counted(home, tmp_path):
     _build_home(home)

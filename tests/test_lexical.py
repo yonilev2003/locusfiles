@@ -155,6 +155,10 @@ def test_bad_flavour_and_mismatched_lengths(tmp_path):
         ix.upsert(["a"], [], ["t"])
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="POSIX file modes: st_mode shows group and other bits on Windows whatever the ACL says",
+)
 def test_the_file_is_private(tmp_path):
     ix = _filled(tmp_path)
     assert (ix.path.stat().st_mode & 0o077) == 0
