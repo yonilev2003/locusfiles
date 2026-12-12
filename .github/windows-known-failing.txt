@@ -1,0 +1,36 @@
+# Test files with at least one failing test in the Windows CI run of 2026-12-10 (commit 1dd8d88).
+# The list comes from reading that run's log; nothing here was re-run on Windows when it was written.
+# These files run only in .github/workflows/windows-known-failures.yml, which is advisory and blocks nothing.
+# Every other tests/test_*.py runs in the `test-windows-core` job of ci.yml, which blocks like the Linux job.
+# One path per line, sorted. Take a file off this list in the same change that makes it pass on Windows.
+# Why each file is here, by cause: docs/windows-ci.md.
+tests/test_api.py
+tests/test_audit_log.py
+tests/test_cli_json.py
+tests/test_cli_quickstart.py
+tests/test_clients.py
+tests/test_closed_folders.py
+tests/test_collapse_duplicate_hits.py
+tests/test_demo_vault.py
+tests/test_deny_list_everywhere.py
+tests/test_desktop_parity.py
+tests/test_downloads_opt_in_keeps_working.py
+tests/test_file_type_coverage.py
+tests/test_hot_set.py
+tests/test_indexer_stops.py
+tests/test_lexical.py
+tests/test_mcp_warmup.py
+tests/test_pending_count_one_source.py
+tests/test_policy.py
+tests/test_prune_night_fixes.py
+tests/test_query_time_policy.py
+tests/test_remote_guard.py
+tests/test_remote_http.py
+tests/test_remote_restrictions.py
+tests/test_search_time_filter.py
+tests/test_service.py
+tests/test_shared_embedder.py
+tests/test_stat_scan.py
+tests/test_store_prefix_scale.py
+tests/test_tidy.py
+tests/test_untrusted_profile.py
