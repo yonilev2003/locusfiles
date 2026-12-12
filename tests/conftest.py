@@ -5,8 +5,28 @@ machine that also has fastembed installed does not send them down the ONNX route
 
 import sys
 import types
+from collections.abc import Iterator
 
 import pytest
+
+
+class _HomeAwareMonkeyPatch(pytest.MonkeyPatch):
+    """`monkeypatch.setenv("HOME", folder)` is how the suite fakes a home, and on Windows it does nothing: `~` and
+    `Path.home()` come from USERPROFILE there (Python ignores HOME since 3.8), so a test that meant a throwaway home got
+    the runner's real one and its `~/Downloads` rule, its `~/.locus` kill switch and its index of the full home. On
+    Windows a fake HOME now sets USERPROFILE to the same folder; on every other platform nothing changes."""
+
+    def setenv(self, name: str, value: str, prepend: str | None = None) -> None:
+        super().setenv(name, value, prepend)
+        if name == "HOME" and sys.platform == "win32":
+            super().setenv("USERPROFILE", value)
+
+
+@pytest.fixture
+def monkeypatch() -> Iterator[pytest.MonkeyPatch]:
+    patch = _HomeAwareMonkeyPatch()
+    yield patch
+    patch.undo()
 
 
 @pytest.fixture(autouse=True)
