@@ -8,6 +8,7 @@ repeated. No index, no embedder: temp folders only.
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -143,6 +144,9 @@ def test_resuming_inside_a_folder_that_has_since_vanished_carries_on_after_it(me
     assert [key for key, _ in tail] == [key for key, _ in full if sub_two in key or zeta in key]
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="POSIX permissions: chmod(0) does not stop a folder being listed on Windows"
+)
 def test_a_folder_the_os_will_not_list_is_reported_and_the_walk_goes_on(messy, tmp_path):
     if getattr(os, "geteuid", lambda: 1)() == 0:
         pytest.skip("root can list anything")
