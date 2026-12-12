@@ -94,7 +94,7 @@ def test_unsupported_breakdown_is_top_n_with_rest_summed_and_leaks_no_names(tmp_
 def test_new_text_formats_are_default_and_parsed(tmp_path, ext):
     assert ext in DEFAULT_EXTENSIONS and ext in TEXT_EXTENSIONS
     path = tmp_path / f"file{ext}"
-    path.write_text("héllo world\nsecond line\n", encoding="utf-8")
+    path.write_text("héllo world\nsecond line\n", encoding="utf-8", newline="\n")  # newline="\n": no CRLF on Windows
     assert parse_file(path) == "héllo world\nsecond line\n"
 
 
