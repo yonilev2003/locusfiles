@@ -88,7 +88,7 @@ def test_non_ascii_text_is_written_as_text_not_as_escapes(tmp_path, monkeypatch,
     store = ChromaStore(settings.data_dir, "hebrew", embedder.name)
     root = tmp_path / "notes"
     root.mkdir()
-    (root / "a.md").write_text("שלום עולם, זו הערה על התמחור של המוצר")
+    (root / "a.md").write_text("שלום עולם, זו הערה על התמחור של המוצר", encoding="utf-8")
     index_folder(root, embedder, store, settings, log=lambda _m: None)
     _wire(monkeypatch, embedder, store, settings)
     code, out, _ = run(capsys, "query", "התמחור", "--json")
