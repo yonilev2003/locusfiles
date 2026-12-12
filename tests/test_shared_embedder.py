@@ -22,6 +22,15 @@ import pytest
 from locus.ingest import shared_embedder as se
 from locus.ingest.embedder import HashEmbedder
 
+# The shared helper is POSIX-only by design (shared_embedder.py: "Windows: no flock and no AF_UNIX helper; the shared
+# helper stays off there"), so a Windows run of these tests would only measure what is deliberately missing.
+needs_helper_process = pytest.mark.skipif(
+    sys.platform == "win32", reason="starts the shared helper: fcntl locks and an AF_UNIX socket, neither on Windows"
+)
+needs_helper_switch = pytest.mark.skipif(
+    sys.platform == "win32", reason="the shared helper switches on only where fcntl exists; it stays off on Windows"
+)
+
 
 @pytest.fixture()
 def sockdir():
@@ -72,6 +81,7 @@ def thread_server(sockdir):
     t.join(5)
 
 
+@needs_helper_process
 def test_vectors_are_identical_to_in_process_ones(thread_server):
     _, path = thread_server
     client = se.SharedEmbedderClient("hash", path, name="hash-256", spawn=False)
@@ -82,6 +92,7 @@ def test_vectors_are_identical_to_in_process_ones(thread_server):
     assert client.name == "hash-256"
 
 
+@needs_helper_process
 def test_a_ping_does_not_keep_the_helper_alive(sockdir):
     path = sockdir / "e.sock"
     server = se.EmbedServer(HashEmbedder(), path, idle_seconds=2)
@@ -97,12 +108,14 @@ def test_a_ping_does_not_keep_the_helper_alive(sockdir):
     assert not t.is_alive(), "pings kept the idle helper in memory"
 
 
+@needs_helper_process
 def test_the_socket_and_lock_are_private(thread_server):
     _, path = thread_server
     assert (path.stat().st_mode & 0o777) == 0o600
     assert (path.with_suffix(".lock").stat().st_mode & 0o777) == 0o600
 
 
+@needs_helper_process
 def test_a_bad_request_does_not_stop_the_helper(thread_server):
     _, path = thread_server
     client = se.SharedEmbedderClient("hash", path, spawn=False)
@@ -119,6 +132,7 @@ def test_a_bad_request_does_not_stop_the_helper(thread_server):
     assert client.embed_query("still alive") == HashEmbedder().embed_query("still alive")
 
 
+@needs_helper_process
 def test_concurrent_clients_get_their_own_answers(thread_server):
     _, path = thread_server
     local = HashEmbedder()
@@ -140,12 +154,14 @@ def test_concurrent_clients_get_their_own_answers(thread_server):
     assert errors == []
 
 
+@needs_helper_process
 def test_a_second_helper_on_the_same_socket_exits_at_once(thread_server):
     _, path = thread_server
     assert se.EmbedServer(HashEmbedder(), path, 60).serve() is False
     assert se.SharedEmbedderClient("hash", path, spawn=False)._ping() is not None  # the first one is untouched
 
 
+@needs_helper_process
 def test_stopping_removes_the_socket(sockdir):
     path = sockdir / "e.sock"
     server = se.EmbedServer(HashEmbedder(), path, idle_seconds=60)
@@ -157,12 +173,14 @@ def test_stopping_removes_the_socket(sockdir):
     assert not path.exists()
 
 
+@needs_helper_process
 def test_no_helper_and_no_permission_to_start_one_is_a_clear_error(sockdir):
     c = se.SharedEmbedderClient("hash", sockdir / "none.sock", spawn=False)
     with pytest.raises(se.SharedEmbedderError, match="starting one is switched off"):
         c.embed_query("x")
 
 
+@needs_helper_process
 def test_the_client_starts_the_helper_shares_it_and_it_exits_when_idle(sockdir):
     path = sockdir / "e.sock"
     a = se.SharedEmbedderClient("hash", path, name="hash-256", idle=3, start_timeout=30)
@@ -187,6 +205,7 @@ def test_the_client_starts_the_helper_shares_it_and_it_exits_when_idle(sockdir):
     assert a._ping()["pid"] != pid
 
 
+@needs_helper_process
 def test_two_clients_starting_at_once_end_up_with_one_helper(sockdir):
     path = sockdir / "e.sock"
     pids: list[int] = []
@@ -202,6 +221,7 @@ def test_two_clients_starting_at_once_end_up_with_one_helper(sockdir):
     assert len(set(pids)) == 1
 
 
+@needs_helper_process
 def test_start_in_background_returns_at_once_and_the_next_request_does_not_start_a_second_helper(sockdir, monkeypatch):
     """The serve warm-up starts the helper first so the model load overlaps with opening the index. The request that
     follows (from another client object in the same process, as in `locus serve`) must wait for THAT helper, not start
@@ -227,6 +247,7 @@ def test_start_in_background_returns_at_once_and_the_next_request_does_not_start
     assert spawned == [str(path)]  # still one
 
 
+@needs_helper_process
 def test_start_in_background_never_raises_and_respects_spawn_off(sockdir, monkeypatch):
     spawned: list[int] = []
     monkeypatch.setattr(se.SharedEmbedderClient, "_spawn", lambda self: spawned.append(1))
@@ -241,6 +262,7 @@ def test_start_in_background_never_raises_and_respects_spawn_off(sockdir, monkey
     se.SharedEmbedderClient("hash", sockdir / "boom.sock").start_in_background()  # swallowed
 
 
+@needs_helper_switch
 def test_start_helper_early_only_for_a_local_embedder_with_the_helper_switched_on(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
@@ -261,6 +283,7 @@ def test_start_helper_early_only_for_a_local_embedder_with_the_helper_switched_o
     assert started == []
 
 
+@needs_helper_switch
 def test_off_by_default_and_the_socket_path_is_short(tmp_path):
     assert se.shared_embedder_enabled({}) is False
     for on in ("1", "true", "YES", "on"):
@@ -271,6 +294,7 @@ def test_off_by_default_and_the_socket_path_is_short(tmp_path):
     assert len(str(p)) < 80 and p.suffix == ".sock"
 
 
+@needs_helper_switch
 def test_get_embedder_uses_the_helper_only_when_asked_and_never_imports_torch(tmp_path):
     code = (
         "import os, sys\n"
@@ -308,6 +332,7 @@ def test_without_the_variable_the_local_embedder_is_unchanged(tmp_path, monkeypa
     assert isinstance(emb.get_embedder(s), Fake) and made == ["m/x"]
 
 
+@needs_helper_switch
 def test_a_marker_file_switches_it_on_and_an_explicit_off_wins(tmp_path):
     assert se.shared_embedder_enabled({}, tmp_path) is False
     (tmp_path / "shared-embedder").write_text("")
@@ -318,6 +343,15 @@ def test_a_marker_file_switches_it_on_and_an_explicit_off_wins(tmp_path):
     assert se.shared_embedder_enabled({}, None) is False
 
 
+def test_without_fcntl_the_helper_stays_off_even_when_asked(tmp_path, monkeypatch):
+    """What a Windows user gets (no fcntl): the variable and the marker file do not switch the helper on."""
+    monkeypatch.setattr(se, "fcntl", None)
+    (tmp_path / "shared-embedder").write_text("")
+    assert se.shared_embedder_enabled({"LOCUS_SHARED_EMBEDDER": "1"}, tmp_path) is False
+    assert se.shared_embedder_enabled({}, tmp_path) is False
+
+
+@needs_helper_process
 def test_a_helper_that_cannot_load_its_model_fails_fast_with_the_log_tail(sockdir):
     c = se.SharedEmbedderClient("hash-fail", sockdir / "e.sock", idle=30, start_timeout=60)
     t = time.monotonic()
@@ -326,6 +360,7 @@ def test_a_helper_that_cannot_load_its_model_fails_fast_with_the_log_tail(sockdi
     assert time.monotonic() - t < 30 and "cannot load the model" in str(e.value)
 
 
+@needs_helper_process
 def test_stats_reports_the_helper_without_starting_it(sockdir, tmp_path, monkeypatch, capsys):
     from locus import cli
 
@@ -349,6 +384,7 @@ def test_stats_reports_the_helper_without_starting_it(sockdir, tmp_path, monkeyp
     assert not list(data.glob("*.sock"))  # `stats` did not start a helper
 
 
+@needs_helper_process
 def test_only_the_helper_that_wins_the_lock_loads_the_model(sockdir):
     """Several clients starting together each spawn a helper. The losers must exit BEFORE loading the model (found on
     the maintainer's Mac: four helpers loaded 1.5 GB each at once)."""
@@ -432,6 +468,7 @@ def test_build_embedder_loads_the_model_on_the_helper_device(monkeypatch):
     assert got["device"] is None
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="os.getuid() and an AF_UNIX helper: POSIX only")
 def test_a_long_data_dir_gets_a_short_private_socket_folder_and_a_working_helper(tmp_path):
     long_dir = tmp_path
     for part in ("a_very_long_folder_name_for_the_locus_data", "and_another_long_level_below_it") * 2:
