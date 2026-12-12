@@ -36,6 +36,8 @@ from locus.policy import (  # noqa: E402
     parse_policy,
 )
 
+from .host_paths import toml_string  # noqa: E402
+
 QUIET = lambda _msg: None  # noqa: E731
 
 FILES = {
@@ -139,7 +141,7 @@ def test_a_parent_entry_or_a_roots_list_does_not_open_it(world, text):
 def test_roots_listed_in_the_policy_file_index_without_downloads(world, capsys):
     home, settings = world
     settings.data_dir.mkdir(parents=True, exist_ok=True)
-    (settings.data_dir / "policy.toml").write_text(f'roots = ["{home}"]\n', encoding="utf-8")
+    (settings.data_dir / "policy.toml").write_text(f"roots = [{toml_string(home)}]\n", encoding="utf-8")
     code, _, _ = run(capsys, "index", "--yes", "--all")
     assert code == 0 and names(settings) == {"plan.md"}
 
