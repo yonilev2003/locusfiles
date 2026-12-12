@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import os
 import sys
 
 import pytest
@@ -12,6 +13,8 @@ import pytest
 from locus import cli, clients
 from locus import mcp_server as srv
 
+# Setup only prints this path, so any absolute one will do; "/usr/local/bin/locus" has no drive, so Windows says no.
+COMMAND = os.path.abspath("/usr/local/bin/locus")
 PROFILE = (
     "When I ask about my own documents, notes, files or projects, search my computer's files with the Locus tools "
     "first, then answer and cite the file paths."
@@ -33,9 +36,7 @@ def test_the_first_line_of_the_search_description_carries_the_cue():
 
 def _setup(*extra: str) -> str:
     out = io.StringIO()
-    args = cli.build_parser().parse_args(
-        ["setup", "--client", "claude-desktop", "--command", "/usr/local/bin/locus", *extra]
-    )
+    args = cli.build_parser().parse_args(["setup", "--client", "claude-desktop", "--command", COMMAND, *extra])
     assert clients.run_client_setup(args, out, io.StringIO()) == 0
     return out.getvalue()
 
@@ -47,7 +48,7 @@ def test_setup_for_claude_desktop_prints_the_line_to_paste_into_the_profile():
 
 def test_the_line_is_not_printed_for_other_clients_or_on_remove():
     out = io.StringIO()
-    args = cli.build_parser().parse_args(["setup", "--client", "cursor", "--command", "/usr/local/bin/locus"])
+    args = cli.build_parser().parse_args(["setup", "--client", "cursor", "--command", COMMAND])
     clients.run_client_setup(args, out, io.StringIO())
     assert PROFILE not in out.getvalue()
     assert PROFILE not in _setup("--remove")
