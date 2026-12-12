@@ -14,6 +14,8 @@ AT_FDCWD = -100
 
 
 def _libc() -> ctypes.CDLL | None:
+    if sys.platform != "darwin" and not sys.platform.startswith("linux"):
+        return None  # the rename below uses libc only on these two; on Windows ctypes.CDLL(None) raises TypeError
     try:
         return ctypes.CDLL(ctypes.util.find_library("c") or None, use_errno=True)
     except OSError:

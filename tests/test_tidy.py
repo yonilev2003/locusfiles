@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import time
+import types
 import unicodedata
 from pathlib import Path
 
@@ -348,6 +349,40 @@ def test_the_link_fallback_is_exclusive_too(root, monkeypatch):
     assert src.read_bytes() == b"S" and dst.read_bytes() == b"D"
     assert fsops.rename_exclusive(str(src), str(root / "new.txt")) == "link+unlink"
     assert not src.exists() and os.lstat(root / "new.txt").st_nlink == 1
+
+
+def _as_windows(monkeypatch):
+    """The platform string of Windows, and a ctypes.CDLL that fails the way it does there (TypeError, not OSError)."""
+
+    def refuse(*args, **kwargs):
+        raise TypeError("argument of type 'NoneType' is not iterable")
+
+    monkeypatch.setattr(fsops, "sys", types.SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(fsops.ctypes, "CDLL", refuse)
+
+
+def test_where_there_is_no_libc_the_lookup_gives_none_and_loads_nothing(monkeypatch):
+    _as_windows(monkeypatch)
+    assert fsops._libc() is None
+
+
+def test_the_rename_uses_the_link_fallback_where_there_is_no_libc(root, monkeypatch):
+    _as_windows(monkeypatch)
+    src, dst = make(root, "s.txt", b"S"), make(root, "d.txt", b"D")
+    with pytest.raises(FileExistsError):
+        fsops.rename_exclusive(str(src), str(dst))
+    assert src.read_bytes() == b"S" and dst.read_bytes() == b"D"
+    assert fsops.rename_exclusive(str(src), str(root / "new.txt")) == "link+unlink"
+    assert not src.exists() and (root / "new.txt").read_bytes() == b"S"
+
+
+def test_a_libc_that_cannot_be_loaded_still_means_none_on_linux_and_macos(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise OSError("no such library")
+
+    monkeypatch.setattr(fsops, "sys", types.SimpleNamespace(platform="linux"))
+    monkeypatch.setattr(fsops.ctypes, "CDLL", refuse)
+    assert fsops._libc() is None
 
 
 def test_a_row_is_skipped_when_its_file_changed_after_the_plan(root, tmp_path):
