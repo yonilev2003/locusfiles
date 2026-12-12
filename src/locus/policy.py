@@ -23,7 +23,7 @@ import unicodedata
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from importlib import resources
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 PROFILES: tuple[str, ...] = ("trusted", "untrusted", "read-only", "excluded")
 DEFAULT_PROFILE = "trusted"
@@ -219,9 +219,17 @@ def _str_list(table: dict, key: str, where: str) -> tuple[str, ...]:
     return tuple(value)
 
 
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
 def _check_path_text(text: str, where: str) -> None:
-    if not (text == "~" or text.startswith(("~/", "/"))):
-        raise PolicyError(f"{where}: {text!r} must start with ~/ or / (relative paths are ambiguous)")
+    if text == "~" or text.startswith(("~/", "/")):
+        return
+    if _is_windows() and (text.startswith("~\\") or PureWindowsPath(text).is_absolute()):
+        return  # C:\Users\me\Notes, C:/Users/me/Notes, \\server\share\Notes and ~\Notes: Windows has no leading "/"
+    where_windows = ", or on Windows C:/Users/me/Notes" if _is_windows() else ""
+    raise PolicyError(f"{where}: {text!r} must start with ~/ or /{where_windows} (relative paths are ambiguous)")
 
 
 def _only_keys(table: dict, allowed: set[str], where: str) -> None:
@@ -234,7 +242,13 @@ def parse_policy(text: str) -> Policy:
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as err:
-        raise PolicyError(f"not valid TOML: {err}") from err
+        hint = ""
+        if "\\" in text:  # a Windows path pasted into a double-quoted string: "\U" and "\n" are escapes, not folders
+            hint = (
+                " A backslash starts an escape inside a double-quoted TOML string. Write a Windows path in single "
+                "quotes, 'C:\\Users\\me\\Notes', or with forward slashes, \"C:/Users/me/Notes\"."
+            )
+        raise PolicyError(f"not valid TOML: {err}.{hint}") from err
     _only_keys(data, {"version", "roots", "folder", "library", "deny", "audit"}, "the policy file")
     if data.get("version", 1) != 1:
         raise PolicyError(f"version {data['version']!r} is not supported (this Locus reads version 1)")
@@ -301,7 +315,7 @@ def _parts(path: Path | str) -> tuple[str, ...]:
 
 
 def _raw(text: str, home: Path) -> Path:
-    return home if text == "~" else home / text[2:] if text.startswith("~/") else Path(text)
+    return home if text == "~" else home / text[2:] if text.startswith(("~/", "~\\")) else Path(text)
 
 
 def _expand(text: str, home: Path) -> tuple[str, ...]:
