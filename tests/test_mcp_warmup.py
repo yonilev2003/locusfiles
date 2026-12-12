@@ -319,6 +319,8 @@ def test_the_helper_starts_before_the_index_opens(env, tmp_path, embedder_kind, 
     first and run while the index opens. Only a local embedder has a helper; `start_helper_early` decides that."""
     from locus.ingest import shared_embedder as se
 
+    if se.fcntl is None and embedder_kind == "local":
+        expected = ["open_index"]  # Windows: no fcntl, no AF_UNIX helper, so no helper to start (by design)
     _index_one_file(tmp_path)
     env.setenv("LOCUS_EMBEDDER", embedder_kind)
     env.setenv("LOCUS_SHARED_EMBEDDER", "1")
