@@ -7,6 +7,8 @@ name: Windows known failures
 # When a file passes, take it off the list in the change that fixes it. docs/windows-ci.md has the whole picture.
 on:
   workflow_dispatch:
+  push:
+    branches: [fix/windows-measure]
   schedule:
     - cron: "41 3 * * *"
 
