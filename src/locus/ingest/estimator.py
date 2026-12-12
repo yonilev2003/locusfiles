@@ -371,6 +371,7 @@ _REASON_LABELS = {  # (one, many)
     "office_lock": ("Office lock file (~$ name)", "Office lock files (~$ name)"),
     "not_regular": ("named pipe, socket or device", "named pipes, sockets or devices"),
     "hard_link": ("file with more than one hard link", "files with more than one hard link"),
+    "online_only": ("file that exists only in the cloud", "files that exist only in the cloud"),
     "symlink": ("symbolic link", "symbolic links"),
     "unreadable": ("unreadable file", "unreadable files"),
 }
