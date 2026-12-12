@@ -23,6 +23,8 @@ from locus.ingest.store import ChromaStore  # noqa: E402
 from locus.policy import Matcher, Policy, matcher_for_folder  # noqa: E402
 from locus.preflight import build_preflight  # noqa: E402
 
+from .host_paths import toml_string  # noqa: E402
+
 QUIET = lambda _msg: None  # noqa: E731
 
 FILES = {
@@ -50,7 +52,7 @@ def _tree(root: Path) -> Path:
 
 def _write_policy(settings: Settings, private: Path) -> None:
     settings.data_dir.mkdir(parents=True, exist_ok=True)
-    (settings.data_dir / "policy.toml").write_text(f'[deny]\npaths = ["{private}"]\n')
+    (settings.data_dir / "policy.toml").write_text(f"[deny]\npaths = [{toml_string(private)}]\n")
 
 
 def _names(store: ChromaStore) -> set[str]:

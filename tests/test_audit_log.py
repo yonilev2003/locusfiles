@@ -28,6 +28,8 @@ from locus.ingest.embedder import HashEmbedder  # noqa: E402
 from locus.ingest.indexer import index_folder  # noqa: E402
 from locus.ingest.store import ChromaStore  # noqa: E402
 
+from .host_paths import toml_string  # noqa: E402
+
 SENTINEL = "ZXQ-sentinel-vermilion-hippopotamus"
 QUERY = "what is the launch plan for quokkas"
 
@@ -112,7 +114,9 @@ def test_the_query_is_recorded_only_when_the_policy_asks_for_it(world):
 
 def test_results_hidden_by_the_folder_rules_are_counted_and_their_paths_are_not_logged(world):
     notes, settings = world
-    (settings.data_dir / "policy.toml").write_text(f'[deny]\npaths = ["{notes / "private"}"]\n', encoding="utf-8")
+    (settings.data_dir / "policy.toml").write_text(
+        f"[deny]\npaths = [{toml_string(notes / 'private')}]\n", encoding="utf-8"
+    )
     asyncio.run(srv.locus_search(query="a diary about quokkas"))
     row = lines(settings)[0]
     assert row["hidden"] == 1 and str(notes / "private") not in raw(settings)
@@ -220,7 +224,9 @@ def test_a_read_of_a_path_that_is_not_indexed_is_logged_as_refused(world):
 
 def test_a_read_closed_by_the_folder_rules_is_logged_as_refused(world):
     notes, settings = world
-    (settings.data_dir / "policy.toml").write_text(f'[deny]\npaths = ["{notes / "private"}"]\n', encoding="utf-8")
+    (settings.data_dir / "policy.toml").write_text(
+        f"[deny]\npaths = [{toml_string(notes / 'private')}]\n", encoding="utf-8"
+    )
     asyncio.run(srv.locus_read_file(path=str(notes / "private" / "diary.md")))
     assert lines(settings)[0]["refused"] == "folder_rules"
 

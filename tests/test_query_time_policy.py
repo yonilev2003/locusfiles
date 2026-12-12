@@ -26,6 +26,8 @@ from locus.ingest.embedder import HashEmbedder  # noqa: E402
 from locus.ingest.indexer import index_folder  # noqa: E402
 from locus.ingest.store import ChromaStore  # noqa: E402
 
+from .host_paths import toml_string  # noqa: E402
+
 QUIET = lambda _msg: None  # noqa: E731
 DIARY = "a private diary entry about zebras and the secret garden"
 PLAN = "the launch plan about zebras and pricing"
@@ -105,7 +107,7 @@ def test_a_rule_added_after_indexing_hides_the_file_everywhere_and_removing_it_b
     before = world.sources()
     assert "total: 3 file(s)" in before and diary in before and diary in world.search("diary")
 
-    world.policy(f'[deny]\npaths = ["{world.notes / "private"}"]\n')  # the rows are still in the index
+    world.policy(f"[deny]\npaths = [{toml_string(world.notes / 'private')}]\n")  # the rows are still in the index
     found = world.search("diary zebras garden")
     assert str(world.notes / "private") not in found and DIARY not in found
     assert "1 result(s) hidden by your folder rules" in found
@@ -138,7 +140,7 @@ def test_a_file_the_deny_list_would_refuse_today_is_hidden_even_if_it_was_indexe
 
 
 def test_files_outside_the_rule_come_back_with_their_path_and_chunk_index(world):
-    world.policy(f'[deny]\npaths = ["{world.notes / "private"}"]\n')
+    world.policy(f"[deny]\npaths = [{toml_string(world.notes / 'private')}]\n")
     found = world.search("launch plan zebras pricing")
     assert f"{world.notes / 'plan.md'}  (chunk 0" in found and PLAN in found
 
@@ -146,7 +148,7 @@ def test_files_outside_the_rule_come_back_with_their_path_and_chunk_index(world)
 def test_the_policy_file_is_noticed_without_a_restart_even_when_rewritten_at_once(world):
     diary = str(world.notes / "private" / "diary.md")
     for _ in range(3):
-        world.policy(f'[deny]\npaths = ["{world.notes / "private"}"]\n')
+        world.policy(f"[deny]\npaths = [{toml_string(world.notes / 'private')}]\n")
         assert diary not in world.sources()
         world.policy("")
         assert diary in world.sources()
@@ -169,14 +171,14 @@ def test_the_most_relevant_rows_hidden_do_not_leave_a_short_page(world):
     for i in range(4):  # and a few plainer ones that stay visible
         (world.notes / "work" / f"v{i}.md").write_text(f"a zebra at the zoo number {i}", encoding="utf-8")
     world.index()
-    world.policy(f'[deny]\npaths = ["{world.notes / "private"}"]\n')
+    world.policy(f"[deny]\npaths = [{toml_string(world.notes / 'private')}]\n")
     found = world.search("zebra zebra zebra zebra zebra", top_k=3)
     assert found.count("\n## ") == 3 and str(world.notes / "private") not in found
     assert "result(s) hidden by your folder rules" in found
 
 
 def test_a_date_window_listing_hides_the_file_and_counts_only_what_it_shows(world):
-    world.policy(f'[deny]\npaths = ["{world.notes / "private"}"]\n')
+    world.policy(f"[deny]\npaths = [{toml_string(world.notes / 'private')}]\n")
     out = asyncio.run(srv.locus_search(modified_after="2000-01-01", top_k=1))
     assert str(world.notes / "private") not in out
     assert "(2 file(s) in the window in all: that is the count)" in out
@@ -186,7 +188,7 @@ def test_100_hidden_files_do_not_change_the_page_size_of_a_listing(world):
     for i in range(100):
         (world.notes / "private" / f"n{i}.md").write_text(f"note {i}", encoding="utf-8")
     world.index()
-    world.policy(f'[deny]\npaths = ["{world.notes / "private"}"]\n')
+    world.policy(f"[deny]\npaths = [{toml_string(world.notes / 'private')}]\n")
     assert "total: 2 file(s)" in world.sources(limit=1000)
 
 
@@ -195,7 +197,7 @@ def test_100_hidden_files_do_not_change_the_page_size_of_a_listing(world):
 
 def test_the_engine_behind_the_api_and_json_commands_applies_the_same_rules(world):
     diary = str(world.notes / "private" / "diary.md")
-    world.policy(f'[deny]\npaths = ["{world.notes / "private"}"]\n')
+    world.policy(f"[deny]\npaths = [{toml_string(world.notes / 'private')}]\n")
     result = world.engine.search("diary zebras garden")
     assert diary not in [h.path for h in result.results] and "hidden by your folder rules" in (result.note or "")
     sources = world.engine.list_sources()
@@ -218,7 +220,7 @@ def test_a_broken_policy_stops_the_engine_with_a_stable_code(world):
 
 def test_the_command_line_applies_the_same_rules(world, capsys):
     diary = str(world.notes / "private" / "diary.md")
-    world.policy(f'[deny]\npaths = ["{world.notes / "private"}"]\n')
+    world.policy(f"[deny]\npaths = [{toml_string(world.notes / 'private')}]\n")
     code, out, _ = run(capsys, "query", "diary zebras garden", "--json")
     assert code == 0 and diary not in out and DIARY not in out
     code, out, _ = run(capsys, "query", "diary zebras garden")  # the older text form
@@ -240,7 +242,7 @@ def test_a_folder_swapped_for_a_link_into_a_hidden_folder_is_refused_even_when_t
     """Both rows are in the index; the link makes one name lead to the other. Hiding the second hides the way to it."""
     (world.notes / "work" / "mirror.md").write_text(DIARY, encoding="utf-8")
     world.index()
-    world.policy(f'[deny]\npaths = ["{world.notes / "private"}"]\n')
+    world.policy(f"[deny]\npaths = [{toml_string(world.notes / 'private')}]\n")
     moved = world.notes / "work-real"
     (world.notes / "work").rename(moved)
     (world.notes / "work").symlink_to(world.notes / "private", target_is_directory=True)
@@ -253,7 +255,7 @@ def test_a_folder_swapped_for_a_link_into_a_hidden_folder_is_refused_even_when_t
 
 def test_a_dot_dot_path_is_not_an_indexed_path(world):
     sneaky = str(world.notes / "work" / ".." / "private" / "diary.md")
-    world.policy(f'[deny]\npaths = ["{world.notes / "private"}"]\n')
+    world.policy(f"[deny]\npaths = [{toml_string(world.notes / 'private')}]\n")
     assert world.read(sneaky).startswith("Error:") and DIARY not in world.read(sneaky)
     assert DIARY not in world.search("diary", path_prefix=str(world.notes / "work" / ".." / "private"))
 
@@ -264,9 +266,10 @@ def test_a_different_case_or_unicode_spelling_of_a_hidden_path_is_hidden_too(wor
     (nested / "cv.md").write_text("curriculum vitae of the zebra keeper", encoding="utf-8")
     world.index()
     decomposed = unicodedata.normalize("NFD", str(nested))
-    world.policy(f'[deny]\npaths = ["{decomposed}"]\n')  # written decomposed, indexed as the file system spelled it
+    # written decomposed, indexed as the file system spelled it
+    world.policy(f"[deny]\npaths = [{toml_string(decomposed)}]\n")
     assert "of the zebra keeper" not in world.search("curriculum vitae zebra keeper")
-    world.policy(f'[deny]\npaths = ["{str(world.notes / "PRIVATE")}"]\n')  # a different case
+    world.policy(f"[deny]\npaths = [{toml_string(str(world.notes / 'PRIVATE'))}]\n")  # a different case
     assert DIARY not in world.search("diary zebras garden") and "diary.md" not in world.sources()
 
 
@@ -283,7 +286,7 @@ def test_the_matcher_cost_is_small_enough_to_check_a_thousand_paths_in_a_listing
             for p in paths
         ],
     )
-    w.policy(f'[deny]\npaths = ["{w.notes / "private"}"]\n')
+    w.policy(f"[deny]\npaths = [{toml_string(w.notes / 'private')}]\n")
     started = time.perf_counter()
     out = w.sources(limit=1000)
     first = time.perf_counter() - started
