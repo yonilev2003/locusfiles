@@ -10,6 +10,7 @@ import asyncio
 import json
 import os
 import re
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -20,6 +21,10 @@ from locus import mcp_server as srv
 pytest.importorskip("chromadb")
 
 JERUSALEM = timezone(timedelta(hours=3))  # 2026-10-22/23: IDT, before DST ends on 2026-10-25
+# The `jerusalem` fixture switches the process time zone with time.tzset(), which Windows does not have.
+needs_tzset = pytest.mark.skipif(
+    sys.platform == "win32", reason="needs time.tzset() to switch the process time zone; Windows has none"
+)
 
 
 @pytest.fixture(autouse=True)
@@ -98,6 +103,7 @@ def _freeze_now(monkeypatch, iso="2026-10-23T09:30:00+03:00"):
     monkeypatch.setattr(srv, "_local_now", lambda: fixed)
 
 
+@needs_tzset
 def test_inclusive_after_and_exclusive_before_on_the_exact_edges(tmp_path, jerusalem):
     _index(tmp_path)
     out = _search(query="alpha pricing", modified_after="2026-10-22", modified_before="2026-10-23", top_k=10)
@@ -108,6 +114,7 @@ def test_inclusive_after_and_exclusive_before_on_the_exact_edges(tmp_path, jerus
     assert _paths(only_before) == ["day_before.md"]
 
 
+@needs_tzset
 def test_a_naive_time_is_the_users_local_timezone_and_an_offset_wins(tmp_path, jerusalem, monkeypatch):
     _index(tmp_path)
     naive = _search(query="alpha pricing", modified_after="2026-10-22", modified_before="2026-10-23", top_k=10)
@@ -133,6 +140,7 @@ def test_a_naive_time_is_the_users_local_timezone_and_an_offset_wins(tmp_path, j
     assert sorted(_paths(still_explicit)) == sorted(_paths(naive))  # an explicit offset ignores TZ
 
 
+@needs_tzset
 def test_the_query_is_optional_with_a_date_filter_and_lists_newest_first(tmp_path, jerusalem):
     _index(tmp_path)
     out = _search(modified_after="2026-10-21", modified_before="2026-10-23")
@@ -142,12 +150,14 @@ def test_the_query_is_optional_with_a_date_filter_and_lists_newest_first(tmp_pat
     assert "Sources:" in out and "chunk 0" in out  # constraint 2: path + chunk_index on every hit
 
 
+@needs_tzset
 def test_no_query_and_no_filter_is_an_error_not_a_listing(tmp_path, jerusalem):
     _index(tmp_path)
     out = _search()
     assert out.startswith("Error:") and "modified_after" in out
 
 
+@needs_tzset
 def test_order_modified_desc_with_a_query_sorts_by_time_and_relevance_does_not(tmp_path, jerusalem):
     _index(tmp_path)
     by_time = _search(query="alpha pricing", order="modified_desc", top_k=10)
@@ -156,6 +166,7 @@ def test_order_modified_desc_with_a_query_sorts_by_time_and_relevance_does_not(t
     assert _paths(by_relevance)[0] == "late_evening.md"  # the exact phrase ranks first, whatever its age
 
 
+@needs_tzset
 def test_the_result_starts_with_today_and_the_filters_applied(tmp_path, jerusalem, monkeypatch):
     root = _index(tmp_path)
     _freeze_now(monkeypatch)
@@ -172,6 +183,7 @@ def test_the_result_starts_with_today_and_the_filters_applied(tmp_path, jerusale
     assert "Filters applied" not in plain  # no filter, no filter line
 
 
+@needs_tzset
 def test_each_hit_shows_its_modified_time_in_local_time(tmp_path, jerusalem):
     _index(tmp_path)
     out = _search(query="alpha pricing decision meeting", top_k=10)
@@ -179,6 +191,7 @@ def test_each_hit_shows_its_modified_time_in_local_time(tmp_path, jerusalem):
     assert "modified_at 2026-10-21T12:00:00+03:00" in out
 
 
+@needs_tzset
 def test_an_empty_window_states_the_date_range_the_index_covers(tmp_path, jerusalem, monkeypatch):
     _index(tmp_path)
     _freeze_now(monkeypatch)
@@ -191,6 +204,7 @@ def test_an_empty_window_states_the_date_range_the_index_covers(tmp_path, jerusa
     assert "between 2026-10-21T12:00:00+03:00 and 2026-10-23T00:00:00+03:00" in no_query
 
 
+@needs_tzset
 def test_an_empty_window_with_a_path_prefix_reads_only_that_folder(tmp_path, jerusalem):
     root = _index(tmp_path, {**FILES, "elsewhere/other.md": ("2020-01-01T00:00:00+03:00", "alpha pricing other")})
     out = _search(query="alpha pricing", path_prefix=str(root / "elsewhere"), modified_after="2021-01-01")
@@ -198,6 +212,7 @@ def test_an_empty_window_with_a_path_prefix_reads_only_that_folder(tmp_path, jer
     assert f"between {only} and {only}" in out and "1 indexed file(s)" in out
 
 
+@needs_tzset
 def test_bad_times_are_errors_the_model_can_read(tmp_path, jerusalem):
     _index(tmp_path)
     bad = _search(query="alpha", modified_after="yesterday")
@@ -209,6 +224,7 @@ def test_bad_times_are_errors_the_model_can_read(tmp_path, jerusalem):
     assert _search(query="alpha", modified_before="  ").startswith("Error: modified_before is empty")
 
 
+@needs_tzset
 def test_a_chunk_without_a_recorded_time_never_passes_a_date_filter(tmp_path, jerusalem):
     from locus.ingest.embedder import HashEmbedder
     from locus.ingest.store import ChromaStore
@@ -232,6 +248,7 @@ def test_a_chunk_without_a_recorded_time_never_passes_a_date_filter(tmp_path, je
     assert len(store.query(vec, k=5)) == 2  # no filter: the legacy chunk is still searchable
 
 
+@needs_tzset
 def test_the_date_filter_combines_with_path_prefix(tmp_path, jerusalem):
     root = _index(tmp_path, {**FILES, "sub/inside.md": ("2026-10-22T10:00:00+03:00", "alpha pricing inside")})
     out = _search(query="alpha pricing", path_prefix=str(root / "sub"), modified_after="2026-10-22", top_k=10)
