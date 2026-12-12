@@ -1,7 +1,9 @@
 """`locus setup --client NAME | --list`: print or write the MCP entry for an AI app (clients.py).
 
 Offline and confined to a temporary home: every test points HOME, Path.home() and the OS-specific variables at a folder
-under tmp_path, so no real client config is ever read or written. The platform is mocked where a test needs another OS.
+under tmp_path, so no real client config is ever read or written. The platform is mocked where a test needs another OS:
+macOS by default; a test that hands setup a real path of this computer as --command (the `exe` fixture) runs as the OS
+it is on, because setup rightly refuses a Windows path as a macOS command.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ import os
 import re
 import stat
 import subprocess
+import sys
 import tomllib
 from datetime import datetime
 from pathlib import Path
@@ -21,9 +24,13 @@ import pytest
 from locus import cli, clients, config
 from locus.config import get_settings
 
+from .host_paths import toml_string
+
 JSON_CLIENTS = ["claude-desktop", "cursor", "copilot", "gemini-cli"]
 FILE_CLIENTS = [*JSON_CLIENTS, "codex"]
 NO_FILE_CLIENTS = ["claude-code", "windsurf", "lm-studio", "agents-md"]
+# the platform of a test that passes a real path of this computer as --command
+HOST_OS = "windows" if sys.platform == "win32" else "macos"
 
 
 class _Tty(io.StringIO):
@@ -56,8 +63,16 @@ def home(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def exe(tmp_path):
-    path = tmp_path / "bin" / "locus"
+def host_os(monkeypatch):
+    """Setup sees the OS this computer runs: Windows on Windows, macOS elsewhere (as the `home` fixture pins it)."""
+    monkeypatch.setattr(clients, "current_os", lambda: HOST_OS)
+    return HOST_OS
+
+
+@pytest.fixture
+def exe(tmp_path, host_os):
+    """A real file to pass as --command. Named locus.exe on Windows, where `shutil.which("locus")` needs the suffix."""
+    path = tmp_path / "bin" / ("locus.exe" if host_os == "windows" else "locus")
     path.parent.mkdir()
     path.write_text("#!/bin/sh\n")
     path.chmod(0o755)
@@ -75,8 +90,13 @@ def run(capsys):
     return go
 
 
-def config_path(name: str, home: Path, os_name: str = "macos") -> Path:
-    return Path(clients.resolve_path(clients.BY_NAME[name], os_name, os.environ, str(home)))
+def config_path(name: str, home: Path, os_name: str | None = None) -> Path:
+    return Path(clients.resolve_path(clients.BY_NAME[name], os_name or clients.current_os(), os.environ, str(home)))
+
+
+def printed(path: str) -> str:
+    """*path* as the printed JSON and TOML snippets spell it: a Windows path has its backslashes doubled."""
+    return path.replace("\\", "\\\\")
 
 
 def write_json(path: Path, data: object, indent: object = 2) -> bytes:
@@ -236,7 +256,7 @@ def test_print_is_the_default_and_writes_nothing(run, home, exe, name, flags):
     code, out, _ = run("--client", name, "--command", exe, *flags)
     path = config_path(name, home)
     assert code == 0
-    assert str(path) in out and exe in out and "serve" in out and "Nothing was written" in out
+    assert str(path) in out and printed(exe) in out and "serve" in out and "Nothing was written" in out
     assert tree(home) == []
 
 
@@ -270,12 +290,13 @@ def test_claude_code_prints_the_command_and_never_runs_anything(run, exe, monkey
     assert code == 0 and "claude mcp remove locus --scope user" in out
 
 
-def test_claude_code_command_quotes_a_path_with_spaces(run, tmp_path):
+def test_claude_code_command_quotes_a_path_with_spaces(run, tmp_path, host_os):
     spaced = tmp_path / "my bin" / "locus"
     spaced.parent.mkdir()
     spaced.write_text("")
     _, out, _ = run("--client", "claude-code", "--command", str(spaced))
-    assert f"-- '{spaced}' serve" in out
+    quote = '"' if host_os == "windows" else "'"  # the line is pasted into cmd.exe or PowerShell, or into a POSIX shell
+    assert f"-- {quote}{spaced}{quote} serve" in out
 
 
 def test_agents_md_prints_the_documented_command_and_the_version_line(run):
@@ -352,7 +373,8 @@ def test_write_creates_a_missing_file_after_yes(run, home, exe, name):
     code, out, _ = run("--client", name, "--write", "--yes", "--command", exe)
     assert code == 0 and "Wrote" in out
     assert json.loads(path.read_text()) == {"mcpServers": {"locus": {"command": exe, "args": ["serve"]}}}
-    assert stat.S_IMODE(path.stat().st_mode) == 0o644
+    if sys.platform != "win32":  # NTFS has no permission bits to compare: st_mode is 0o666, or 0o444 for read-only
+        assert stat.S_IMODE(path.stat().st_mode) == 0o644
     assert backups(path) == []
     assert [p.name for p in path.parent.iterdir()] == [path.name]  # no stray temporary file
 
@@ -466,7 +488,7 @@ def test_unparseable_json_is_refused_and_the_snippet_is_printed(run, home, exe, 
     code, out, err = run("--client", name, "--write", "--yes", "--command", exe)
     assert code == 2 and "Nothing was written" in err
     assert path.read_text() == bad and backups(path) == []
-    assert '"mcpServers"' in out and exe in out  # the manual snippet
+    assert '"mcpServers"' in out and printed(exe) in out  # the manual snippet
 
 
 def test_invalid_toml_is_refused(run, home, exe):
@@ -507,6 +529,7 @@ def test_a_byte_order_mark_and_windows_line_endings_survive(run, home, exe):
     assert json.loads(raw.decode("utf-8-sig"))["mcpServers"]["a"] == {"command": "x"}
 
 
+@pytest.mark.skipif(os.name == "nt", reason="creating a symlink needs a privilege on Windows")
 def test_a_symlinked_config_is_written_through(run, home, exe, tmp_path):
     real = tmp_path / "dotfiles" / "mcp.json"
     write_json(real, {"mcpServers": OTHER_SERVERS})
@@ -544,7 +567,7 @@ def test_toml_append_keeps_the_rest_of_the_file_as_it_was(run, home, exe):
     text = path.read_text()
     assert code == 0
     assert text.startswith(CODEX_BEFORE)  # everything before is untouched, comments and spacing included
-    assert text[len(CODEX_BEFORE) :] == f'\n[mcp_servers.locus]\ncommand = "{exe}"\nargs = ["serve"]\n'
+    assert text[len(CODEX_BEFORE) :] == f'\n[mcp_servers.locus]\ncommand = {toml_string(exe)}\nargs = ["serve"]\n'
     assert tomllib.loads(text)["mcp_servers"]["locus"] == {"command": exe, "args": ["serve"]}
     assert tomllib.loads(text)["mcp_servers"]["other"] == tomllib.loads(CODEX_BEFORE)["mcp_servers"]["other"]
     [backup] = backups(path)
@@ -555,7 +578,7 @@ def test_toml_append_keeps_the_rest_of_the_file_as_it_was(run, home, exe):
 def test_toml_creates_a_missing_file(run, home, exe):
     path = config_path("codex", home)
     code, _, _ = run("--client", "codex", "--write", "--yes", "--command", exe)
-    assert code == 0 and path.read_text() == f'[mcp_servers.locus]\ncommand = "{exe}"\nargs = ["serve"]\n'
+    assert code == 0 and path.read_text() == f'[mcp_servers.locus]\ncommand = {toml_string(exe)}\nargs = ["serve"]\n'
 
 
 def test_toml_replace_keeps_position_neighbours_and_comments(run, home, exe):
@@ -703,7 +726,8 @@ def test_env_value_is_read_at_write_time_and_never_printed(run, home, exe, monke
     code, out, err = run("--client", "cursor", "--write", "--yes", "--command", exe, "--env", "LOCUS_TEST_VALUE")
     assert code == 0 and "s3cret-value-123" not in out + err
     assert json.loads(path.read_text())["mcpServers"]["locus"]["env"] == {"LOCUS_TEST_VALUE": "s3cret-value-123"}
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    if sys.platform != "win32":  # no permission bits on NTFS, see test_write_creates_a_missing_file_after_yes
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
     code, out, _ = run("--client", "cursor", "--write", "--yes", "--command", exe, "--env", "LOCUS_TEST_VALUE")
     assert code == 0 and "nothing changed" in out
 
@@ -778,6 +802,7 @@ def test_client_names_are_case_insensitive(run, exe):
     assert run("--client", "Cursor", "--command", exe)[0] == 0
 
 
+@pytest.mark.usefixtures("host_os")
 def test_command_must_be_absolute_and_exist_to_be_written(run, home, tmp_path):
     code, _, err = run("--client", "cursor", "--command", "locus")
     assert code == 2 and "absolute" in err
@@ -793,10 +818,13 @@ def test_without_a_found_command_write_asks_for_one(run, home, monkeypatch):
     assert code == 2 and "--command PATH" in err and tree(home) == []
 
 
-def test_the_command_is_found_on_the_path(run, exe, monkeypatch):
+def test_the_command_is_found_on_the_path(run, exe, host_os, monkeypatch):
     monkeypatch.setenv("PATH", str(Path(exe).parent))
     _, out, _ = run("--client", "cursor")
-    assert f'"command": "{exe}"' in out
+    shown = f'"command": "{printed(exe)}"'
+    if host_os == "windows":  # which() builds the name from PATHEXT: the file locus.exe comes back as locus.EXE
+        shown, out = shown.lower(), out.lower()
+    assert shown in out
 
 
 def test_modes_are_exclusive(run, capsys):
