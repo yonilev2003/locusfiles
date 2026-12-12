@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -42,6 +43,9 @@ def _two_folders(tmp_path: Path):
     return settings, embedder, store, root
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="POSIX permissions: chmod(0) does not make a folder unreadable on Windows"
+)
 @pytest.mark.skipif(getattr(os, "geteuid", lambda: 1)() == 0, reason="root can read a mode-0 folder")
 def test_prune_skips_only_the_unreadable_subtree_and_says_so(tmp_path):
     settings, embedder, store, root = _two_folders(tmp_path)
