@@ -200,6 +200,25 @@ def test_the_audit_line_has_counts_and_paths_and_the_file_is_private(tmp_path):
         assert stat.S_IMODE(target.parent.stat().st_mode) == 0o700
 
 
+def test_the_audit_line_is_written_where_os_fchmod_does_not_exist(tmp_path, monkeypatch):
+    """Windows before Python 3.13 has no os.fchmod: the line must still be written, and the call must not raise."""
+    monkeypatch.delattr(os, "fchmod", raising=False)
+    log = rg.AuditLog(tmp_path, wall_clock=lambda: 1_700_000_000)
+    log.write(http="POST", method="tools/call", tool="locus_search", status=200, results=1, bytes_returned=5,
+              paths=["/a.md"])  # fmt: skip
+    (target,) = (tmp_path / "audit").glob("remote-*.jsonl")
+    assert json.loads(target.read_text())["tool"] == "locus_search"
+
+
+def test_the_audit_file_mode_is_still_set_where_os_fchmod_exists(tmp_path, monkeypatch):
+    """The guard skips the call only when the function is missing; elsewhere an older, wider file is tightened."""
+    calls: list[int] = []
+    monkeypatch.setattr(os, "fchmod", lambda fd, mode: calls.append(mode), raising=False)
+    log = rg.AuditLog(tmp_path, wall_clock=lambda: 1_700_000_000)
+    log.write(http="GET", method=None, tool=None, status=401, results=None, bytes_returned=0, paths=[])
+    assert calls == [0o600]
+
+
 def test_a_long_path_list_is_cut_and_counted(tmp_path):
     log = rg.AuditLog(tmp_path)
     log.write(http="POST", method="tools/call", tool="locus_list_sources", status=200, results=500,

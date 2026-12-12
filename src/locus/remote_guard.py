@@ -469,7 +469,9 @@ class AuditLog:
                 target = self.dir / f"remote-{now:%Y-%m-%d}.jsonl"
                 fd = os.open(target, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
                 try:
-                    os.fchmod(fd, 0o600)
+                    fchmod = getattr(os, "fchmod", None)  # absent on Windows before Python 3.13
+                    if fchmod is not None:
+                        fchmod(fd, 0o600)
                     os.write(fd, data)
                 finally:
                     os.close(fd)
