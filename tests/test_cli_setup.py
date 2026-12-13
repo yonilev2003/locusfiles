@@ -163,6 +163,28 @@ def test_managed_creates_an_owner_only_env_with_the_embedder_and_key(_isolated, 
     assert req.get_header("Authorization") == f"Bearer {KEY}"
 
 
+@pytest.mark.parametrize("host", ["locusfiles.com", "locusfiles.tech"])
+def test_the_key_check_goes_to_whichever_locus_domain_the_api_base_names(_isolated, monkeypatch, host):
+    """locusfiles.tech is an accepted equivalent of the default locusfiles.com: with LOCUS_API_BASE on either domain,
+    the key check (and every other hosted URL) goes there, and nowhere else."""
+    os.environ["LOCUS_API_BASE"] = f"https://{host}"
+    account = _fake_account(monkeypatch, payload={**PLAN, "canonical_url": f"https://{host}"})
+    _key_prompt(monkeypatch)
+
+    assert _run("--managed") == 0
+    assert [req.full_url for req in account.requests] == [f"https://{host}/api/support/account-status"]
+
+
+@pytest.mark.parametrize("host", ["locusfiles.com", "locusfiles.tech"])
+def test_account_status_links_to_the_canonical_url_the_server_names(_isolated, monkeypatch, host):
+    from locus import mcp_server
+
+    os.environ["LOCUS_API_KEY"] = KEY
+    _fake_account(monkeypatch, payload={**PLAN, "status": "past_due", "canonical_url": f"https://{host}"})
+    text = mcp_server._account_status_text()
+    assert f"reactivate at https://{host}/account/billing" in text
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes")
 def test_managed_updates_an_existing_env_in_place_and_tightens_its_mode(_isolated, monkeypatch):
     env = _isolated / ".env"

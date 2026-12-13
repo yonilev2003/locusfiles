@@ -61,6 +61,34 @@ def test_an_unsafe_api_base_is_refused(raw):
         normalize_api_base(raw)
 
 
+def test_the_default_api_base_is_locusfiles_com():
+    assert DEFAULT_API_BASE == "https://locusfiles.com"
+    assert config.MARKETING_URL == "https://locusfiles.tech"
+
+
+@pytest.mark.parametrize("host", ["locusfiles.com", "locusfiles.tech"])
+def test_either_locus_domain_is_an_accepted_api_base(host, monkeypatch):
+    """locusfiles.com and locusfiles.tech serve the same site: either one, set as LOCUS_API_BASE, moves every hosted
+    URL the engine derives to that domain. Plain http to either is refused like any other non-loopback host."""
+    base = f"https://{host}"
+    assert normalize_api_base(base) == base
+    assert normalize_api_base(base + "/") == base
+    with pytest.raises(RuntimeError, match="must use https"):
+        normalize_api_base(f"http://{host}")
+    monkeypatch.setenv("LOCUS_API_BASE", base)
+    settings = get_settings()
+    assert settings.api_base == base and settings.api_base_error is None
+    derived = [
+        settings.managed_relay_url,
+        settings.mcp_relay_token_url,
+        settings.support_account_status_url,
+        settings.mcp_relay_url,
+        settings.billing_url,
+    ]
+    assert all(url.startswith(base + "/") for url in derived), derived
+    assert settings.support_account_status_url == f"{base}/api/support/account-status"
+
+
 def test_api_url_joins_without_doubling_the_slash():
     assert api_url("https://example.com", "/api/x") == "https://example.com/api/x"
     assert api_url("https://example.com/p", "/api/x") == "https://example.com/p/api/x"
@@ -85,7 +113,7 @@ def test_the_defaults_are_the_local_ones(tmp_path, monkeypatch):
 def test_hosted_addresses_live_in_config_only():
     """OPS-007: no other module may hard-code where Locus's hosted API lives. Prose may name the site; code must not
     build a URL from it."""
-    url = re.compile(r"""https?://[^\s"']*(locusfiles\.com|vercel\.app|supabase\.co)""")
+    url = re.compile(r"""https?://[^\s"']*(locusfiles\.(?:com|tech)|vercel\.app|supabase\.co)""")
     offenders = [
         str(path.relative_to(SRC))
         for path in SRC.rglob("*.py")

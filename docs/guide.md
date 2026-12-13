@@ -662,7 +662,7 @@ each would send or write if you do.
   index, and each search query goes the same way, under your own account. `locus index` shows what would be sent
   and where, and asks first.
 - **Managed embeddings (`LOCUS_EMBEDDER=managed`; off unless `LOCUS_ENABLE_HOSTED=1`; needs a Locus account key).** Chunk text and search queries go
-  to Locus's hosted relay (`locusfiles.com` unless `LOCUS_API_BASE` says otherwise), which passes them to Voyage
+  to Locus's hosted relay (`locusfiles.com` unless `LOCUS_API_BASE` says otherwise, for example `locusfiles.tech`), which passes them to Voyage
   AI to be embedded. Each request carries your account key and the Locus version. Locus says the relay does not
   store the text and keeps only usage counts; that is how the hosted server behaves, and its code is not in this
   repository, so you cannot check it here.
@@ -827,6 +827,14 @@ Yes, from version 0.2.1 (Apache-2.0). Versions published before 0.2.1 keep the l
 ### Does it work on Windows or Linux?
 It was tested on one Mac. The install-to-answer journey (17 checks) also passed on GitHub's Ubuntu runner (x86_64, one run on
 2026-11-18) and in a Debian arm64 container. Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. A nightly CI journey test and a smoke test on pushes to main pass on windows-latest. In CI on 2026-12-12 (one run each of the two Windows test jobs, on a measurement branch with the same Windows changes as 0.2.3), 2,028 of the repository's tests passed on windows-latest and none failed; 296 did not run there (79 skipped one by one, mostly POSIX-only features and symlinks that need a privilege, and one time-zone test file of 217 tests skipped as a whole). Details: [windows-ci.md](windows-ci.md). Other assistants were not tested on Windows, and Windows is not verified beyond these runs.
+
+### locusfiles.com or locusfiles.tech?
+Both domains serve the same Locus website (on 2026-12-13 `/api/health` on each answered with the same deployment).
+`https://locusfiles.com` is the engine's default address for Locus's hosted services, which are off unless you switch
+them on (`LOCUS_ENABLE_HOSTED=1`); the links Locus prints for people (install, connect) go to `https://locusfiles.tech`.
+To send the hosted calls to the other domain, set `LOCUS_API_BASE=https://locusfiles.tech` (or `LOCUS_SITE_URL`, which
+also changes the site address the help articles print); the engine accepts either domain, and any other https address, and refuses plain
+http except to localhost. Nothing in the engine falls back from one domain to the other by itself.
 
 ### Does it work with Hebrew and other languages?
 The default on-device model, `intfloat/multilingual-e5-small`, covers about 100 languages. See [Install](#install) for

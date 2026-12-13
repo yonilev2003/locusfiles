@@ -106,6 +106,13 @@ def _normalize_ext(raw: str) -> str:
 # /api/* indefinitely: every engine installed before 0.1.1 keeps calling it (lib/canonical-host.ts
 # never redirects /api/*). Change this and lib/site.ts's fallback together
 # (no test in this repository compares them; the hosted modes are off in 0.2.0).
+#
+# Two domains: https://locusfiles.com (this default, the API base) and https://locusfiles.tech (MARKETING_URL below).
+# The engine has no allow-list of Locus hosts: LOCUS_SITE_URL and LOCUS_API_BASE accept any https base, so
+# LOCUS_API_BASE=https://locusfiles.tech moves every hosted call to .tech with no code change (tests/test_site_url.py
+# and tests/test_config.py check both domains). Making .tech the default means changing _DEFAULT_SITE_URL here, the
+# tests that pin it (test_site_url.py, test_cli_setup.py) and the docs, and keeping .com serving /api/* for engines
+# already installed, as with the vercel.app alias above.
 SITE_URL_ENV = "LOCUS_SITE_URL"
 _DEFAULT_SITE_URL = "https://locusfiles.com"
 

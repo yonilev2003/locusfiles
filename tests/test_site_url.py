@@ -14,6 +14,11 @@ from locus import config, support
         (None, "https://locusfiles.com"),
         ("", "https://locusfiles.com"),
         ("https://example.org/", "https://example.org"),
+        # the two Locus domains are equivalent overrides; .com stays the default
+        ("https://locusfiles.com", "https://locusfiles.com"),
+        ("https://locusfiles.tech", "https://locusfiles.tech"),
+        ("https://locusfiles.tech/", "https://locusfiles.tech"),
+        ("http://locusfiles.tech", "https://locusfiles.com"),
         ("http://localhost:3000", "http://localhost:3000"),
         ("http://example.org", "https://locusfiles.com"),
         ("not a url", "https://locusfiles.com"),
