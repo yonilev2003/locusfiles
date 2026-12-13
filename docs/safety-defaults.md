@@ -5,10 +5,10 @@ over the network and what it hands to an AI assistant. For each one it says what
 is set in the code, how you change it, and what it does not cover.
 
 It was written from the source in this repository on 2026-12-09, for 0.2.1, and brought up to date for 0.2.3 on
-2026-12-13: the two Windows-related defaults below (cloud-only files, directory junctions) were added, and every
-file:line citation was carried over to the 0.2.3 source by a line-by-line comparison of each cited file with the
-0.2.1 revision. It is our own reading of the code, not an independent audit. Line numbers can move again; the constant
-or function named next to each one is the thing to search for.
+2026-12-13: two new defaults below (cloud-only files are skipped, Windows directory junctions are not followed) were
+added, and every file:line citation was carried over to the 0.2.3 source by a line-by-line comparison of each cited file
+with the 0.2.1 revision. It is our own reading of the code, not an independent audit. Line numbers can move again; the
+constant or function named next to each one is the thing to search for.
 
 Other pages say more about parts of this:
 
@@ -216,8 +216,8 @@ and so is what follows from it. Even with every default left on, each entry belo
   (`src/locus/ingest/scan.py:151`).
 - **Change:** no setting.
 - **Does not cover:** a real junction on a Windows machine has not been tried with this check: the tests make
-  `is_junction` answer True for one folder (`tests/test_junction_not_followed.py`). Other kinds of Windows reparse points are
-  not checked by this rule.
+  `is_junction` answer True for one folder (`tests/test_junction_not_followed.py`). Other kinds of Windows reparse
+  points are not checked by this rule.
 
 ### Files with more than one hard link are skipped
 

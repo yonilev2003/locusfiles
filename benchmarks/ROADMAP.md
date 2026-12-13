@@ -34,12 +34,12 @@ the AI scorers, and will publish how often the two agree. Agreement between huma
 ## Independent reproduction
 
 People outside the project will be invited to rerun a benchmark from its published folder, and their results will be
-linked here whatever they find. Independent reproduction is not yet done for any published benchmark.
+linked here whatever they find. Whether an outside rerun gives the same scores is not yet measured.
 
 ## Retrieval-only ablations
 
 Separately from end-to-end answers, future measurements will change one part of search at a time (chunk size, the
-embedding model, the number of results returned, keyword search alongside embeddings) and will report how retrieval
-alone changes on a fixed set of files and questions. The effect of each setting on Locus's own chunked retrieval is
-not yet measured beyond the multilingual benchmark's comparison of models and a keyword baseline on whole public
-passages.
+embedding model, the number of results returned, a keyword (BM25) baseline next to the embeddings) and will report how
+retrieval alone changes on a fixed set of files and questions. The effect of each setting on Locus's own chunked
+retrieval is not yet measured beyond the multilingual benchmark's comparison of models and a keyword baseline on whole
+public passages.
