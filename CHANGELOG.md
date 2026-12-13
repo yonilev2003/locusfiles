@@ -5,6 +5,32 @@ is `locus`). Versions follow [Semantic Versioning](https://semver.org/); while t
 0, a minor release may change behaviour and says so here. The version has one source:
 `__version__` in `src/locus/__init__.py`.
 
+## [0.2.3] - unreleased
+
+Windows fixes, Windows test hygiene, and the second site domain. 0.2.2 was not published on PyPI; 0.2.3 includes it.
+
+- **Windows (product).** The remote audit log no longer crashes where `os.fchmod` is missing. The policy file accepts
+  Windows paths (a drive path or a share, with `~` expanded), and a path written with single backslashes gets an error
+  that says how to write it. Commands Locus prints for you to run are quoted for your shell (double quotes on
+  Windows). `locus tidy` looks up libc only where it is used, so Windows reaches the link fallback. Files that exist
+  only in the cloud (OneDrive Files On-Demand on Windows, iCloud Drive dataless files on macOS) are left out of
+  indexing and counted, not downloaded (`LOCUS_INCLUDE_ONLINE_ONLY=1` reads them); the tests fake the markers, and a
+  real OneDrive or iCloud folder has not been tried. A Windows directory junction inside an indexed folder is not
+  followed. Time budgets use `perf_counter`, so a short budget expires on Windows too.
+- **Windows (tests and CI).** Tests no longer assume POSIX paths, `HOME`, LF line endings or the default code page;
+  POSIX-only tests (the shared embedding helper, `time.tzset()`, permission bits) are marked as such with a reason.
+  The Windows job is split: `test-windows-core` in `ci.yml` runs every test file not on
+  `.github/windows-known-failing.txt` and blocks; `windows-known-failures.yml` runs the listed files nightly and is
+  advisory. In one run of each job on 2026-12-12, 2,028 tests passed on `windows-latest` and none failed; 296 tests did
+  not run there (see `docs/windows-ci.md`). Windows is not verified beyond these runs and one end-to-end run by the
+  maintainer with Claude Code on one Windows 11 machine.
+- **Domains.** `https://locusfiles.com` stays the default API base; `https://locusfiles.tech` (already the address of
+  the pages Locus links people to) is an accepted equivalent: `LOCUS_API_BASE=https://locusfiles.tech` moves every
+  hosted call there. Tests cover both domains.
+- The version moves to 0.2.3 in `__version__`, `server.json`, the README and guide tag examples, and the Claude Code
+  plugin pin (`plugins/locus`, `.claude-plugin/marketplace.json`). The plugin pin and the `@v0.2.3` tag examples
+  resolve only once 0.2.3 is published and tagged.
+
 ## [0.2.2] - unreleased
 
 README and package metadata only; no code change.

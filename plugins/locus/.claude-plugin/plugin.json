@@ -1,6 +1,6 @@
 {
   "name": "locus",
-  "version": "0.2.1",
+  "version": "0.2.3",
   "description": "Search folders on your own computer by meaning from Claude Code. Every result carries the file path and chunk number. Local-first MCP server.",
   "author": {
     "name": "Locus Files"
@@ -20,7 +20,7 @@
       "command": "uvx",
       "args": [
         "--from",
-        "locusfiles[local]==0.2.1",
+        "locusfiles[local]==0.2.3",
         "locus",
         "serve"
       ]

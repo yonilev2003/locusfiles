@@ -82,7 +82,7 @@ Then, in Claude Code, `/mcp` should show `locus` as Connected. Ask: *"Using Locu
 
 If `uv` is not found, open a new window. If `locus` is not found, run `uv tool update-shell` and open a new
 window. To upgrade: `uv tool install --reinstall "locusfiles[local]"`. To install this exact release from the
-repository: `uv tool install --python 3.12 "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.2"`.
+repository: `uv tool install --python 3.12 "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.3"`.
 
 
 Other MCP clients: `locus setup --list`, then `locus setup --client NAME --print` (prints the config, writes nothing).

@@ -466,7 +466,7 @@ reading of the source on 2026-11-14. Linux was tried inside a container (the tes
 ## Try it on the demo folder
 
 ```text
-$ uv tool install --python 3.12 "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.2"
+$ uv tool install --python 3.12 "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.3"
                                                       # about 530 MB on disk, no account, no API key
 $ locus index tests/fixtures/demo-vault               # from a clone of this repository
 seen=21 indexed=21 skipped=0 removed=0 chunks=22 errors=0
@@ -498,10 +498,10 @@ any FAIL line.
 
 `uv` installs its own Python, so you do not need one first. The command below installs the current release:
 `uv tool install --python 3.12 "locusfiles[local]"`. To install from this repository
-instead, the commands name the release tag `@v0.2.2`, so you get that release and not whatever the default branch
-holds later (`pipx install "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.2"` works if you
+instead, the commands name the release tag `@v0.2.3`, so you get that release and not whatever the default branch
+holds later (`pipx install "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.3"` works if you
 already have Python 3.11 or newer). To run the server without installing it:
-`uvx --from "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.2" locusfiles serve`
+`uvx --from "locusfiles[local] @ git+https://github.com/yonilev2003/locusfiles@v0.2.3" locusfiles serve`
 (`locusfiles` is an alias of `locus`).
 
 **Upgrading from 0.1.x.** Version 0.2.0 changed the default on-device model to `intfloat/multilingual-e5-small`. A collection records the model that built it, so an index built with the old default (`BAAI/bge-small-en-v1.5`) stops with a message that names the fix. Either keep the old model (`LOCUS_EMBEDDER=local` and `LOCUS_LOCAL_MODEL=BAAI/bge-small-en-v1.5`) or index into a new collection (`LOCUS_COLLECTION=<new name>`). An index built by 0.2.0 or later needs neither.

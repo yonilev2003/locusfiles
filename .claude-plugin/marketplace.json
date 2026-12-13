@@ -11,7 +11,7 @@
       "name": "locus",
       "source": "./plugins/locus",
       "description": "Search folders you choose on your own computer by meaning. Every result carries the file path and chunk number.",
-      "version": "0.2.1",
+      "version": "0.2.3",
       "homepage": "https://locusfiles.tech",
       "license": "Apache-2.0",
       "keywords": [
