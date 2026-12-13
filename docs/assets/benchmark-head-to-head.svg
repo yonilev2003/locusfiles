@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" width="900" role="img" aria-labelledby="t d"><title id="t">Locus against the reference filesystem MCP server, two file-name conditions</title><desc id="d">With file names replaced, Locus got 19.5 of 20 answers right against 12.5, with 70 tool calls against 4,693, $1.53 against $13.16 and 4.9 minutes against 55.3. With descriptive file names the scores were similar (19 against 19.5) and Locus used fewer tool calls (67 against 96) but cost more ($1.39 against $1.22) and was slower (4.9 against 3.8 minutes).</desc>
+<rect width="900" height="600" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<style>text{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;fill:#1f2328}.s{fill:#57606a}.h{font-weight:700}</style>
+<text x="30" y="40" font-size="22" class="h">Locus 0.2.0 against the reference filesystem MCP server</text>
+<text x="30" y="62" font-size="13" class="s">Same 10 questions, two runs (20 sessions per arm), Linux, 658 public files. Bars are scaled within each row.</text>
+<rect x="30" y="76" width="14" height="14" fill="#0d9488"/><text x="50" y="88" font-size="13">Locus</text><rect x="110" y="76" width="14" height="14" fill="#94a3b8"/><text x="130" y="88" font-size="13">Filesystem MCP server</text>
+<text x="30" y="128" font-size="16" class="h">File names replaced (doc-NNNN.md)</text>
+<text x="30" y="150" font-size="12" class="s">Correct answers (of 20)</text>
+<rect x="30" y="156" width="320.0" height="14" fill="#0d9488"/><text x="356.0" y="168" font-size="12">19.5</text>
+<rect x="30" y="174" width="205.1" height="14" fill="#94a3b8"/><text x="241.1" y="186" font-size="12">12.5</text>
+<text x="30" y="212" font-size="12" class="s">Expected file paths named (of 56)</text>
+<rect x="30" y="218" width="320.0" height="14" fill="#0d9488"/><text x="356.0" y="230" font-size="12">44</text>
+<rect x="30" y="236" width="87.3" height="14" fill="#94a3b8"/><text x="123.3" y="248" font-size="12">12</text>
+<text x="30" y="274" font-size="12" class="s">Tool calls</text>
+<rect x="30" y="280" width="4.8" height="14" fill="#0d9488"/><text x="40.8" y="292" font-size="12">70</text>
+<rect x="30" y="298" width="320.0" height="14" fill="#94a3b8"/><text x="356.0" y="310" font-size="12">4,693</text>
+<text x="30" y="336" font-size="12" class="s">Model cost</text>
+<rect x="30" y="342" width="37.2" height="14" fill="#0d9488"/><text x="73.2" y="354" font-size="12">$1.53</text>
+<rect x="30" y="360" width="320.0" height="14" fill="#94a3b8"/><text x="356.0" y="372" font-size="12">$13.16</text>
+<text x="30" y="398" font-size="12" class="s">Agent time</text>
+<rect x="30" y="404" width="28.4" height="14" fill="#0d9488"/><text x="64.4" y="416" font-size="12">4.9 min</text>
+<rect x="30" y="422" width="320.0" height="14" fill="#94a3b8"/><text x="356.0" y="434" font-size="12">55.3 min</text>
+<text x="470" y="128" font-size="16" class="h">Descriptive file names</text>
+<text x="470" y="150" font-size="12" class="s">Correct answers (of 20)</text>
+<rect x="470" y="156" width="311.8" height="14" fill="#0d9488"/><text x="787.8" y="168" font-size="12">19</text>
+<rect x="470" y="174" width="320.0" height="14" fill="#94a3b8"/><text x="796.0" y="186" font-size="12">19.5</text>
+<text x="470" y="212" font-size="12" class="s">Expected file paths named (of 46)</text>
+<rect x="470" y="218" width="320.0" height="14" fill="#0d9488"/><text x="796.0" y="230" font-size="12">44</text>
+<rect x="470" y="236" width="167.3" height="14" fill="#94a3b8"/><text x="643.3" y="248" font-size="12">23</text>
+<text x="470" y="274" font-size="12" class="s">Tool calls</text>
+<rect x="470" y="280" width="223.3" height="14" fill="#0d9488"/><text x="699.3" y="292" font-size="12">67</text>
+<rect x="470" y="298" width="320.0" height="14" fill="#94a3b8"/><text x="796.0" y="310" font-size="12">96</text>
+<text x="470" y="336" font-size="12" class="s">Model cost</text>
+<rect x="470" y="342" width="320.0" height="14" fill="#0d9488"/><text x="796.0" y="354" font-size="12">$1.39</text>
+<rect x="470" y="360" width="280.9" height="14" fill="#94a3b8"/><text x="756.9" y="372" font-size="12">$1.22</text>
+<text x="470" y="398" font-size="12" class="s">Agent time</text>
+<rect x="470" y="404" width="320.0" height="14" fill="#0d9488"/><text x="796.0" y="416" font-size="12">4.9 min</text>
+<rect x="470" y="422" width="248.2" height="14" fill="#94a3b8"/><text x="724.2" y="434" font-size="12">3.8 min</text>
+<line x1="450" y1="112" x2="450" y2="470" stroke="#d0d7de"/>
+<text x="30" y="500" font-size="12" class="s">Two AI scorers, partial blinding; protocol frozen before the runs; not independently reproduced.</text>
+<text x="30" y="520" font-size="12" class="s">With descriptive names the scores were similar, and Locus cost more and ran slower. The renaming was deliberate; real folders sit between the two.</text>
+<text x="30" y="540" font-size="12" class="s">Cost is the AI model's token cost, not a Locus price. Agent time is summed over the 20 sessions, not human time.</text>
+<text x="30" y="560" font-size="12" class="s">This does not measure Claude Code's own search. Source: benchmarks/headtohead-2026-12-09 (Locus 0.2.0).</text>
+</svg>

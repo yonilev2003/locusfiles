@@ -6,8 +6,9 @@ Python 3.11+, Pydantic v2, the official `mcp` SDK, Chroma as the vector store. C
 
 ## Read this first (token budget)
 - Do not open `uv.lock` (1.2 MB) or `CHANGELOG.md` (40 KB) unless the task is about them.
-- `README.md` is 54 KB written for people. Use its headings; the parts you usually need are "Pipeline",
-  "Facts you can check", "Limits worth knowing" and "Install".
+- `README.md` is short (about 12 KB): install for macOS, Linux and Windows, a section for an AI assistant setting this
+  up for a user, methodology and limits. The full guide for people (54 KB) is `docs/guide.md`; use its headings, mainly
+  "Pipeline", "Facts you can check", "Limits worth knowing" and "Install".
 - `src/locus/mcp_server.py` is about 3,300 lines. Find a tool with `grep -n 'name="locus_' src/locus/mcp_server.py`
   and read only that function. The `_RelayWorker` class (about 700 lines, from line 2348) serves the hosted relay,
   which is off by default.

@@ -11,9 +11,9 @@ search for.
 
 Other pages say more about parts of this:
 
-- README: [What leaves your computer](../README.md#what-leaves-your-computer) (per mode, with what was tested),
-  [Your data on disk, and how to erase it](../README.md#your-data-on-disk-and-how-to-erase-it),
-  [Files can contain instructions meant for your assistant](../README.md#files-can-contain-instructions-meant-for-your-assistant).
+- Full guide: [What leaves your computer](guide.md#what-leaves-your-computer) (per mode, with what was tested),
+  [Your data on disk, and how to erase it](guide.md#your-data-on-disk-and-how-to-erase-it),
+  [Files can contain instructions meant for your assistant](guide.md#files-can-contain-instructions-meant-for-your-assistant).
 - [SECURITY.md](../SECURITY.md): known limits, and how to report a problem.
 - [docs/api.md](api.md) (the local HTTP API) and [docs/remote-tunnel.md](remote-tunnel.md) (a tunnel you run).
 
@@ -304,7 +304,7 @@ numbers for a volume warning that nothing enforces (`src/locus/audit.py:37-41`).
 - **Change:** no setting.
 - **Does not cover:** an assistant that follows the text anyway. The label is a request to the model. Locus does not
   detect text written to steer an assistant. What other tools your assistant has (sending mail, posting, opening web
-  pages, running commands) decides what such text could do; see the README section linked at the top.
+  pages, running commands) decides what such text could do; see the full guide section linked at the top.
 
 ### Folder profiles
 
@@ -358,7 +358,7 @@ an unknown profile offers only `trusted`, `untrusted` and `excluded` (`src/locus
 
 ## 3. What can leave your computer
 
-The README's [What leaves your computer](../README.md#what-leaves-your-computer) lists every request per mode and
+The full guide's [What leaves your computer](guide.md#what-leaves-your-computer) lists every request per mode and
 what was tested. The defaults behind it:
 
 ### Embeddings are made on this computer
@@ -460,7 +460,7 @@ what was tested. The defaults behind it:
   permission modes; Windows was not checked.
 - **The index is readable text.** It holds the text of every chunk next to the vectors, not encrypted. Anything that
   can read the folder (a backup, a synced drive, another program running as you) can read it. Erasing it: see the
-  README section linked at the top.
+  full guide section linked at the top.
 - **Outside the data folder:** the embedding model (`FASTEMBED_CACHE_PATH`, default `~/.cache/locus/onnx`); a `.env`
   that `locus setup` writes, owner-only (`src/locus/configure.py:119-124`); and an AI app's settings file, which
   `locus setup --client NAME --write` changes only after showing the change and asking (`--yes` skips the question),
