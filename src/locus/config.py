@@ -100,24 +100,25 @@ def _normalize_ext(raw: str) -> str:
 # remote-MCP connector URL, the billing page) derives from LOCUS_API_BASE. Nothing else in src/
 # may hard-code a Locus host; tests/test_config.py greps for it.
 #
-# The default mirrors the website's own SITE_URL fallback. Since 0.1.1 it is the permanent
-# domain (runbook D19, after the 10-01 cutover; https://locusfiles.com/api/health answered 200 on
-# 2026-10-01). 0.1.0 shipped https://locus-rwhy.vercel.app, so keep that alias attached and serving
-# /api/* indefinitely: every engine installed before 0.1.1 keeps calling it (lib/canonical-host.ts
-# never redirects /api/*). Change this and lib/site.ts's fallback together
-# (no test in this repository compares them; the hosted modes are off in 0.2.0).
+# Default history: 0.1.0 shipped https://locus-rwhy.vercel.app; 0.1.1 to 0.2.2 used https://locusfiles.com (runbook
+# D19, after the 10-01 cutover; https://locusfiles.com/api/health answered 200 on 2026-10-01); from 0.2.3 the default is
+# https://locusfiles.tech. Every engine already installed keeps calling the host it shipped with, so keep the
+# vercel.app alias and locusfiles.com attached and serving /api/* indefinitely (lib/canonical-host.ts never redirects
+# /api/*). On 2026-12-13 GET /api/health on .com and .tech named the same deployment, and GET
+# /api/support/account-status answered 401 with no redirect on both. The website's lib/site.ts fallback lives in
+# another repository; no test here compares the two (the hosted modes are off by default).
 #
-# Two domains: https://locusfiles.com (this default, the API base) and https://locusfiles.tech (MARKETING_URL below).
 # The engine has no allow-list of Locus hosts: LOCUS_SITE_URL and LOCUS_API_BASE accept any https base, so
-# LOCUS_API_BASE=https://locusfiles.tech moves every hosted call to .tech with no code change (tests/test_site_url.py
-# and tests/test_config.py check both domains). Making .tech the default means changing _DEFAULT_SITE_URL here, the
-# tests that pin it (test_site_url.py, test_cli_setup.py) and the docs, and keeping .com serving /api/* for engines
-# already installed, as with the vercel.app alias above.
+# LOCUS_API_BASE=https://locusfiles.com keeps every hosted call on .com with no code change (tests/test_site_url.py,
+# tests/test_config.py and tests/test_cli_setup.py check both domains). Changing the default again means changing
+# _DEFAULT_SITE_URL here, the tests that pin it (tests/test_site_url.py, tests/test_cli_setup.py, tests/test_config.py)
+# and the docs, and keeping the old host serving /api/* for engines already installed.
 SITE_URL_ENV = "LOCUS_SITE_URL"
-_DEFAULT_SITE_URL = "https://locusfiles.com"
+_DEFAULT_SITE_URL = "https://locusfiles.tech"
 
-# The address of the marketing, install and documentation pages (not the API base): every link Locus prints to a
-# person points here. Sign-in and the hosted services keep using SITE_URL above.
+# The address of the marketing, install and documentation pages: every link Locus prints to a person points here.
+# Sign-in and the hosted services use SITE_URL above (the same host by default since 0.2.3, but LOCUS_SITE_URL and
+# LOCUS_API_BASE move only those).
 MARKETING_URL = "https://locusfiles.tech"
 
 

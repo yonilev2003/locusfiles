@@ -61,8 +61,8 @@ def test_an_unsafe_api_base_is_refused(raw):
         normalize_api_base(raw)
 
 
-def test_the_default_api_base_is_locusfiles_com():
-    assert DEFAULT_API_BASE == "https://locusfiles.com"
+def test_the_default_api_base_is_locusfiles_tech():
+    assert DEFAULT_API_BASE == "https://locusfiles.tech"
     assert config.MARKETING_URL == "https://locusfiles.tech"
 
 

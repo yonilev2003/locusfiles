@@ -662,7 +662,7 @@ each would send or write if you do.
   index, and each search query goes the same way, under your own account. `locus index` shows what would be sent
   and where, and asks first.
 - **Managed embeddings (`LOCUS_EMBEDDER=managed`; off unless `LOCUS_ENABLE_HOSTED=1`; needs a Locus account key).** Chunk text and search queries go
-  to Locus's hosted relay (`locusfiles.com` unless `LOCUS_API_BASE` says otherwise, for example `locusfiles.tech`), which passes them to Voyage
+  to Locus's hosted relay (`locusfiles.tech` from 0.2.3, `locusfiles.com` in 0.1.1 to 0.2.2, unless `LOCUS_API_BASE` says otherwise), which passes them to Voyage
   AI to be embedded. Each request carries your account key and the Locus version. Locus says the relay does not
   store the text and keeps only usage counts; that is how the hosted server behaves, and its code is not in this
   repository, so you cannot check it here.
@@ -830,11 +830,13 @@ It was tested on one Mac. The install-to-answer journey (17 checks) also passed 
 
 ### locusfiles.com or locusfiles.tech?
 Both domains serve the same Locus website (on 2026-12-13 `/api/health` on each answered with the same deployment).
-`https://locusfiles.com` is the engine's default address for Locus's hosted services, which are off unless you switch
-them on (`LOCUS_ENABLE_HOSTED=1`); the links Locus prints for people (install, connect) go to `https://locusfiles.tech`.
-To send the hosted calls to the other domain, set `LOCUS_API_BASE=https://locusfiles.tech` (or `LOCUS_SITE_URL`, which
-also changes the site address the help articles print); the engine accepts either domain, and any other https address, and refuses plain
-http except to localhost. Nothing in the engine falls back from one domain to the other by itself.
+From 0.2.3, `https://locusfiles.tech` is the engine's default address for Locus's hosted services, which are off unless
+you switch them on (`LOCUS_ENABLE_HOSTED=1`), and the links Locus prints for people (install, connect) go there too.
+Versions 0.1.1 to 0.2.2 default to `https://locusfiles.com`; an engine already installed keeps calling the address it
+shipped with until you upgrade it, and `.com` stays accepted. To send the hosted calls to `.com`, set
+`LOCUS_API_BASE=https://locusfiles.com` (or `LOCUS_SITE_URL`, which also changes the site address the help articles
+print); the engine accepts either domain, and any other https address, and refuses plain http except to localhost.
+Nothing in the engine falls back from one domain to the other by itself.
 
 ### Does it work with Hebrew and other languages?
 The default on-device model, `intfloat/multilingual-e5-small`, covers about 100 languages. See [Install](#install) for

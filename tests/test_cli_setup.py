@@ -28,7 +28,7 @@ PLAN = {
     "daily_quota": 3000,
     "used_today": 0,
     "api_key_count": 1,
-    "canonical_url": "https://locusfiles.com",
+    "canonical_url": "https://locusfiles.tech",
 }
 
 
@@ -158,14 +158,14 @@ def test_managed_creates_an_owner_only_env_with_the_embedder_and_key(_isolated, 
     # The check is the account-status read, with the key as a bearer token: never an embedding call.
     assert len(account.requests) == 1
     req = account.requests[0]
-    assert req.full_url == "https://locusfiles.com/api/support/account-status"
+    assert req.full_url == "https://locusfiles.tech/api/support/account-status"
     assert req.get_method() == "GET" and req.data is None
     assert req.get_header("Authorization") == f"Bearer {KEY}"
 
 
 @pytest.mark.parametrize("host", ["locusfiles.com", "locusfiles.tech"])
 def test_the_key_check_goes_to_whichever_locus_domain_the_api_base_names(_isolated, monkeypatch, host):
-    """locusfiles.tech is an accepted equivalent of the default locusfiles.com: with LOCUS_API_BASE on either domain,
+    """locusfiles.com stays an accepted equivalent of the default locusfiles.tech: with LOCUS_API_BASE on either domain,
     the key check (and every other hosted URL) goes there, and nowhere else."""
     os.environ["LOCUS_API_BASE"] = f"https://{host}"
     account = _fake_account(monkeypatch, payload={**PLAN, "canonical_url": f"https://{host}"})

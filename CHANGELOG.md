@@ -24,9 +24,12 @@ Windows fixes, Windows test hygiene, and the second site domain. 0.2.2 was not p
   advisory. In one run of each job on 2026-12-12, 2,028 tests passed on `windows-latest` and none failed; 296 tests did
   not run there (see `docs/windows-ci.md`). Windows is not verified beyond these runs and one end-to-end run by the
   maintainer with Claude Code on one Windows 11 machine.
-- **Domains.** `https://locusfiles.com` stays the default API base; `https://locusfiles.tech` (already the address of
-  the pages Locus links people to) is an accepted equivalent: `LOCUS_API_BASE=https://locusfiles.tech` moves every
-  hosted call there. Tests cover both domains.
+- **Domains.** The default address of Locus's hosted services (the API base, `LOCUS_SITE_URL`'s fallback) is now
+  `https://locusfiles.tech`, the same address as the pages Locus links people to; it was `https://locusfiles.com`
+  from 0.1.1 to 0.2.2. `https://locusfiles.com` stays fully accepted: `LOCUS_API_BASE=https://locusfiles.com` (or
+  `LOCUS_SITE_URL`) keeps every hosted call there. Existing installs keep using `.com` until they are upgraded, as does
+  any install that sets it explicitly; both domains served the same deployment on 2026-12-13. The hosted modes stay off
+  unless `LOCUS_ENABLE_HOSTED=1`. Tests cover both domains.
 - The version moves to 0.2.3 in `__version__`, `server.json`, the README and guide tag examples, and the Claude Code
   plugin pin (`plugins/locus`, `.claude-plugin/marketplace.json`). The plugin pin and the `@v0.2.3` tag examples
   resolve only once 0.2.3 is published and tagged.
