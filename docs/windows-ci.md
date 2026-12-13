@@ -34,7 +34,10 @@ The trade: a test that passes today but sits in one of the listed files is not g
 ## After the fixes: one run each, 2026-12-12
 
 The Windows fixes (product and test) were measured together on a throwaway measurement branch at commit `0ca7ed8`,
-whose code and tests match release 0.2.3 apart from one diagnostic assertion message. Each Windows job ran **once**:
+whose Windows code and tests are those of release 0.2.3. Added on the release branch after it, and so not part of
+these runs: one diagnostic assertion message, the tests for the two site domains, the version bump to 0.2.3, the switch
+of the default hosted address to `https://locusfiles.tech` and a test of the README tag pins. Each Windows job ran
+**once**:
 
 | Job | Run | Files | Result (the job's own pytest line) |
 |---|---|---|---|
