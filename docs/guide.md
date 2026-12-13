@@ -103,6 +103,8 @@ text, not messy files: [benchmarks/multilingual-2026-12-09](../benchmarks/multil
 <br><em>retrieval only, public passages, default local model; not your files</em>
 </p>
 
+**Planned, not yet measured.** How the measurement will grow: [benchmarks/ROADMAP.md](../benchmarks/ROADMAP.md).
+
 ## Quick start for non-experts
 
 Tested on one Mac (Apple silicon) and a clean Linux x86_64 container (no MCP client session there). For Windows, see

@@ -205,6 +205,8 @@ cost more and ran slower. It does not measure Claude Code's native search or Loc
 - Search only, on the public Belebele benchmark: the default local model puts the right passage in the top 5 for
   82–97% of questions in 25 of the 26 languages tested (900 questions each); Hebrew 88.6%, Amharic 69%. Clean text,
   not your files: [benchmarks/multilingual-2026-12-09](benchmarks/multilingual-2026-12-09/).
+- Planned, not yet measured: how the measurement will grow (more questions, corpora and languages, repeats, a
+  comparison with Claude Code's own search, human scoring, independent reproduction): [benchmarks/ROADMAP.md](benchmarks/ROADMAP.md).
 
 ## Limits
 
