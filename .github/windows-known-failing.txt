@@ -1,5 +1,6 @@
 # Test files with at least one failing test in the Windows CI run of 2026-12-10 (commit 1dd8d88).
-# The list comes from reading that run's log; nothing here was re-run on Windows when it was written.
+# The list comes from reading that run's log. After the Windows fixes, every file here passed in one advisory run
+# (2026-12-12, run 49027458158); the list was not shortened on that one run. docs/windows-ci.md has the numbers.
 # These files run only in .github/workflows/windows-known-failures.yml, which is advisory and blocks nothing.
 # Every other tests/test_*.py runs in the `test-windows-core` job of ci.yml, which blocks like the Linux job.
 # One path per line, sorted. Take a file off this list in the same change that makes it pass on Windows.

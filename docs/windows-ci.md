@@ -2,7 +2,7 @@
 
 This page says which Windows test results can block a merge, which cannot, why the second group exists, and how to
 run either group yourself. It is about the repository's own test suite. What has and has not been tried on Windows by
-hand is in the README ("Does it work on Windows or Linux?").
+hand is in the README (Limits) and in the full guide ([Does it work on Windows or Linux?](guide.md#does-it-work-on-windows-or-linux)).
 
 ## What runs where
 
@@ -31,10 +31,32 @@ changed is which result is allowed to fail: only the files on the list.
 
 The trade: a test that passes today but sits in one of the listed files is not gated until its file comes off the list.
 
-## The numbers, and how far to trust them
+## After the fixes: one run each, 2026-12-12
 
-These come from one CI run and a triage of its log. They were **not produced by running the suite on Windows again**
-when this page was written.
+The Windows fixes (product and test) were measured together on a throwaway measurement branch at commit `0ca7ed8`,
+whose code and tests match release 0.2.3 apart from one diagnostic assertion message. Each Windows job ran **once**:
+
+| Job | Run | Files | Result (the job's own pytest line) |
+|---|---|---|---|
+| `test-windows-core` (`ci.yml`) | 49028061205 | every file not on the list | `1001 passed, 30 skipped` |
+| `known failures (advisory)` (`windows-known-failures.yml`) | 49027458158 | the 30 listed files | `1027 passed, 50 skipped` |
+| Both | | | 2,028 passed, 0 failed, 0 errors |
+
+What did not run on Windows: 296 tests. 79 were skipped one by one (symlinks that need a privilege on Windows 22, the
+POSIX-only shared embedding helper 20, `time.tzset()` 12, POSIX permission bits and file modes 11, named pipes 8,
+macOS-only tools 3, ONNX Runtime checks that need the `local` extra or a newer build 2, `SIGINT` to a child 1). One
+whole file, `tests/test_search_time_filter_dst.py`, is skipped at module level because Windows has no `time.tzset()`;
+pytest counts it as one skip and it holds 217 tests. 80 skips in the two pytest lines = 79 + that one.
+
+How far this goes: one run of each job, on GitHub's `windows-latest` image with Python 3.11 and the `hash` test
+embedder, not on a person's machine. The `locus watch` timing test passed in 3 of 8 earlier logs before its fix and
+passed in this run; one run does not show it is no longer flaky. The list in `.github/windows-known-failing.txt` was
+**not** shortened after this run: its files still run only in the advisory workflow, and moving them into the gated job
+is a separate decision for the maintainer.
+
+## Before the fixes: the numbers, and how far to trust them
+
+These come from one CI run and a triage of its log, before the fixes above.
 
 | What | Value | Where it comes from |
 |---|---|---|
@@ -92,9 +114,8 @@ files=$(awk '!/^[[:space:]]*(#|$)/ { sub(/\r$/, ""); print }' .github/windows-kn
 pytest -q -rfEs $files
 ```
 
-On Linux both commands pass, because the listed tests fail only on Windows (checked); macOS is expected to match. On
-Windows the first one is expected to pass and the second to fail until the list is empty; neither has been run on
-Windows since the list was made.
+On Linux both commands pass (checked); macOS is expected to match. On Windows, in the one run each of 2026-12-12
+described above, both passed.
 
 To work on one file: run it alone on a Windows machine, fix it, run the gated command, and remove its line from
 `.github/windows-known-failing.txt` in the same change. Do not skip or delete a test to move a file. A test that cannot

@@ -3,12 +3,12 @@ id: install
 title: Install, update or uninstall the Locus engine
 url: /docs/connect
 keywords: install, installation, setup, set up, locus setup, configure, first run, download, pipx, uv, python, pypi, locusfiles, extra, extras, macos, mac, linux, windows, upgrade, update, uninstall, reinstall, version, managed, local
-updated: 2026-11-17
+updated: 2026-12-13
 ---
 Locus runs on your own computer. You need a terminal. The package is `locusfiles`; the command it
 installs is `locus`. These steps were tested on one Mac (macOS); on Linux only inside an arm64 Debian container
 (2026-11-17; running the test suite there needed `procps` and a raised open-file limit, and 8 tests were skipped),
-not on a real Linux machine. On GitHub's Windows runner the same journey passed once (2026-11-18). In a CI run on 2026-12-10, 238 of the repository's own tests failed on Windows; a reading of that run's log puts most of them down to tests written for macOS and Linux and a few to real Windows bugs, and none of it has been re-run on Windows, so Windows is not verified as supported.
+not on a real Linux machine. On GitHub's Windows runner the same journey passed once (2026-11-18). In a CI run on 2026-12-10, 238 of the repository's own tests failed on Windows, most of them tests written for macOS and Linux and a few real Windows bugs. After the fixes in 0.2.3, one CI run of each Windows test job (2026-12-12) passed 2,028 tests with none failing; 296 tests did not run on Windows (POSIX-only features, symlinks that need a privilege, and one time-zone test file). The maintainer also ran the end-to-end test with Claude Code on one Windows 11 machine (8 of 8 checks). Windows is not verified beyond these runs.
 
 We recommend `uv`: you do not need Python installed first, because it installs its own. Get it with
 `curl -LsSf https://astral.sh/uv/install.sh | sh`, then open a new terminal so `uv` is found

@@ -214,8 +214,11 @@ cost more and ran slower. It does not measure Claude Code's native search or Loc
 - Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the
   end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read
   refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. A nightly CI journey test and a smoke
-  test on pushes to main pass on windows-latest. The unit-test suite still has failures on Windows (the job is
-  non-blocking). Other assistants were not tested on Windows.
+  test on pushes to main pass on windows-latest. In CI on 2026-12-12 (one run each of the two Windows test jobs, on a
+  measurement branch with the same Windows changes as 0.2.3), 2,028 of the repository's tests passed on windows-latest
+  and none failed; 296 did not run there (79 skipped one by one, mostly POSIX-only features and symlinks that need a
+  privilege, and one time-zone test file of 217 tests skipped as a whole). Details: [docs/windows-ci.md](docs/windows-ci.md).
+  Other assistants were not tested on Windows, and Windows is not verified beyond these runs.
 - Assistants do not always call Locus by themselves. If yours answers from memory, say "search my files with Locus".
 - Scans and photos are not read (no OCR); email, calendars and the web are not searched.
 - A file can contain text written to steer an assistant. Locus labels results as untrusted file content; that is a

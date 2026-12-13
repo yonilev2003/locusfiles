@@ -1,6 +1,6 @@
 # Locus Files
 
-> A local-first MCP server. It indexes the folders you choose, on your machine, and gives an MCP assistant that runs it as a local server the relevant passages with their file path and chunk number, so every answer can be checked. Python package `locusfiles`, command `locus`. Early release: tested with Claude Code on one Mac and on Linux; for Windows see the Limits section of the README. Web assistants are not supported today.
+> A local-first MCP server. It indexes the folders you choose, on your machine, and gives an MCP assistant that runs it as a local server the relevant passages with their file path and chunk number, so every answer can be checked. Python package `locusfiles`, command `locus`. Early release: tested with Claude Code on one Mac and on Linux; Windows: one end-to-end run with Claude Code on one Windows 11 machine and one CI run of the test suite, not verified beyond that (see the Limits section of the README). Web assistants are not supported today.
 
 ## Start here
 - [README](https://github.com/yonilev2003/locusfiles/blob/main/README.md): what it is, install for macOS, Linux and Windows, a step-by-step section for an AI assistant setting it up for a user, what leaves your computer, benchmark methodology, limits.

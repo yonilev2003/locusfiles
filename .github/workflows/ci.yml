@@ -36,8 +36,9 @@ jobs:
           LOCUS_EMBEDDER: hash
           LOCUS_DATA_DIR: ${{ runner.temp }}/locus-ci-data
 
-  # Windows: every tests/test_*.py file except the ones in .github/windows-known-failing.txt. Those fail on Windows today;
-  # they run, and are reported, in windows-known-failures.yml, which blocks nothing. This job blocks like `test`: it is
+  # Windows: every tests/test_*.py file except the ones in .github/windows-known-failing.txt. Those failed on Windows on
+  # 2026-12-10 and passed in one run after the 0.2.3 fixes (docs/windows-ci.md); until they come off the list they run,
+  # and are reported, in windows-known-failures.yml, which blocks nothing. This job blocks like `test`: it is
   # the Windows result a merge can rely on. It replaces the old `test-windows` job, which ran every file and was
   # allowed to fail. A new test file is in this job until it is added to the list. docs/windows-ci.md has the rest.
   test-windows-core:
