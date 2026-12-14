@@ -1,16 +1,19 @@
 # Head-to-head: Locus and the reference filesystem MCP server, same questions, same model (2026-12-09)
 
-**In one paragraph.** We asked the same 10 frozen questions about 658 files of public text through two MCP servers,
-with the same AI client and model, in fresh sessions, and had the answers scored blind by two scorers. When the files
-keep their descriptive names (corpus 1), both servers are equally accurate; Locus names the source file path about
-twice as often, with 30% fewer tool calls, and is about a quarter slower and 15% pricier per question. When the same
-files are renamed `doc-NNNN.md` on purpose (corpus 1b, pre-registered), Locus answered 9.5 and 10 of 10 correctly
-against 7 and 5.5, with 70 tool calls against 4,693, $1.53 of model cost against $13.16, and 4.9 minutes against 55,
-for 20 questions per arm. Real folders sit somewhere between the two corpora. English only, one corpus, 10 questions.
-This is not a comparison with Claude Code's own Grep/Read: the client's built-in tools were off in both arms.
+**In one paragraph.** We asked the same 10 frozen questions about 658 files of public text through two MCP servers, with
+the same AI client and model, in fresh sessions, and had the answers scored by two AI scorers, with partial blinding.
+When the files keep their descriptive names (corpus 1), the scores were similar (Locus 19, filesystem server 19.5 out of
+20; the order changes under strict scoring); Locus names the source file path about twice as often, with 30% fewer tool
+calls, and is about a quarter slower and 15% pricier per question. When the same files are renamed `doc-NNNN.md` on
+purpose (corpus 1b, written down as an addendum before the renamed run, but after the results of both corpus 1 runs were
+known), Locus answered 9.5 and 10 of 10 correctly against 7 and 5.5, with 70 tool calls against 4,693, $1.53 of model
+cost against $13.16, and 4.9 minutes against 55, for 20 questions per arm. Real folders sit somewhere between the two
+corpora. English only, one corpus, 10 questions. This is not a comparison with Claude Code's own Grep/Read: the client's
+built-in tools were off in both arms.
 
-Run by Claude agents in one Linux container; scored by two Claude agents working blind. Not independently reproduced.
-Everything needed to check or repeat it is in this folder, except the raw session transcripts (below).
+Run and scored by AI agents (Claude) in one Linux container; no person scored, and the blinding was partial. Not
+independently reproduced. Everything needed to check or repeat it is in this folder, except the raw session
+transcripts (below).
 
 ## What was compared
 
@@ -45,14 +48,15 @@ its deny-list (`2730-cargo-token-from-process.md`, `2947-crates-io-token-scopes.
 `3231-cargo-asymmetric-tokens.md`); none of them is in the answer key. Locus does not index `.svg`. The filesystem
 server could read all 658 files.
 
-**Corpus 1b: the same files, names that say nothing.** Written down as a pre-registered addendum to the protocol
-before this copy was indexed or run (see `protocol.md`). The 658 files were flattened and renamed `doc-0001.md` to
-`doc-0658.md` (the SVGs keep `.svg`) by a seeded shuffle (seed 20261209); the content is byte-identical. The name map
-is `results/rfcsanon-name-map.json`; `make_corpus_1b.py` rebuilds the copy from corpus 1 and checks its SHA-256
-(`f1cb5ad82f8aeedde6012f1e8eb70c1b36218a575cd2e28657e073a5e31ae77f`). With neutral names Locus refused nothing and
-indexed all 656 Markdown files. Known leak, accepted before the run: every RFC's text still carries its number, and
-some texts link to other RFCs by their original file names. Corpus 1b tests what happens without file-name search; it
-does not hide which RFC a file is.
+**Corpus 1b: the same files, names that say nothing.** Written down as an addendum to the protocol before this copy was
+indexed or run (see `protocol.md`), but after the results of both corpus 1 runs were known: the idea of renaming came
+from the first corpus 1 run, where the filesystem arm leaned on file-name search. The 658 files were flattened and
+renamed `doc-0001.md` to `doc-0658.md` (the SVGs keep `.svg`) by a seeded shuffle (seed 20261209); the content is
+byte-identical. The name map is `results/rfcsanon-name-map.json`; `make_corpus_1b.py` rebuilds the copy from corpus 1
+and checks its SHA-256 (`f1cb5ad82f8aeedde6012f1e8eb70c1b36218a575cd2e28657e073a5e31ae77f`). With neutral names Locus
+refused nothing and indexed all 656 Markdown files. Known leak, accepted before the run: every RFC's text still carries
+its number, and some texts link to other RFCs by their original file names. Corpus 1b tests what happens without
+file-name search; it does not hide which RFC a file is.
 
 The renaming was deliberate. It is one synthetic condition: a real folder has some descriptive names and some that
 say nothing (`final_v2.docx`, `Scan 0042.pdf`), so real folders sit between corpus 1 and corpus 1b.
@@ -151,13 +155,13 @@ Q9 asks for every RFC whose feature name contains "union" (key: 4). It is the on
 server scored higher than Locus in any run (corpus 1 run 1 and corpus 1b run 1): in three of the four runs Locus's
 list missed one or two of the four.
 
-## The pre-registered rule and predictions
+## The claim rule and the predictions
 
 - **Claim rule (protocol, before any run):** say "Locus is better" only if Locus beats the filesystem server by at
   least 2 of 10 correct answers on the large corpus, and the order holds in a second run.
   - Corpus 1: **not met.** A tie (19.5 against 19; strict 18.5 against 19). No accuracy claim either way.
   - Corpus 1b: **met.** +2.5 in run 1 and +4.5 in run 2 (+4.0 under scorer 1's strict reading).
-- **Predictions for corpus 1b (addendum, before it was indexed or run):**
+- **Predictions for corpus 1b (addendum, written after both corpus 1 runs and before corpus 1b was indexed or run):**
   - "Arm A's correctness falls by at least 2 points from its corpus 1 average (9.75), or its tool calls rise by at
     least 50%": **both held.** Arm A averaged 6.25 (a fall of 3.5), and its calls went from 96 to 4,693 for 20
     questions.
@@ -190,7 +194,7 @@ runs together cost about $17 of model use, most of it arm A on corpus 1b.
 
 | File | What it is |
 |---|---|
-| `protocol.md` | The pre-registered protocol, with its appended notes and the corpus 1b addendum. Public copy: internal notes replaced in square brackets, original SHA-256 given at the top. |
+| `protocol.md` | The protocol as written before any run, with its appended dated notes and the corpus 1b addendum (written after both corpus 1 runs and before corpus 1b was indexed or run). Public copy: internal notes replaced in square brackets, original SHA-256 given at the top. |
 | `questions-frozen.md` | The frozen questions with the answer-key hash. Public copy, same treatment. |
 | `key/answer-key.md` | The answer key, unchanged (its SHA-256 matches the frozen value). |
 | `questions-rfcs.json`, `questions-rfcsanon.json` | The questions as the runner reads them (identical). |
