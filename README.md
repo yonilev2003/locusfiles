@@ -1,5 +1,7 @@
 <h1 align="center">Locus Files</h1>
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-yonilev2003-locusfiles-2b0812e1/badge.svg)](https://www.tensorblock.co/mcp/servers/github-yonilev2003-locusfiles-2b0812e1)
+
 <p align="center"><strong>Search results name the file they came from.</strong></p>
 
 Locus Files is an open-source (Apache-2.0) tool that indexes the folders you choose, on your machine, and gives an MCP
