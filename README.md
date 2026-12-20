@@ -2,6 +2,8 @@
 
 <p align="center"><strong>Search results name the file they came from.</strong></p>
 
+<p align="center"><a href="https://glama.ai/mcp/servers/yonilev2003/locusfiles"><img src="https://glama.ai/mcp/servers/yonilev2003/locusfiles/badges/score.svg" alt="Locus Files MCP server on Glama"></a></p>
+
 Locus Files is an open-source (Apache-2.0) tool that indexes the folders you choose, on your machine, and gives an MCP
 assistant that runs it as a local server the relevant passages with their file path and chunk number, so every answer
 can be checked. Command `locus`, package `locusfiles`; no account and no API key for the default local indexing.
@@ -213,9 +215,9 @@ cost more and ran slower. It does not measure Claude Code's native search or Loc
   needs a hosted relay, which is not verified on 0.2.x.
 - Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the
   end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read
-  refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. A nightly CI journey test and a smoke
-  test on pushes to main pass on windows-latest. The unit-test suite still has failures on Windows (the job is
-  non-blocking). Other assistants were not tested on Windows.
+  refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. The automated install-to-answer journey
+  on windows-latest in CI failed in the nightly runs of 2026-12-14 and 2026-12-15 and is being investigated; the unit-test suite also still
+  has failures on Windows (the job is non-blocking). Other assistants were not tested on Windows.
 - Assistants do not always call Locus by themselves. If yours answers from memory, say "search my files with Locus".
 - Scans and photos are not read (no OCR); email, calendars and the web are not searched.
 - A file can contain text written to steer an assistant. Locus labels results as untrusted file content; that is a

@@ -392,7 +392,7 @@ not a final answer. Run by us; not replicated by anyone else.
 - macOS (Apple silicon) was tested on one machine in a clean-install run on 2026-11-15. On Linux (arm64, Debian 13)
   the test suite (no failures, 8 tests skipped; it needs `procps` and a raised open-file limit) and a clean
   install of the wheel passed inside a container on 2026-11-17, one run: not a real Linux machine, not x86_64, and
-  no assistant was tried there. Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. A nightly CI journey test and a smoke test on pushes to main pass on windows-latest. The unit-test suite still has failures on Windows (the job is non-blocking). Other assistants were not tested on Windows.
+  no assistant was tried there. Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. The automated install-to-answer journey on windows-latest in CI failed in the nightly runs of 2026-12-14 and 2026-12-15 and is being investigated; the unit-test suite also still has failures on Windows (the job is non-blocking). Other assistants were not tested on Windows.
 - A file can contain text written to steer an assistant. Locus labels results as untrusted file content. That is a
   request to the model, not a barrier.
 - The default model was chosen among 8 settings on the same dataset it is reported on, so its benchmark numbers are
@@ -459,7 +459,7 @@ were published under. Summary, not legal advice; the binding text is the [LICENS
 
 **Status.** Early software. No independent security audit: the data-flow statements come from our own AI-assisted
 reading of the source on 2026-11-14. Linux was tried inside a container (the tests and a clean install,
-2026-11-17) and on GitHub's Ubuntu runner (the install-to-answer journey, 2026-11-18). Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. A nightly CI journey test and a smoke test on pushes to main pass on windows-latest. The unit-test suite still has failures on Windows (the job is non-blocking). Other assistants were not tested on Windows.
+2026-11-17) and on GitHub's Ubuntu runner (the install-to-answer journey, 2026-11-18). Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. The automated install-to-answer journey on windows-latest in CI failed in the nightly runs of 2026-12-14 and 2026-12-15 and is being investigated; the unit-test suite also still has failures on Windows (the job is non-blocking). Other assistants were not tested on Windows.
 
 </details>
 
@@ -535,7 +535,7 @@ prints the `claude mcp add` line with your settings filled in.
 Tested on one Mac (Apple silicon, macOS). On Linux (arm64, Debian 13), the test suite (no failures, 8 tests skipped)
 and a clean install of the wheel passed inside a container on 2026-11-17 (one run; running the suite needs `procps`
 and more open files than a container's default of 1024). That is not a real Linux machine, not x86_64, and no
-assistant was tried there. Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. A nightly CI journey test and a smoke test on pushes to main pass on windows-latest. The unit-test suite still has failures on Windows (the job is non-blocking). Other assistants were not tested on Windows.
+assistant was tried there. Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. The automated install-to-answer journey on windows-latest in CI failed in the nightly runs of 2026-12-14 and 2026-12-15 and is being investigated; the unit-test suite also still has failures on Windows (the job is non-blocking). Other assistants were not tested on Windows.
 
 ## Connect your assistant
 
@@ -826,7 +826,7 @@ Yes, from version 0.2.1 (Apache-2.0). Versions published before 0.2.1 keep the l
 
 ### Does it work on Windows or Linux?
 It was tested on one Mac. The install-to-answer journey (17 checks) also passed on GitHub's Ubuntu runner (x86_64, one run on
-2026-11-18) and in a Debian arm64 container. Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. A nightly CI journey test and a smoke test on pushes to main pass on windows-latest. The unit-test suite still has failures on Windows (the job is non-blocking). Other assistants were not tested on Windows.
+2026-11-18) and in a Debian arm64 container. Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. The automated install-to-answer journey on windows-latest in CI failed in the nightly runs of 2026-12-14 and 2026-12-15 and is being investigated; the unit-test suite also still has failures on Windows (the job is non-blocking). Other assistants were not tested on Windows.
 
 ### Does it work with Hebrew and other languages?
 The default on-device model, `intfloat/multilingual-e5-small`, covers about 100 languages. See [Install](#install) for

@@ -43,7 +43,7 @@ place (uv answers that the tool is already installed). Run `uv tool install --re
 Tested on one Mac (Apple silicon, macOS). On Linux (arm64, Debian 13), the test suite (no failures, 8 tests skipped;
 it needs `procps` and a raised open-file limit) and a clean install passed inside a container on 2026-11-17 (one
 run); that is not a real Linux machine, not x86_64, and no assistant was tried there.
-Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. A nightly CI journey test and a smoke test on pushes to main pass on windows-latest. The unit-test suite still has failures on Windows (the job is non-blocking). Other assistants were not tested on Windows.
+Windows: the command-line install, indexing, search and refusal were tested on one Windows 10 machine, and the end-to-end test with Claude Code (a cited two-file answer, a credential file not indexed, an out-of-index read refused; 8 of 8 checks) was run by the maintainer on one Windows 11 machine. The automated install-to-answer journey on windows-latest in CI failed in the nightly runs of 2026-12-14 and 2026-12-15 and is being investigated; the unit-test suite also still has failures on Windows (the job is non-blocking). Other assistants were not tested on Windows.
 
 ## First search
 
